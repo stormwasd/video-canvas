@@ -52,6 +52,11 @@ import { reloadSegments } from "@/utils/drama/segment-events";
 import type { RefAsset } from "@/utils/drama/segment-assets";
 import { planSegmentInput, type SegmentPlan } from "@/utils/drama/segment-input";
 import {
+  ensureTailFrameAsset,
+  findTailFrameCandidate,
+  type TailFrameCandidate,
+} from "@/utils/drama/tail-frame";
+import {
   applyOrder,
   batchTargets,
   chooseCheck,
@@ -101,6 +106,11 @@ export type Studio = {
   /** 生视频时不带故事板（本机偏好，按短剧分开） */
   boardOff: boolean;
   setBoardOff: (off: boolean) => void;
+  /** 当前片段的上一段同场景尾帧候选（自动锁死空间与站位连续性） */
+  tailFrame: TailFrameCandidate;
+  /** 生视频时不自动带入上一段尾帧（本机偏好） */
+  tailFrameOff: boolean;
+  setTailFrameOff: (off: boolean) => void;
   /** 每个片段的故事板：状态、生成、补齐整集 */
   boards: StudioBoards;
   /**
@@ -323,6 +333,16 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
     }
     return sourceOf(selected);
   }, [drafts, format, promptView, selected, sourceOf]);
+  const [tailCacheTick, setTailCacheTick] = useState(0);
+  const tailFrame = useMemo<TailFrameCandidate>(
+    () => {
+      void tailCacheTick;
+      return selected
+        ? findTailFrameCandidate(segments, selected.id, assets, sourceOf(selected))
+        : { state: "none" };
+    },
+    [assets, segments, selected, sourceOf, tailCacheTick],
+  );
   const plan = useMemo(
     () =>
       selected
@@ -335,9 +355,11 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
             assets,
             board,
             boardOff: prefs.boardOff,
+            tailFrame: tailFrame.state === "ready" ? tailFrame.cached : null,
+            tailFrameOff: prefs.tailFrameOff,
           })
         : null,
-    [assets, board, caps, drama.ratio, prefs.boardOff, prefs.overrides, prompt, selected],
+    [assets, board, caps, drama.ratio, prefs.boardOff, prefs.overrides, prefs.tailFrameOff, prompt, selected, tailFrame],
   );
   const credits = useMemo(() => {
     if (!plan || !video.model || Object.keys(plan.input).length === 0) return undefined;
@@ -549,6 +571,16 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
     async (segment: Segment, latest: RefAsset[]) => {
       const model = video.model;
       if (!model) return { ok: false as const, message: "没有可用的视频模型" };
+      const allSegments = useDramaSegmentsStore.getState().byEpisode[key] ?? segments;
+      const sourcePrompt = (latestOf(segment.id) ?? segment).prompt;
+      let tailAsset = null;
+      if (!prefs.tailFrameOff) {
+        const cand = findTailFrameCandidate(allSegments, segment.id, latest, sourcePrompt);
+        if (cand.state === "ready") {
+          tailAsset = cand.cached ?? (await ensureTailFrameAsset(cand));
+          if (tailAsset && !cand.cached) setTailCacheTick((n) => n + 1);
+        }
+      }
       const built = planSegmentInput({
         caps: model.capabilities,
         prompt: segment.prompt,
@@ -557,11 +589,10 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
         overrides: prefs.overrides,
         assets: latest,
         // 故事板取刚重读的画布；过期按存下来的原稿算（segment.prompt 可能已换成转写稿）
-        board: boardRef(
-          boardsNow().get(segment.id),
-          await sha256Hex((latestOf(segment.id) ?? segment).prompt),
-        ),
+        board: boardRef(boardsNow().get(segment.id), await sha256Hex(sourcePrompt)),
         boardOff: prefs.boardOff,
+        tailFrame: tailAsset,
+        tailFrameOff: prefs.tailFrameOff,
       });
       const firstError = Object.values(built.errors)[0];
       if (firstError) return { ok: false as const, message: firstError };
@@ -576,7 +607,7 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
         return { ok: false as const, message: describeSubmitError(e).message };
       }
     },
-    [boardsNow, drama.ratio, latestOf, prefs.boardOff, prefs.overrides, video.model],
+    [boardsNow, drama.ratio, key, latestOf, prefs.boardOff, prefs.overrides, prefs.tailFrameOff, segments, video.model],
   );
 
   /**
@@ -897,6 +928,11 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
     [dramaId],
   );
 
+  const setTailFrameOff = useCallback(
+    (off: boolean) => useStudioPrefsStore.getState().patch(dramaId, { tailFrameOff: off }),
+    [dramaId],
+  );
+
   const setOverride = useCallback(
     (name: string, value: unknown) =>
       useStudioPrefsStore
@@ -922,6 +958,9 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
     board,
     boardOff: prefs.boardOff,
     setBoardOff,
+    tailFrame,
+    tailFrameOff: prefs.tailFrameOff,
+    setTailFrameOff,
     boards: studioBoards,
     canvasEntry,
     mountCanvas,

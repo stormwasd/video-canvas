@@ -8,9 +8,11 @@ export type StudioPrefs = {
   overrides: Record<string, unknown>;
   /** 生视频时不带故事板 */
   boardOff: boolean;
+  /** 生视频时不自动接续上一段同场景尾帧 */
+  tailFrameOff: boolean;
 };
 
-const EMPTY: StudioPrefs = { videoModel: "", overrides: {}, boardOff: false };
+const EMPTY: StudioPrefs = { videoModel: "", overrides: {}, boardOff: false, tailFrameOff: false };
 const storageKey = (dramaId: string) => `drama-studio:${dramaId}`;
 
 /** 读本机存的偏好；读不到、解析失败都当没存过 */
@@ -28,6 +30,7 @@ export function readPrefs(dramaId: string): StudioPrefs {
           ? parsed.overrides
           : {},
       boardOff: parsed?.boardOff === true,
+      tailFrameOff: parsed?.tailFrameOff === true,
     };
   } catch {
     return EMPTY;

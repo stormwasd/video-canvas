@@ -12,6 +12,7 @@ import {
 } from "@/utils/tasks/capabilities";
 
 import { boardLine, promptLang, type BoardRef } from "./board";
+import { tailFramePromptLine, type TailFrameAsset } from "./tail-frame";
 import { composeH3Reference, h3Form, h3VoiceOnlyRefs } from "./h3-prompt";
 import { hasInvalidVoice, type DramaAssetType, type RefAsset } from "./segment-assets";
 import { durationField, fitDuration, segmentParams } from "./video-models";
@@ -70,6 +71,8 @@ export type BoardPlan = {
 
 /** 故事板的虚拟连线 id：不和任何画布节点重名 */
 const BOARD_LINK_ID = "__board__";
+/** 上一段尾帧的虚拟连线 id */
+const TAIL_FRAME_LINK_ID = "__tail_frame__";
 
 /** 这根连线能带来的参考音频：音频节点自己，或角色卡绑定的声音（旁白常常只有声音没有主图） */
 function audioIdOf(link: IncomingLink): string | undefined {
@@ -283,6 +286,10 @@ export function planSegmentInput(args: {
   board?: BoardRef | null;
   /** 用户本次关掉了故事板 */
   boardOff?: boolean;
+  /** 同场景上一段视频提取的尾帧参考图；没有或跨场景为 null */
+  tailFrame?: TailFrameAsset | null;
+  /** 用户关掉了上段尾帧接续 */
+  tailFrameOff?: boolean;
 }): SegmentPlan {
   const { caps, prompt } = args;
   // H3 全参考六段稿（官方 Ref2VA 写法）：素材编号、故事板和音色定义在组装后按实际素材填进各段，不加说明行。
@@ -296,30 +303,53 @@ export function planSegmentInput(args: {
   const linked: Linked = { ...cited, links: voiced.links };
   const board = planBoard(caps, args.board, !!args.boardOff);
   const withBoard = (board.state === "image" || board.state === "stale") && args.board;
-  const links: IncomingLink[] = withBoard
-    ? [
-        {
-          edgeId: BOARD_LINK_ID,
-          sourceId: BOARD_LINK_ID,
-          sourceKind: "image",
-          sourceLabel: "故事板",
-          targetHandle: null,
-          assetId: withBoard.assetId,
-        },
-        ...linked.links,
-      ]
-    : linked.links;
+  const imageMaxCap = caps?.refs?.image?.on ? caps.refs.image.max : 0;
+  const citedReadyImages = imageLinksOf(linked.links).filter(
+    (link) => toAssetNumber(link.assetId) !== null,
+  ).length;
+  const reservedBeforeTail = citedReadyImages + (withBoard ? 1 : 0);
+  const tailEligible =
+    !!args.tailFrame && !args.tailFrameOff && (caps?.ops ?? []).includes("omni") && imageMaxCap > 0;
+  const tailSkippedForCap = tailEligible && reservedBeforeTail >= imageMaxCap;
+  const withTail = tailEligible && !tailSkippedForCap ? args.tailFrame! : null;
+  const prefixLinks: IncomingLink[] = [];
+  if (withBoard) {
+    prefixLinks.push({
+      edgeId: BOARD_LINK_ID,
+      sourceId: BOARD_LINK_ID,
+      sourceKind: "image",
+      sourceLabel: "故事板",
+      targetHandle: null,
+      assetId: withBoard.assetId,
+    });
+  }
+  if (withTail) {
+    prefixLinks.push({
+      edgeId: TAIL_FRAME_LINK_ID,
+      sourceId: TAIL_FRAME_LINK_ID,
+      sourceKind: "image",
+      sourceLabel: `第${withTail.fromNo}段尾帧`,
+      targetHandle: null,
+      assetId: withTail.assetId,
+    });
+  }
+  const links: IncomingLink[] = prefixLinks.length > 0 ? [...prefixLinks, ...linked.links] : linked.links;
   const hasImages = hasImageRefs({}, { images: imageLinksOf(linked.links) });
   const readyAudio = linked.links.filter((link) => toAssetNumber(audioIdOf(link)) !== null);
   // 只 @ 了音频（没有参考图）时也要走全能参考，文生视频没有参考素材口
   const audioOnly = !hasImages && readyAudio.length > 0;
   const op =
-    withBoard || (audioOnly && caps?.ops?.includes("omni"))
+    withBoard || withTail || (audioOnly && caps?.ops?.includes("omni"))
       ? "omni"
       : pickVideoOp(caps, { hasImages });
   // 说明行和正文同一种语言：提交的是英文转写稿（H3）就用英文
-  const line =
-    withBoard && !h3Reference ? boardLine(withBoard.shotCount, args.ratio, promptLang(prompt)) : "";
+  const lang = promptLang(prompt);
+  const lineParts: string[] = [];
+  if (withBoard && !h3Reference) lineParts.push(boardLine(withBoard.shotCount, args.ratio, lang));
+  if (withTail && !h3Reference) {
+    lineParts.push(tailFramePromptLine(withBoard ? 2 : 1, withTail.fromNo, lang));
+  }
+  const line = lineParts.join("\n");
   const params = {
     prompt: line ? `${line}\n${prompt}` : prompt,
     ...segmentParams(caps, { seconds: args.seconds, ratio: args.ratio, overrides: args.overrides }),
@@ -344,6 +374,7 @@ export function planSegmentInput(args: {
       board: withBoard
         ? { assetId: withBoard.assetId, shotCount: withBoard.shotCount, ratio: args.ratio }
         : null,
+      tailFrame: withTail ? { assetId: withTail.assetId, fromNo: withTail.fromNo } : null,
     });
     built.input.prompt = composed.prompt;
     shownLine = composed.boardLine;
@@ -386,6 +417,11 @@ export function planSegmentInput(args: {
     built.errors.generate_audio ??= "使用参考音频时请开启声音生成";
 
   const notices = [...bindings.notices];
+  if (tailSkippedForCap && args.tailFrame) {
+    notices.push(
+      `参考图已达上限 ${imageMaxCap} 张，本次自动跳过第 ${args.tailFrame.fromNo} 段尾帧以免超限`,
+    );
+  }
   if (voiced.unusedLooks.length > 0)
     notices.push(
       `转写稿只把「${voiced.unusedLooks.join("、")}」当音色参考，它的形象图这次不带入；要用形象图请重新转写`,

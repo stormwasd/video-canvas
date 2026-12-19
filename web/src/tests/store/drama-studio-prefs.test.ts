@@ -20,12 +20,12 @@ afterEach(() => {
 
 describe("片段工作区偏好（按短剧存在本机）", () => {
   test("没存过：空偏好", () => {
-    expect(readPrefs("d1")).toEqual({ videoModel: "", overrides: {}, boardOff: false });
+    expect(readPrefs("d1")).toEqual({ videoModel: "", overrides: {}, boardOff: false, tailFrameOff: false });
   });
 
   test("故事板的关闭开关：读得到，形状不对时回到默认；旧版本存的故事板模型不再带出", () => {
     memory.set("drama-studio:d1", JSON.stringify({ boardModel: "flux", boardOff: true }));
-    expect(readPrefs("d1")).toEqual({ videoModel: "", overrides: {}, boardOff: true });
+    expect(readPrefs("d1")).toEqual({ videoModel: "", overrides: {}, boardOff: true, tailFrameOff: false });
     memory.set("drama-studio:d1", JSON.stringify({ boardOff: "yes" }));
     expect(readPrefs("d1")).toMatchObject({ boardOff: false });
   });
@@ -51,7 +51,7 @@ describe("片段工作区偏好（按短剧存在本机）", () => {
     memory.set("drama-studio:d1", "{不是 json");
     expect(readPrefs("d1").videoModel).toBe("");
     memory.set("drama-studio:d1", JSON.stringify({ videoModel: 3, overrides: [1] }));
-    expect(readPrefs("d1")).toEqual({ videoModel: "", overrides: {}, boardOff: false });
+    expect(readPrefs("d1")).toEqual({ videoModel: "", overrides: {}, boardOff: false, tailFrameOff: false });
   });
 
   test("localStorage 不可用（隐私模式）：读写都不抛", () => {

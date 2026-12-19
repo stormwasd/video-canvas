@@ -3,6 +3,7 @@ import { expandPrompt, formatPromptPreset, parsePrompt } from "@/utils/canvas/pr
 import { toAssetNumber, type IncomingLink } from "@/utils/tasks/capabilities";
 
 import { BOARD_RATIO, boardLayout } from "./board";
+import { h3TailFrameLines } from "./tail-frame";
 import type { RefView, SegmentPlan } from "./segment-input";
 
 /**
@@ -216,6 +217,7 @@ export function composeH3Reference(args: {
   links: readonly IncomingLink[];
   input: Record<string, unknown>;
   board: { assetId: string; shotCount: number; ratio: string } | null;
+  tailFrame?: { assetId: string; fromNo: number } | null;
 }): { prompt: string; boardLine: string; lookless: string[]; voiceless: string[] } {
   const images = numbers(args.input.images);
   const audios = numbers(args.input.audios);
@@ -291,16 +293,25 @@ export function composeH3Reference(args: {
     args.board && boardIndex >= 0
       ? h3BoardLines(args.board.shotCount, args.board.ratio, boardIndex + 1)
       : null;
+  const tailIndex = args.tailFrame ? images.indexOf(toAssetNumber(args.tailFrame.assetId) ?? -1) : -1;
+  const tailLines =
+    args.tailFrame && tailIndex >= 0 ? h3TailFrameLines(tailIndex + 1, args.tailFrame.fromNo) : null;
   if (definitions) {
     // 定义段逐行按用途换：<Subject N> 行是外观，其余是声音
     const lines = trimLines(definitions.lines).map((line) =>
       replaceRefs(line, SUBJECT_LINE.test(line) ? asLook : asVoice),
     );
-    definitions.lines = [...(boardLines ? [boardLines.definition] : []), ...lines, ...voiceDefs];
+    definitions.lines = [
+      ...(boardLines ? [boardLines.definition] : []),
+      ...(tailLines ? [tailLines.definition] : []),
+      ...lines,
+      ...voiceDefs,
+    ];
   }
   if (retention) {
     retention.lines = [
       ...(boardLines ? [boardLines.retention] : []),
+      ...(tailLines ? [tailLines.retention] : []),
       // 保留段里的外观用 <Subject N>，原始引用对应音色样本，即使同一角色也有形象图。
       ...trimLines(retention.lines).map((line) => replaceRefs(line, asVoice)),
       ...voiceRets,

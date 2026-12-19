@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { AudioLines, Box, Grid2x2, Image as ImageIcon, User, X } from "lucide-react";
+import { AudioLines, Box, Film, Grid2x2, Image as ImageIcon, User, X } from "lucide-react";
 
 import { MediaPreview } from "@/components/canvas/media-preview";
 import { StatusPill } from "@/components/drama/status-pill";
@@ -173,6 +173,76 @@ function BoardChip() {
  * 右上角是 n/上限（参考图张数、参考音频条数）。不另列说明文字，状态都标在每个素材上。
  * 解析规则见 utils/drama/segment-input.ts。
  */
+
+/**
+ * 同场景自动尾帧接续芯片：上一段已有采用视频且与本段同场景时，提交视频前自动抽取上一段最后一帧
+ * 作为空间/家具/服装/站位连续性参考图；跨场景自动跳过。
+ */
+function TailFrameChip() {
+  const { plan, selected, tailFrame, tailFrameOff, setTailFrameOff } = useStudio();
+  if (!plan || !selected || tailFrame.state === "none") return null;
+  if (tailFrame.state === "cross_scene") {
+    return (
+      <span
+        title={`第 ${tailFrame.prevNo} 段与本段属于不同场景，已自动跳过尾帧接续以免串景`}
+        className="bg-muted text-muted-foreground inline-flex h-[30px] items-center gap-1.5 rounded-lg px-2 text-xs opacity-65"
+      >
+        <Film className="size-3.5" />
+        跨场景·不接尾帧
+      </span>
+    );
+  }
+  const unsupported = plan.op !== "omni" || plan.imageMax <= 0;
+  const slotFull = !unsupported && !tailFrame.cached && plan.imageCount >= plan.imageMax;
+  const off = tailFrameOff || unsupported || slotFull;
+  return (
+    <span
+      title={
+        unsupported
+          ? "当前模型不支持全能参考图，未带入尾帧"
+          : slotFull
+            ? `本段参考图已满 ${plan.imageMax} 张，将自动跳过尾帧以免超限`
+            : off
+              ? `已关闭自动接续第 ${tailFrame.prevNo} 段尾帧`
+              : `生成时自动抽取第 ${tailFrame.prevNo} 段尾帧作为空间与站位连续性参考图`
+      }
+      className={cn(
+        "bg-muted ring-primary/40 inline-flex h-[30px] items-center gap-1.5 rounded-lg pr-1 pl-[3px] text-xs ring-1",
+        off && "opacity-60 ring-0",
+      )}
+    >
+      <span className="bg-background/60 text-muted-foreground grid size-6 shrink-0 place-items-center overflow-hidden rounded-md">
+        {tailFrame.cached?.url ? (
+          <MediaPreview src={tailFrame.cached.url} mode="thumb" fit="cover" draggable={false} />
+        ) : (
+          <Film className="size-3.5" />
+        )}
+      </span>
+      {slotFull ? "图位已满·不接尾帧" : `接续第${tailFrame.prevNo}段尾帧`}
+      {!unsupported && !slotFull &&
+        (tailFrameOff ? (
+          <button
+            type="button"
+            onClick={() => setTailFrameOff(false)}
+            className="text-primary hover:bg-background/60 rounded-md px-1.5 py-0.5"
+          >
+            带上
+          </button>
+        ) : (
+          <button
+            type="button"
+            aria-label="本次不接续上段尾帧"
+            title="本次不接续上段尾帧"
+            onClick={() => setTailFrameOff(true)}
+            className="text-muted-foreground hover:bg-background/60 hover:text-foreground grid size-5 place-items-center rounded-md"
+          >
+            <X className="size-3" />
+          </button>
+        ))}
+    </span>
+  );
+}
+
 export function RefsBar() {
   const { plan, assets } = useStudio();
   if (!plan) return null;
@@ -199,6 +269,7 @@ export function RefsBar() {
       </div>
       <div className="flex flex-wrap gap-1.5">
         <BoardChip />
+        <TailFrameChip />
         {plan.refs.map((view) => {
           const voice = assets.find((item) => item.id === view.id)?.character?.voice;
           return (
