@@ -25,6 +25,9 @@ import (
 	"video-canvas/internal/repository"
 )
 
+// marketingAdaptTimeout 保持营销出片的同步等待上限，不随短剧片场的独立超时调整。
+const marketingAdaptTimeout = 50 * time.Second
+
 // adaptSource 返回脚本的转写输入和原稿：原稿是不删减的 Seedance 写法（手改稿优先），上限取目标视频模型的提示词上限。
 // 原稿手改过时镜头表以原稿为准，不再给脚本的镜头表。
 func (s *MarketingService) adaptSource(c *scriptCtx, st model.MarketingSettings, video modelcfg.Capabilities) (marketing.AdaptInput, sourcePrompt, error) {
@@ -117,7 +120,7 @@ func (s *MarketingService) callAdapt(ctx context.Context, userID uint64, textMod
 	if err := s.checkAdaptBalance(ctx, userID, snap, in, reserve); err != nil {
 		return "", 0, "", err
 	}
-	callCtx, cancel := context.WithTimeout(ctx, adaptTimeout)
+	callCtx, cancel := context.WithTimeout(ctx, marketingAdaptTimeout)
 	defer cancel()
 	for range 2 {
 		prompt, err := marketing.AdaptPrompt(in)

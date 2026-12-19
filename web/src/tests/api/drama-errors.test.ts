@@ -78,6 +78,11 @@ describe("二期错误码（契约 §12）", () => {
 });
 
 describe("转写错误码", () => {
+  test("保留后端的超时原因，不改写成内容校验失败", () => {
+    expect(dramaErrorMessage(err(DRAMA_ERR.adaptInvalid, 502, "转写等待超时，请稍后重试"))).toBe(
+      "转写等待超时，请稍后重试",
+    );
+  });
   test("正在转写（409）不是 revision 冲突", () => {
     expect(isRevisionConflict(err(DRAMA_ERR.adaptBusy, 409))).toBe(false);
   });

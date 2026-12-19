@@ -562,13 +562,15 @@ export const updateSegment = async (sid: string, input: UpdateSegmentInput): Pro
   );
 
 /**
- * 把原稿转写成某个平台格式（同步，可能几十秒）；返回带新转写稿的片段。
+ * 把原稿转写成某个平台格式（同步，最长等待 5 分钟）；返回带新转写稿的片段。
  * 静默：失败原因由片场就地展示
  */
 export const adaptSegment = async (sid: string, input: AdaptSegmentInput): Promise<Segment> =>
   mapSegment(
     await service.post<BackendSegmentView>(`/drama-segments/${sid}/adapt`, input, {
       silent: true,
+      // 后端总预算 5 分钟；额外留出错误响应与网络传输时间。
+      timeout: 330_000,
     }),
   );
 

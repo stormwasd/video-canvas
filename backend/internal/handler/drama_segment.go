@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"context"
+
 	"github.com/gin-gonic/gin"
 
 	"video-canvas/internal/model"
@@ -78,7 +80,10 @@ func (h *DramaSegmentHandler) Adapt(c *gin.Context) {
 	if !BindJSON(c, &req) {
 		return
 	}
-	v, err := h.svc.Adapt(c.Request.Context(), currentUserID(c), sid, &req)
+	relaxDramaAdaptWriteDeadline(c)
+	ctx, cancel := context.WithTimeout(c.Request.Context(), service.DramaAdaptTimeout)
+	defer cancel()
+	v, err := h.svc.Adapt(ctx, currentUserID(c), sid, &req)
 	if err != nil {
 		response.Fail(c, err)
 		return

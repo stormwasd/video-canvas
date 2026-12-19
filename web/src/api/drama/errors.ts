@@ -50,7 +50,7 @@ export const DRAMA_ERR = {
   adaptEmpty: 67024,
   /** 这个片段正在转写（409） */
   adaptBusy: 67025,
-  /** 转写结果不合格 */
+  /** 转写失败（含结果不合格、超时和上游失败，Msg 写具体原因） */
   adaptInvalid: 67026,
   /** 还没有这个格式的转写稿 */
   adaptMissing: 67027,
@@ -125,6 +125,7 @@ const MSG_FIRST = new Set<number>([
   DRAMA_ERR.stepNotReady,
   DRAMA_ERR.promptInvalid,
   DRAMA_ERR.contextTooSmall,
+  DRAMA_ERR.adaptInvalid,
   DRAMA_ERR.presetChanged,
   DRAMA_ERR.timelineInvalid,
   DRAMA_ERR.timelineBroken,

@@ -265,7 +265,7 @@ describe("api/drama：转写稿（片场平台适配）", () => {
     const seg = await adaptSegment("5d2a", { format: "generic", revision: 3 });
     expect(post.mock.calls[0][0]).toBe("/drama-segments/5d2a/adapt");
     expect(post.mock.calls[0][1]).toEqual({ format: "generic", revision: 3 });
-    expect(post.mock.calls[0][2]).toMatchObject({ silent: true });
+    expect(post.mock.calls[0][2]).toMatchObject({ silent: true, timeout: 330_000 });
     expect(seg.revision).toBe(4);
     post.mockRestore();
   });

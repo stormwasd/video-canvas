@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"time"
 	"unicode/utf8"
 
@@ -17,9 +18,9 @@ import (
 	"video-canvas/internal/repository"
 )
 
-// adaptTimeout 转写一个片段（含重写一次）的最长等待；须小于服务端 write_timeout（默认 60s），否则响应会被连接超时截断。
-// 超时按失败处理，用户可以重试。
-const adaptTimeout = 50 * time.Second
+// DramaAdaptTimeout 是单个片段转写的总预算，含首次调用和一次校验修复。
+// HTTP 入口与前端需留出响应余量；不改变模型自身的空闲和正文停滞超时。
+const DramaAdaptTimeout = 5 * time.Minute
 
 // AdaptSegment 用项目文本模型把片段原稿转写成 format 写法，输出不合格时带校验反馈重写一次；
 // 返回转写稿和应收积分。计费口径与其他短剧文本步骤相同：按模型定价和实际用量，只算通过校验的那一次。
@@ -35,7 +36,7 @@ func (s *DramaService) AdaptSegment(ctx context.Context, p *model.DramaProject, 
 	if err = s.checkAdaptCredits(ctx, p.UserID, snap, format, in); err != nil {
 		return "", 0, "", err
 	}
-	callCtx, cancel := context.WithTimeout(ctx, adaptTimeout)
+	callCtx, cancel := context.WithTimeout(ctx, DramaAdaptTimeout)
 	defer cancel()
 	// 3. 最多两次：第一次不合格时把校验原因交给模型修正，仍不合格才报错；不合格的那次不收费
 	for try := 1; try <= 2; try++ {
@@ -51,13 +52,8 @@ func (s *DramaService) AdaptSegment(ctx context.Context, p *model.DramaProject, 
 		logger.RunOf(ctx).NoteCall(callID)
 		res, err := s.streamText(tryCtx, snap, prompt, func(c context.Context) error { return c.Err() })
 		if err != nil {
-			// 上游返回了错误就带出原文；网络断开、超时这类不把内部错误透给前端，用统一文案。原始错误留给日志（运行收尾行）
-			msg := "文本模型没有返回结果，请稍后重试"
-			if up := upstreamText(err); up != "" {
-				msg = up
-			}
 			cause := &dramaCallFailure{err: err}
-			return "", 0, "", withCause(errcode.ErrDramaAdaptFailed.WithMsg("转写失败："+msg), cause, dramaErrorType(cause))
+			return "", 0, "", withCause(errcode.ErrDramaAdaptFailed.WithMsg(adaptFailureMessage(err)), cause, dramaErrorType(cause))
 		}
 		decoded, err := drama.DecodeOutput("adapt", []byte(res.Text))
 		if err == nil {
@@ -71,6 +67,24 @@ func (s *DramaService) AdaptSegment(ctx context.Context, p *model.DramaProject, 
 		in.ValidationError = err.Error()
 	}
 	return "", 0, "", errcode.ErrDramaAdaptFailed
+}
+
+// adaptFailureMessage 区分等待超时与内容不合格，不把传输层内部错误展示给用户。
+func adaptFailureMessage(err error) string {
+	switch {
+	case errors.Is(err, context.DeadlineExceeded):
+		return "转写等待超时，请稍后重试或换用响应更快的文本模型"
+	case errors.Is(err, context.Canceled):
+		return "转写已取消，请重试"
+	case errors.Is(err, llmgateway.ErrContentStall):
+		return "转写失败：文本模型长时间没有产出正文，请稍后重试或换用其他文本模型"
+	case errors.Is(err, llmgateway.ErrIdleTimeout):
+		return "转写失败：文本模型长时间没有响应，请稍后重试"
+	}
+	if up := upstreamText(err); up != "" {
+		return "转写失败：" + up
+	}
+	return "转写失败：文本模型没有返回结果，请稍后重试"
 }
 
 // checkAdaptCredits 按提示词字数预估一次调用的费用，可用积分（余额减冻结）不够返回积分不足；
