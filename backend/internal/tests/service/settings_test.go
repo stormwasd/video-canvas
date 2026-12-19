@@ -74,7 +74,7 @@ func TestSettingsService_UpdateRegisterSettings(t *testing.T) {
 			{InitialCredits: 1, DefaultMaxActiveTasks: 2, QueueMultiplier: 0, QueueMaxWaitMinutes: 60},
 			{InitialCredits: 1, DefaultMaxActiveTasks: 2, QueueMultiplier: 21, QueueMaxWaitMinutes: 60},
 			{InitialCredits: 1, DefaultMaxActiveTasks: 2, QueueMultiplier: 5, QueueMaxWaitMinutes: 4},
-			{InitialCredits: 1, DefaultMaxActiveTasks: 2, QueueMultiplier: 5, QueueMaxWaitMinutes: 1441},
+			{InitialCredits: 1, DefaultMaxActiveTasks: 2, QueueMultiplier: 5, QueueMaxWaitMinutes: 20161},
 		} {
 			repo, audit := newFakeSettingsRepo(), &fakeAudit{}
 			if _, err := NewSettingsService(repo, audit).UpdateRegisterSettings(ctx, 1, req); codeOf(err) != errcode.ErrInvalidParams.Code {

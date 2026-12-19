@@ -24,10 +24,10 @@ import (
 )
 
 // 合成超时：同时限制下载、全部转码和对象写入，避免整集任务无限占用 worker；
-// 按成片时长的两倍放宽，至少 10 分钟、最多 30 分钟。
+// 按成片时长的两倍放宽，至少 30 分钟、最多 60 分钟。
 const (
-	dramaComposeTimeout    = 10 * time.Minute
-	dramaComposeTimeoutMax = 30 * time.Minute
+	dramaComposeTimeout    = 30 * time.Minute
+	dramaComposeTimeoutMax = 60 * time.Minute
 )
 
 // DramaVideoComposer 按剪辑清单合成成片，由 videoframe.Extractor 实现。
@@ -292,7 +292,7 @@ func decodeComposeInput(job *model.DramaJob) (*dramaComposeInput, error) {
 	return &input, nil
 }
 
-// composeTimeout 按成片时长的两倍放宽合成超时，至少 10 分钟、最多 30 分钟；输入解析失败用默认值（随后会失败）。
+// composeTimeout 按成片时长的两倍放宽合成超时，至少 30 分钟、最多 60 分钟；输入解析失败用默认值（随后会失败）。
 func composeTimeout(job *model.DramaJob) time.Duration {
 	input, err := decodeComposeInput(job)
 	if err != nil {
