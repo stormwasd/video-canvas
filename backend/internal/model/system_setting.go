@@ -32,7 +32,7 @@ type RegisterSettingsView struct {
 	InitialCredits        int  `json:"initial_credits" binding:"min=0,max=100000000" label:"初始积分"`        // 新用户初始积分
 	DefaultMaxActiveTasks int  `json:"default_max_active_tasks" binding:"min=1,max=64" label:"默认并发上限"`    // 默认并发上限
 	QueueMultiplier       int  `json:"queue_multiplier" binding:"min=1,max=20" label:"排队倍数"`              // 排队上限 = 用户并发上限 × 倍数
-	QueueMaxWaitMinutes   int  `json:"queue_max_wait_minutes" binding:"min=5,max=1440" label:"排队超时"`      // 排队等名额的最长时间（分钟）
+	QueueMaxWaitMinutes   int  `json:"queue_max_wait_minutes" binding:"min=5,max=20160" label:"排队超时"`      // 排队等名额的最长时间（分钟）
 	CLITokenDays          int  `json:"cli_token_days" binding:"omitempty,min=1,max=365" label:"命令行登录有效期"` // 命令行设备授权签发的登录态有效天数
 }
 

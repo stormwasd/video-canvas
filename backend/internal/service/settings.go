@@ -37,7 +37,7 @@ const (
 	// DefaultQueueMaxWaitMinutes 是排队超时的默认值（分钟）：任务排队等名额超过它就过期并退回积分。
 	DefaultQueueMaxWaitMinutes = 60
 	minQueueMaxWaitMinutes     = 5
-	maxQueueMaxWaitMinutes     = 1440 // 一天
+	maxQueueMaxWaitMinutes     = 20160 // 一天
 
 	// DefaultCLITokenDays 是命令行登录态的有效期：设备授权签发的 JWT 活这么久，缺省 30 天。
 	// 网页登录仍按 jwt.expire_hours 走——命令行是「装一次、长期用」，每天重登没法用；
