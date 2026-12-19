@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { motion } from "motion/react";
 import { useStore } from "@xyflow/react";
 import {
+  Camera,
   CloudCheck,
   Download,
   Grid2x2,
@@ -32,7 +33,6 @@ import {
   fitPanels,
   panelMax,
 } from "@/utils/director/layout";
-import { UNSUPPORTED_EXPORT_MESSAGE, canExportVideo } from "@/utils/director/export-engine";
 import { disposeThumbRenderer } from "@/utils/director/asset-thumbs";
 import { figureModelStatus, loadFigureModels } from "@/utils/director/figure";
 
@@ -85,7 +85,6 @@ export default function DirectorEditor() {
   const [exportOpen, setExportOpen] = useState(() =>
     useDirectorStore.getState().takeExportOnOpen(),
   );
-  const [exportSupported, setExportSupported] = useState<boolean | null>(null);
   /** 场景里用到的人物模型（男、女），形如 "female,male"；变化时才去加载新出现的那个 */
   const modelsKey = useDirectorStore((state) =>
     [...new Set((state.scene?.characters ?? []).map((c) => c.model ?? "male"))].sort().join(","),
@@ -132,11 +131,8 @@ export default function DirectorEditor() {
   const canRedo = useDirectorStore((state) => state.future.length > 0);
 
   useEffect(() => {
-    let alive = true;
-    void canExportVideo().then((ok) => alive && setExportSupported(ok));
     rootRef.current?.focus({ preventScroll: true });
     return () => {
-      alive = false;
       // 编辑器关了，拍资产缩略图用的渲染器一并释放；拍好的图留在缓存里
       disposeThumbRenderer();
     };
@@ -145,9 +141,9 @@ export default function DirectorEditor() {
   // 场景里用到哪些人物模型就加载哪些：加载好之前先用简化形体，加载好舞台自己换成人台；
   // 新加一个女性人物时这里会去读女性模型
   useEffect(() => {
-    let alive = true;
     const models = modelsKey.split(",").filter(Boolean) as FigureModel[];
     if (models.every((model) => figureModelStatus(model) === "ready")) return;
+    let alive = true;
     void loadFigureModels(models).then((ok) => alive && setModelFailed(!ok));
     return () => {
       alive = false;
@@ -239,11 +235,7 @@ export default function DirectorEditor() {
 
   if (!scene) return null;
   const empty = !scene.characters.length && !scene.props.length && !scene.cameras.length;
-  const exportBlocked = !scene.cameras.length
-    ? "没有机位，先添加一台机位"
-    : exportSupported === false
-      ? UNSUPPORTED_EXPORT_MESSAGE
-      : null;
+  const exportBlocked = !scene.cameras.length ? "没有机位，先添加一台机位" : null;
 
   return (
     <motion.div
@@ -293,18 +285,30 @@ export default function DirectorEditor() {
           <Type />
           标签
         </ToolButton>
+        <Divider />
+        <ToolButton
+          title="一键围绕当前房间道具布置 4 台标准机位（正面/左45°/右45°/反向），可 Ctrl+Z 撤销"
+          wide
+          onClick={() => {
+            useDirectorStore.getState().setupFourAngleCameras();
+            toast.success("已布置 4 机位（正面 / 左45° / 右45° / 反向），点「导出」可生成 2×2 场景底图");
+          }}
+        >
+          <Camera />
+          一键4机位
+        </ToolButton>
         <span className="ml-auto" />
         <SaveStatus status={status} />
         <motion.button
           type="button"
           whileTap={exportBlocked ? undefined : TAP}
           disabled={!!exportBlocked}
-          title={exportBlocked ?? "导出运镜预览视频"}
+          title={exportBlocked ?? "导出多机位场景底图（PNG）或运镜预览视频（MP4）"}
           onClick={() => setExportOpen(true)}
           className="bg-primary text-primary-foreground hover:bg-primary/85 focus-visible:ring-ring ml-2 inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-semibold outline-none focus-visible:ring-2 disabled:opacity-40"
         >
           <Download className="size-3.5" />
-          导出视频
+          导出
         </motion.button>
         <ToolButton title="关闭（自动保存）" onClick={close}>
           <X />

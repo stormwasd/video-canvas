@@ -3,6 +3,7 @@ import { create } from "zustand";
 import type {
   CameraPose,
   CharacterPose,
+  DirectorAspect,
   DirectorProp,
   DirectorScene,
   FigureModel,
@@ -24,6 +25,7 @@ import {
 } from "@/utils/director/layout";
 import { readFlag, readNumber, writeFlag, writeNumber } from "@/utils/director/prefs";
 import { applyPreset as applyPresetTo, type CameraPresetId } from "@/utils/director/preset";
+import { buildFourAngleCameras } from "@/utils/director/scene-pack";
 import { sampleCamera, sampleCharacter } from "@/utils/director/sample";
 import {
   addCamera,
@@ -145,6 +147,8 @@ type DirectorState = {
     strength?: number,
   ) => { warning?: string };
   setDuration: (duration: number) => void;
+  /** 一键围绕当前场景陈设布置 4 台标准机位（正面/左45°/右45°/反向），算一步可撤销 */
+  setupFourAngleCameras: (aspect?: DirectorAspect) => void;
   undo: () => void;
   redo: () => void;
   reset: () => void;
@@ -518,6 +522,18 @@ export const useDirectorStore = create<DirectorState>((set, get) => {
       const result = applyPresetTo(scene, cameraId, preset, strength);
       commit(result.scene, { pending: rest });
       return { warning: result.warning };
+    },
+    setupFourAngleCameras: (aspect) => {
+      const { scene } = get();
+      if (!scene) return;
+      const next = buildFourAngleCameras(scene, aspect);
+      commit(next, {
+        selectedId: next.activeCameraId,
+        selectedKey: null,
+        viewMode: "director",
+        playing: false,
+        pending: {},
+      });
     },
     setDuration: (duration) => {
       const { scene, t } = get();

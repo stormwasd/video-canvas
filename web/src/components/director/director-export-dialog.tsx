@@ -26,6 +26,7 @@ import {
   createExportEngine,
 } from "@/utils/director/export-engine";
 import { frameCount } from "@/utils/director/scene";
+import { renderSceneMultiViewPack } from "@/utils/director/scene-pack";
 
 /** 码率粗估（字节 / 像素 / 秒），只用来显示「预计大小」 */
 const BYTES_PER_PIXEL_SECOND = 0.45;
@@ -53,7 +54,13 @@ export function DirectorExportDialog({
   const history = useCanvasHistoryContext();
   const scene = useDirectorStore((state) => state.scene);
   const [cameraIds, setCameraIds] = useState<string[]>(() =>
-    scene?.activeCameraId ? [scene.activeCameraId] : scene?.cameras[0] ? [scene.cameras[0].id] : [],
+    scene && scene.cameras.length > 1
+      ? scene.cameras.slice(0, 4).map((c) => c.id)
+      : scene?.activeCameraId
+        ? [scene.activeCameraId]
+        : scene?.cameras[0]
+          ? [scene.cameras[0].id]
+          : [],
   );
   const [resolution, setResolution] = useState<ExportResolution>("720p");
   const [withFirstFrame, setWithFirstFrame] = useState(true);
@@ -166,6 +173,65 @@ export function DirectorExportDialog({
       setPhase("idle");
     } finally {
       controller.current = null;
+      useDirectorStore.getState().setExporting(false);
+    }
+  };
+
+  const runSceneSheet = async (ids: string[]) => {
+    const snapshot = useDirectorStore.getState().scene;
+    const source = getNode(nodeId);
+    if (!snapshot || !source || ids.length === 0) return;
+    setPhase("running");
+    useDirectorStore.getState().setExporting(true);
+    try {
+      const pack = await renderSceneMultiViewPack({
+        scene: snapshot,
+        cameraIds: ids,
+        resolution,
+        t: useDirectorStore.getState().t,
+      });
+      const sheetName = exportFileName(source.data.label, `${pack.frames.length}机位场景底图`, "png");
+      const items: DirectorExportItem[] = [
+        {
+          kind: "image",
+          cameraName: `${pack.frames.length}机位场景底图`,
+          aspect: pack.sheetAspect,
+          fileName: sheetName,
+        },
+      ];
+      const files: File[] = [new File([pack.sheetBlob], sheetName, { type: "image/png" })];
+      if (withFirstFrame && pack.frames.length > 1) {
+        for (const frame of pack.frames) {
+          const fname = exportFileName(source.data.label, frame.cameraName, "png");
+          items.push({
+            kind: "image",
+            cameraName: frame.cameraName,
+            aspect: ASPECT_RATIO[frame.aspect],
+            fileName: fname,
+          });
+          files.push(new File([frame.blob], fname, { type: "image/png" }));
+        }
+      }
+      history?.record();
+      const built = buildDirectorExportNodes({ source, nodes: getNodes(), items });
+      setNodes((nodes) => [...nodes, ...built.nodes]);
+      setEdges((edges) => [...edges, ...built.edges]);
+      built.nodes.forEach((node, index) => {
+        void uploadRunner
+          .start(node.id, files[index], (id, patch) => updateNodeData(id, patch))
+          .then((outcome) => {
+            if (outcome === "failed") toast.error(`「${node.data.label}」上传失败，可以在节点上重试`);
+          });
+      });
+      setExported((n) => n + items.length);
+      toast.success(
+        `已导出 ${pack.frames.length} 机位场景底图到画布，可直接连给生图模型渲染写实空镜`,
+      );
+      setPhase("done");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "多机位场景底图导出失败");
+      setPhase("idle");
+    } finally {
       useDirectorStore.getState().setExporting(false);
     }
   };
@@ -324,11 +390,18 @@ export function DirectorExportDialog({
               <DialogButton onClick={onClose}>{exported ? "完成" : "取消"}</DialogButton>
               <DialogButton
                 primary
+                disabled={chosen.length === 0}
+                title="把已勾选的最多 4 台机位拼成 2×2 无黑边建筑空间底图 PNG，连给生图模型即可锁死全剧桌椅布局"
+                onClick={() => void runSceneSheet(cameraIds)}
+              >
+                导出多机位场景底图（{Math.min(chosen.length, 4)}机位PNG）
+              </DialogButton>
+              <DialogButton
                 disabled={!!blocked || supported === null}
-                title={blocked ?? undefined}
+                title={blocked ?? "逐帧编码为灰模运镜 MP4 视频"}
                 onClick={() => void run(cameraIds.filter((id) => !progress[id] || errors[id]))}
               >
-                开始导出（{chosen.length}）
+                导出视频（{chosen.length}）
               </DialogButton>
             </>
           )}

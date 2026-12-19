@@ -30,9 +30,8 @@ import { NodeEpisodesButton } from "./node-episodes";
 import { OpenScriptDocument, type ScriptDocumentBinding } from "@/utils/drama/script-document";
 const ScriptDocumentDialog = lazy(() => import("./script-document-dialog"));
 
-/** 短剧画布的添加菜单：没有导演台（短剧一期不做 3D 预演），其余同无限画布；引用要稳定 */
-const buildMenuItems = (disabled: (kind: NodeKind) => boolean) =>
-  buildAddNodeItems(disabled).filter((item) => item.value !== "director");
+/** 短剧画布的添加菜单：开放 3D 导演台（用于搭建房间白模并导出多机位场景锁定底图）；引用要稳定 */
+const buildMenuItems = (disabled: (kind: NodeKind) => boolean) => buildAddNodeItems(disabled);
 
 /** 节点功能区追加「出现集数」（故事板节点跟着片段走，不给改）；模块级函数，引用稳定 */
 const renderToolbarExtra = ({ id, data }: { id: string; data: CanvasNodeData }) =>
