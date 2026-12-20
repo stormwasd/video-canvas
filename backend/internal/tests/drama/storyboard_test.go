@@ -45,7 +45,7 @@ func TestStoryboardDraftOutput(t *testing.T) {
 		{"文本里带花括号也合法", `{"not":"json"}`, true},
 		{"空白", " \n\t ", false},
 		{"空串", "", false},
-		{"超长", strings.Repeat("字", 20001), false},
+		{"超长", strings.Repeat("字", 40001), false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := drama.DecodeOutput("storyboard", []byte(tc.text))

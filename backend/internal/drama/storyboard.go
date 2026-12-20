@@ -9,7 +9,7 @@ import (
 )
 
 // draftMaxChars 与提示词正文的字数上限同口径，超出的创作稿会挤占格式段的上下文。
-const draftMaxChars = 20000
+const draftMaxChars = 40000
 
 // draftStep 是只输出纯文本创作稿的步骤：分镜、剧本、资产拆解、资产图提示词各有一段创作稿。
 func draftStep(step string) bool {

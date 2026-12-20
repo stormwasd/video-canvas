@@ -244,3 +244,25 @@ func TestAdaptH3RulesListShotTimes(t *testing.T) {
 		}
 	}
 }
+
+func TestAdaptPromptPreservesAssetAppearance(t *testing.T) {
+	in := drama.AdaptInput{
+		Source:  "在 @[灵堂](n_hall) 里，@[周芸](n_zy) 护住遗嘱。",
+		Seconds: 6,
+		Ratio:   "9:16",
+		Mode:    drama.AdaptModeReference,
+		Refs: []drama.AdaptAsset{
+			{NodeID: "n_zy", Type: "character", Image: true, Voice: true, Appearance: "穿深灰朴素便装外罩浅灰护工罩衣，内搭素色长袖"},
+		},
+	}
+	got, err := drama.AdaptPrompt(drama.PromptFormatH3, in)
+	if err != nil {
+		t.Fatalf("AdaptPrompt failed: %v", err)
+	}
+	if !strings.Contains(got, "外罩浅灰护工罩衣") {
+		t.Fatalf("expected asset appearance to be injected into adapt prompt")
+	}
+	if !strings.Contains(got, "严禁脑补换装") {
+		t.Fatalf("expected anti-wardrobe-hallucination rule in adapt_h3 prompt")
+	}
+}

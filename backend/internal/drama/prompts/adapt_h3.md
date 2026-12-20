@@ -5,7 +5,7 @@
 - `source_prompt`：一个片段的原稿提示词，是即梦 / Seedance 写法（中文分栏、【时间轴】逐镜）。
 - `seconds`：该片段时长（秒），转写不改时长。
 - `mode`：这次用哪种 H3 写法。`reference` 是全参考写法：这次提交会带参考图或参考音频，H3 走全参考模式；`text` 是文生写法：这次一个参考素材都没有。
-- `assets`：原稿里引用的资产，按出现顺序，包含 `node_id`、`name`；`type` 是资产类型（character 角色 / scene 场景 / prop 道具 / audio 音频，可能没有）；`image` 表示这次带它的参考图；`voice` 表示这次带它的参考音频（角色的音色样本，或音频资产本身）。
+- `assets`：原稿里引用的资产，按出现顺序，包含 `node_id`、`name`；`type` 是资产类型（character 角色 / scene 场景 / prop 道具 / audio 音频，可能没有）；`image` 表示这次带它的参考图；`voice` 表示这次带它的参考音频（角色的音色样本，或音频资产本身）；`appearance`（如有）是该资产在资产卡里的权威外貌/服装/空间设定，转写时必须严格遵守。
 - `ratio`、`style`：项目画面比例和画风。
 - `validation_error`：如有，为上次结构校验反馈，只用于修正结果。
 
@@ -31,7 +31,7 @@
 - 画外音固定写 `says in an off-screen voiceover:` 加 `<d>…</d>`，每段画外音后紧接着写明画面中该人物嘴唇保持闭合。
 - 同一句台词跨过切镜时，在前后两处连接点都写 `<scenetrans>`，并写明声音连续（如 continues seamlessly across the cut）；台词被片尾截断时写 `<cutoff>`。
 - 站位与空间轴线锁死：站位用画面语言写进对应镜头（“在她左侧半步远”“背靠画右窗边”），不写坐标；同一段内所有 `[Shot N]` 必须严格锁定固定建筑方位（如窗户始终在画右、门在画后左、桌椅位置与朝向不变），严禁镜头间 180° 越轴或镜像翻转房间；站位里出现的每个人至少入画一次，或写明已离开。
-- 服装配饰与局部特写防歧义：角色服装、领口（有无领带/胸花）、外衣颜色必须全程与 `<Subject N>` 参考图一致，无剧情换装不得增减配饰；遇到纸背文字压痕/字迹等局部特写时，必须用具体物理视觉词汇描述（如 `faint recessed ballpoint/fingernail stroke grooves spelling handwritten characters on the paper back`），禁止使用笼统的 `imprint` / `hand impression` 以防模型误画成手掌印。
+- 服装配饰严格锁死、严禁脑补换装：若 `assets` 给出了角色/场景的 `appearance`，`subject_definitions` 与 `retention_analysis` 必须严格按该权威设定写清服装与造型（严禁仅凭场景氛围如灵堂擅自给角色脑补 `dark funeral clothing`、`dark mourning clothes` 或 `a dark top`）；角色带参考图且无剧情换装时，务必锚定 `wearing the exact outfit shown in @[名称](node_id)`（或照 `appearance` 写实），不得擅自改写外衣颜色或增减领带/外套/配饰。遇到纸背文字压痕/字迹等局部特写时，必须用具体物理视觉词汇描述（如 `faint recessed ballpoint/fingernail stroke grooves spelling handwritten characters on the paper back`），禁止使用笼统的 `imprint` / `hand impression` 以防模型误画成手掌印。
 - 最后一镜的句尾写清终点画面（谁在哪、什么姿态、道具状态），供下一段接续首帧；不写首尾帧对齐指令行。
 - 只写画面与声音里有什么，不写否定式（不要出现某物），不写工作流用语，不用比喻修辞；唯一的例外是原稿【限制】栏，它要变成主体段落（`detailed_description` 或 `integrated_multimodal_description`）的最后一句 `No subtitles, no on-screen text, watermarks or logos.`。
 - 时间轴的终点和切点都不得超过seconds；镜头数量沿用原稿，不为凑时长增删镜头。

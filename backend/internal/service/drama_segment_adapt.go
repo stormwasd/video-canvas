@@ -68,7 +68,7 @@ func (s *DramaSegmentService) Adapt(ctx context.Context, userID, sid uint64, req
 	ctx, run := logger.BeginRun(ctx, logger.RunRef{Kind: "adapt", ID: idcodec.Encode(sid), UserID: userID})
 	run.Start(zap.String("format", req.Format), zap.String("mode", req.Mode), zap.Int("seconds", row.Seconds), zap.String("drama_id", idcodec.Encode(p.ID)))
 	source := row.Prompt
-	in := drama.AdaptInput{Source: source, Seconds: row.Seconds, Ratio: p.Ratio, Mode: req.Mode, Refs: adaptRefs(req.Refs)}
+	in := drama.AdaptInput{Source: source, Seconds: row.Seconds, Ratio: p.Ratio, Mode: req.Mode, Refs: s.enrichAdaptRefs(ctx, userID, p.CanvasID, source, req.Refs)}
 	out, credits, modelKey, err := s.adapter.AdaptSegment(ctx, p, req.Format, in)
 	if err != nil {
 		endAdapt(run, err)
@@ -115,6 +115,119 @@ func adaptRefs(hints []model.AdaptRefHint) []drama.AdaptAsset {
 	out := make([]drama.AdaptAsset, len(hints))
 	for i, h := range hints {
 		out[i] = drama.AdaptAsset{NodeID: h.NodeID, Type: h.Type, Image: h.Image, Voice: h.Voice}
+	}
+	return out
+}
+
+// enrichAdaptRefs 从短剧资产画布读取原稿引用资产的权威造型/服装/空间设定，注入 AdaptAsset.Appearance，
+// 防止多段原稿省略衣服描写时，转写模型按场景氛围（如灵堂）擅自脑补改穿黑衣。读取失败静默降级不阻断转写。
+func (s *DramaSegmentService) enrichAdaptRefs(ctx context.Context, userID, canvasID uint64, source string, hints []model.AdaptRefHint) []drama.AdaptAsset {
+	out := adaptRefs(hints)
+	if s.canvas == nil || canvasID == 0 {
+		return out
+	}
+	proj, err := s.canvas.GetCanvas(ctx, userID, canvasID)
+	if err != nil || proj == nil || len(proj.PayloadJSON) == 0 {
+		return out
+	}
+	appearances := extractCanvasAppearances(proj.PayloadJSON)
+	if len(appearances) == 0 {
+		return out
+	}
+	seen := map[string]bool{}
+	for i := range out {
+		seen[out[i].NodeID] = true
+		if app := appearances[out[i].NodeID]; app != "" {
+			out[i].Appearance = app
+		}
+	}
+	for _, cited := range drama.PromptAssets(source) {
+		if seen[cited.NodeID] {
+			continue
+		}
+		if app := appearances[cited.NodeID]; app != "" {
+			out = append(out, drama.AdaptAsset{
+				NodeID:     cited.NodeID,
+				Name:       cited.Name,
+				Image:      true,
+				Appearance: app,
+			})
+		}
+	}
+	return out
+}
+
+func extractCanvasAppearances(payload []byte) map[string]string {
+	var doc struct {
+		Nodes []struct {
+			ID   string `json:"id"`
+			Data struct {
+				Label     string `json:"label"`
+				Prompt    string `json:"prompt"`
+				Params    *struct {
+					Prompt string `json:"prompt"`
+				} `json:"params"`
+				Character *struct {
+					Look        string `json:"look"`
+					Description string `json:"description"`
+				} `json:"character"`
+				Drama *struct {
+					Type        string `json:"type"`
+					Look        string `json:"look"`
+					Description string `json:"description"`
+				} `json:"drama"`
+			} `json:"data"`
+		} `json:"nodes"`
+	}
+	if err := json.Unmarshal(payload, &doc); err != nil {
+		return nil
+	}
+	out := make(map[string]string, len(doc.Nodes))
+	for _, n := range doc.Nodes {
+		if n.ID == "" {
+			continue
+		}
+		// 优先取实际生成参考图所用的提示词（最准确反映参考图里的真实衣着颜色与建筑布局）
+		raw := ""
+		if n.Data.Params != nil && strings.TrimSpace(n.Data.Params.Prompt) != "" {
+			raw = strings.TrimSpace(n.Data.Params.Prompt)
+		} else if strings.TrimSpace(n.Data.Prompt) != "" {
+			raw = strings.TrimSpace(n.Data.Prompt)
+		}
+		if raw != "" {
+			// 去掉四视图/四宫格版式套话前缀，把最关键的服装/空间正文留在前面
+			for _, sep := range []string{"四格中为", "严格按照参考3D白模的房间几何结构与陈设坐标渲染："} {
+				if idx := strings.Index(raw, sep); idx >= 0 {
+					raw = strings.TrimSpace(raw[idx+len(sep):])
+					break
+				}
+			}
+		} else {
+			var parts []string
+			if n.Data.Character != nil {
+				if v := strings.TrimSpace(n.Data.Character.Look); v != "" {
+					parts = append(parts, v)
+				}
+				if v := strings.TrimSpace(n.Data.Character.Description); v != "" {
+					parts = append(parts, v)
+				}
+			} else if n.Data.Drama != nil {
+				if v := strings.TrimSpace(n.Data.Drama.Look); v != "" {
+					parts = append(parts, v)
+				}
+				if v := strings.TrimSpace(n.Data.Drama.Description); v != "" {
+					parts = append(parts, v)
+				}
+			}
+			raw = strings.Join(parts, "；")
+		}
+		if raw == "" {
+			continue
+		}
+		if runes := []rune(raw); len(runes) > 220 {
+			raw = string(runes[:220])
+		}
+		out[n.ID] = raw
 	}
 	return out
 }

@@ -19,6 +19,8 @@ type AdaptAsset struct {
 	Type  string `json:"type,omitempty"`
 	Image bool   `json:"image"`
 	Voice bool   `json:"voice"`
+	// Appearance 是资产卡里的权威造型/服装/空间设定，供转写锁定外观、防止大模型按场景氛围脑补换装
+	Appearance string `json:"appearance,omitempty"`
 }
 
 // H3 的两种写法（官方 h3-prompt-writing）：带参考素材走全参考六段式，一个参考素材都没有走文生三字段。
@@ -64,7 +66,7 @@ func (in AdaptInput) adaptAssets() []AdaptAsset {
 			out[i].Image = true
 			continue
 		}
-		out[i].Type, out[i].Image, out[i].Voice = h.Type, h.Image, h.Voice
+		out[i].Type, out[i].Image, out[i].Voice, out[i].Appearance = h.Type, h.Image, h.Voice, h.Appearance
 	}
 	return out
 }
