@@ -203,7 +203,11 @@ func (s *DramaSegmentService) publishSegment(ctx context.Context, p *model.Drama
 
 // changedView 读取最终状态并通知用户，避免在持有数据库锁时访问素材或WebSocket。
 func (s *DramaSegmentService) changedView(ctx context.Context, userID, sid uint64) (*model.DramaSegmentView, error) {
-	v, p, ep, _, err := s.readView(ctx, userID, sid)
+	return s.changedViewWithCompleted(ctx, userID, sid, 0)
+}
+
+func (s *DramaSegmentService) changedViewWithCompleted(ctx context.Context, userID, sid, completedTaskID uint64) (*model.DramaSegmentView, error) {
+	v, p, ep, _, err := s.readViewWithCompleted(ctx, userID, sid, completedTaskID)
 	if err == nil && len(v.Takes) > 0 {
 		_, err = s.SyncVideoCanvas(ctx, userID, p.ID, p.CanvasID, sid)
 	}

@@ -28,11 +28,12 @@ func TestSegmentVideoCanvasReconcilesVersions(t *testing.T) {
 		t.Fatal(err)
 	}
 	node = c.graph(t).Node(node.ID())
-	if node.Data()["assetId"] != "41" || len(node.Data()["outputs"].([]any)) != 2 {
+	if node.Data()["assetId"] != "42" || len(node.Data()["outputs"].([]any)) != 2 {
 		t.Fatal(node)
 	}
 	sid, _ := idcodec.Decode(segment)
-	chosen := idcodec.ID(12)
+	// 手动切回旧版本 11 后，普通对账与迟到的旧回调（11）都不会覆盖或重复写回画布。
+	chosen := idcodec.ID(11)
 	if _, err := s.Update(ctx, 1, sid, &model.UpdateDramaSegmentReq{Revision: r.Rows[0].Revision, ChosenTaskID: &chosen}); err != nil {
 		t.Fatal(err)
 	}
@@ -40,7 +41,7 @@ func TestSegmentVideoCanvasReconcilesVersions(t *testing.T) {
 	if err := s.OnTaskChanged(ctx, &r.Tasks[0]); err != nil {
 		t.Fatal(err)
 	}
-	if c.graph(t).Node(node.ID()).Data()["assetId"] != "42" || c.writes != writes {
+	if c.graph(t).Node(node.ID()).Data()["assetId"] != "41" || c.writes != writes {
 		t.Fatal("迟到通知覆盖了采用或重复写回")
 	}
 	if err := s.Delete(ctx, 1, sid); err != nil {

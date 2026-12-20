@@ -208,8 +208,10 @@ export function ClipBar() {
           <div className="bg-primary/12 text-primary inline-flex h-8 items-center gap-2 rounded-md px-2.5 text-xs font-medium tabular-nums">
             <span className="size-1.5 animate-pulse rounded-full bg-current" />
             <span>
-              串行接尾帧 {sequentialBatch.current}/{sequentialBatch.total} · 第{sequentialBatch.segmentNo}段
-              {sequentialBatch.phase === "submitting" ? "提交中" : "生成中"}
+              串行接尾帧 {sequentialBatch.current}/{sequentialBatch.total} ·{" "}
+              {sequentialBatch.phase === "waiting_prev"
+                ? `等待第${sequentialBatch.waitingPrevNo}段出片后再生成第${sequentialBatch.segmentNo}段`
+                : `第${sequentialBatch.segmentNo}段${sequentialBatch.phase === "submitting" ? "提交中" : "生成中"}`}
             </span>
             <button
               type="button"

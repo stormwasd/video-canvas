@@ -6,6 +6,7 @@ import {
   findTailFrameCandidate,
   h3TailFrameLines,
   isSameScene,
+  runningSameScenePrev,
   tailFramePromptLine,
 } from "@/utils/drama/tail-frame";
 
@@ -54,10 +55,51 @@ describe("drama tail-frame continuity (同场景自动尾帧接续)", () => {
     expect(c2.state).toBe("ready");
     if (c2.state === "ready") {
       expect(c2.prevNo).toBe(1);
+      expect(c2.prevRunning).toBe(false);
       expect(c2.videoUrl).toBe("/files/s1.mp4");
     }
     const c3 = findTailFrameCandidate(segs, "s3", sceneAssets);
     expect(c3).toEqual({ state: "cross_scene", prevNo: 2 });
+  });
+
+  test("上一段正在重生成新版或首次生成中时，准确识别 prevRunning / waiting_prev 与 runningSameScenePrev", () => {
+    const seg1Regen: Segment = {
+      ...mkSeg("s1", 0, "在 @[灵堂](sc_hall) 冲突", true),
+      status: "running",
+      takes: [
+        ...mkSeg("s1", 0, "在 @[灵堂](sc_hall) 冲突", true).takes,
+        { taskId: "t_s1_v2", status: "running", progress: 30, createdAt: "2026-12-20T00:00:00Z" } as unknown as Segment["takes"][number],
+      ],
+    };
+    const seg2 = mkSeg("s2", 1, "在 @[灵堂](sc_hall) 续接", false);
+    const candRegen = findTailFrameCandidate([seg1Regen, seg2], "s2", sceneAssets);
+    expect(candRegen.state).toBe("ready");
+    if (candRegen.state === "ready") {
+      expect(candRegen.prevRunning).toBe(true);
+    }
+    const busyRegen = runningSameScenePrev([seg1Regen, seg2], "s2", sceneAssets);
+    expect(busyRegen).toEqual({
+      prevSegmentId: "s1",
+      prevNo: 1,
+      hasExistingVideo: true,
+      activeTaskIds: ["t_s1_v2"],
+    });
+
+    const seg1First: Segment = {
+      ...mkSeg("s1", 0, "在 @[灵堂](sc_hall) 冲突", false),
+      status: "running",
+      takes: [{ taskId: "t_s1_v1", status: "running", progress: 10, createdAt: "2026-12-20T00:00:00Z" } as unknown as Segment["takes"][number]],
+    };
+    expect(findTailFrameCandidate([seg1First, seg2], "s2", sceneAssets)).toEqual({
+      state: "waiting_prev",
+      prevSegmentId: "s1",
+      prevNo: 1,
+    });
+    expect(runningSameScenePrev([seg1First, seg2], "s2", sceneAssets)?.hasExistingVideo).toBe(false);
+
+    // 跨场景不等待上一段
+    const segCross = mkSeg("s3", 1, "切到 @[灵堂侧厅](sc_side) 验遗嘱", false);
+    expect(runningSameScenePrev([seg1Regen, segCross], "s3", sceneAssets)).toBeNull();
   });
 
   test("h3TailFrameLines 与 tailFramePromptLine 生成规范锚点提示词", () => {

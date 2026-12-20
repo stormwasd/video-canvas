@@ -192,6 +192,17 @@ function TailFrameChip() {
       </span>
     );
   }
+  if (tailFrame.state === "waiting_prev") {
+    return (
+      <span
+        title={`第 ${tailFrame.prevNo} 段正在生成中；等第 ${tailFrame.prevNo} 段出片后再生成本段（或使用顺序串行批量），将自动带入其最新尾帧`}
+        className="bg-amber-500/12 text-amber-500 ring-amber-500/40 inline-flex h-[30px] items-center gap-1.5 rounded-lg px-2 text-xs ring-1"
+      >
+        <Film className="size-3.5" />
+        第{tailFrame.prevNo}段生成中·待接尾帧
+      </span>
+    );
+  }
   const unsupported = plan.op !== "omni" || plan.imageMax <= 0;
   const slotFull = !unsupported && !tailFrame.cached && plan.imageCount >= plan.imageMax;
   const off = tailFrameOff || unsupported || slotFull;
@@ -204,10 +215,13 @@ function TailFrameChip() {
             ? `本段参考图已满 ${plan.imageMax} 张，将自动跳过尾帧以免超限`
             : off
               ? `已关闭自动接续第 ${tailFrame.prevNo} 段尾帧`
-              : `生成时自动抽取第 ${tailFrame.prevNo} 段尾帧作为空间与站位连续性参考图`
+              : tailFrame.prevRunning
+                ? `第 ${tailFrame.prevNo} 段正在重生成新版：现在提交会锁定旧版尾帧，建议等第 ${tailFrame.prevNo} 段出片（会自动采用新版）后再提交，或使用顺序串行批量`
+                : `生成时自动抽取第 ${tailFrame.prevNo} 段尾帧作为空间与站位连续性参考图`
       }
       className={cn(
-        "bg-muted ring-primary/40 inline-flex h-[30px] items-center gap-1.5 rounded-lg pr-1 pl-[3px] text-xs ring-1",
+        "bg-muted inline-flex h-[30px] items-center gap-1.5 rounded-lg pr-1 pl-[3px] text-xs ring-1",
+        tailFrame.prevRunning && !off ? "ring-amber-500/60 text-amber-400" : "ring-primary/40",
         off && "opacity-60 ring-0",
       )}
     >
@@ -218,7 +232,11 @@ function TailFrameChip() {
           <Film className="size-3.5" />
         )}
       </span>
-      {slotFull ? "图位已满·不接尾帧" : `接续第${tailFrame.prevNo}段尾帧`}
+      {slotFull
+        ? "图位已满·不接尾帧"
+        : tailFrame.prevRunning && !off
+          ? `接续第${tailFrame.prevNo}段尾帧（新版生成中）`
+          : `接续第${tailFrame.prevNo}段尾帧`}
       {!unsupported && !slotFull &&
         (tailFrameOff ? (
           <button

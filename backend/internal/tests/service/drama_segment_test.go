@@ -152,7 +152,7 @@ func TestDramaSegmentService_OrderRejectsMissingAndForeignIDs(t *testing.T) {
 	}
 }
 
-func TestDramaSegmentService_ManualChoiceSurvivesLaterSuccess(t *testing.T) {
+func TestDramaSegmentService_NewerSuccessAutoAdoptsWhileManualChoiceSurvivesReads(t *testing.T) {
 	ctx := context.Background()
 	r := dramasegmentfake.New()
 	s := segmentService(r)
@@ -175,14 +175,35 @@ func TestDramaSegmentService_ManualChoiceSurvivesLaterSuccess(t *testing.T) {
 	if err != nil || selected.ChosenTaskID != idcodec.Encode(22) {
 		t.Fatalf("手动采用成功结果：%+v %v", selected, err)
 	}
+	// 迟到的旧任务回调（21）不会倒退覆盖已采用的 22。
+	if err := s.OnTaskChanged(ctx, &r.Tasks[0]); err != nil {
+		t.Fatal(err)
+	}
+	views, err = s.List(ctx, 1, 7, 1)
+	if err != nil || views[0].ChosenTaskID != idcodec.Encode(22) {
+		t.Fatalf("旧任务迟到回调不可覆盖较新采用：%+v %v", views, err)
+	}
+	// 重生成的新任务（23）成功后，自动切换为最新采用，方便成片与下段尾帧直接衔接最新版。
 	r.Tasks = append(r.Tasks, model.GenerationTask{ID: 23, UserID: 1, CanvasProjectID: &canvas, NodeID: node, Kind: "video", Status: "succeeded", CreatedAt: time.Unix(3, 0)})
 	if err := s.OnTaskChanged(ctx, &r.Tasks[2]); err != nil {
 		t.Fatal(err)
 	}
-	// 之后又有新的成功结果（23），已经手选的 22 不被覆盖。
 	views, err = s.List(ctx, 1, 7, 1)
-	if err != nil || views[0].ChosenTaskID != idcodec.Encode(22) {
-		t.Fatalf("手选保留：%+v %v", views, err)
+	if err != nil || views[0].ChosenTaskID != idcodec.Encode(23) {
+		t.Fatalf("更新的成功任务应自动采用：%+v %v", views, err)
+	}
+	// 用户手动切回旧版本 21 后，普通读取（List）和失败新任务（24）均保留用户手选的 21。
+	older := idcodec.ID(21)
+	if _, err := s.Update(ctx, 1, uint64(v.ID), &model.UpdateDramaSegmentReq{Revision: views[0].Revision, ChosenTaskID: &older}); err != nil {
+		t.Fatal(err)
+	}
+	r.Tasks = append(r.Tasks, model.GenerationTask{ID: 24, UserID: 1, CanvasProjectID: &canvas, NodeID: node, Kind: "video", Status: "failed", CreatedAt: time.Unix(4, 0)})
+	if err := s.OnTaskChanged(ctx, &r.Tasks[3]); err != nil {
+		t.Fatal(err)
+	}
+	views, err = s.List(ctx, 1, 7, 1)
+	if err != nil || views[0].ChosenTaskID != idcodec.Encode(21) {
+		t.Fatalf("手动切回旧版后读取与失败回调应保留手选：%+v %v", views, err)
 	}
 	stats, err := s.Summary(ctx, 1, 10, nil)
 	if err != nil || stats.Count != 1 || stats.Seconds != 5 || stats.Done != 1 || stats.Boards != 0 {

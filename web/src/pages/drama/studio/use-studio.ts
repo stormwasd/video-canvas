@@ -54,6 +54,7 @@ import { planSegmentInput, type SegmentPlan } from "@/utils/drama/segment-input"
 import {
   ensureTailFrameAsset,
   findTailFrameCandidate,
+  runningSameScenePrev,
   type TailFrameCandidate,
 } from "@/utils/drama/tail-frame";
 import {
@@ -188,12 +189,13 @@ export type Studio = {
     patch: (sid: string, fields: Omit<UpdateSegmentInput, "revision">) => Promise<Segment>;
     choose: (segment: Segment, taskId: string) => Promise<void>;
     /**
-     * 立即生成。批量用的两个选项：source 不看转写稿、直接交原稿（「原稿生成」）；
-     * deadConfirmed 引用失效已在批量开头统一确认过，不再逐个问
+     * 立即生成。批量用的选项：source 不看转写稿、直接交原稿（「原稿生成」）；
+     * deadConfirmed 引用失效已在批量开头统一确认过，不再逐个问；
+     * prevRunningConfirmed 已确认不等上一段出片直接提交（并行批量模式）
      */
     generate: (
       segment: Segment,
-      options?: { source?: boolean; deadConfirmed?: boolean },
+      options?: { source?: boolean; deadConfirmed?: boolean; prevRunningConfirmed?: boolean },
     ) => Promise<void>;
     batch: () => Promise<void>;
     /**
@@ -704,6 +706,21 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
           });
           if (!go) return;
         }
+        if (!prefs.tailFrameOff && !options?.prevRunningConfirmed) {
+          const liveList = useDramaSegmentsStore.getState().byEpisode[key] ?? segments;
+          const sourcePrompt = (latestOf(segment.id) ?? segment).prompt;
+          const prevBusy = runningSameScenePrev(liveList, segment.id, latest, sourcePrompt);
+          if (prevBusy) {
+            const go = await confirm({
+              title: `第 ${prevBusy.prevNo} 段正在生成中`,
+              description: prevBusy.hasExistingVideo
+                ? `现在立即提交第 ${segment.seq + 1} 段，尾帧会提前写死为第 ${prevBusy.prevNo} 段的旧版本（入队后不会等新版出片再替换）。建议等第 ${prevBusy.prevNo} 段出片（会自动采用新版）后再点，或点右下角「批量生成分镜视频 → 顺序串行生成」。`
+                : `第 ${prevBusy.prevNo} 段尚未出片，现在提交第 ${segment.seq + 1} 段将无法带入第 ${prevBusy.prevNo} 段的尾帧。建议等第 ${prevBusy.prevNo} 段出片后再点，或点右下角「批量生成分镜视频 → 顺序串行生成」。`,
+              confirmLabel: "仍按当前状态提交",
+            });
+            if (!go) return;
+          }
+        }
         const result = await submitVideo(current, latest);
         if (!result.ok) {
           // 同样的原因只弹一条：批量里积分不足、排队已满会让多个片段同时报同一句
@@ -730,6 +747,8 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
       markSubmitting,
       no,
       prefs.overrides,
+      prefs.tailFrameOff,
+      segments,
       latestOf,
       resolveSubmit,
       submitVideo,
@@ -841,11 +860,19 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
     }
 
     let mode: "sequential" | "parallel" = "parallel";
-    if (targets.length > 1 && !prefs.tailFrameOff) {
+    const firstPrevBusy =
+      targets.length > 0 &&
+      runningSameScenePrev(
+        useDramaSegmentsStore.getState().byEpisode[key] ?? NO_SEGMENTS,
+        targets[0].id,
+        latest,
+        (latestOf(targets[0].id) ?? targets[0]).prompt,
+      ) !== null;
+    if ((targets.length > 1 || firstPrevBusy) && !prefs.tailFrameOff) {
       const picked = await chooseOption({
         title: "选择批量生成方式",
         description:
-          "顺序串行会等上一段出片后自动抽取尾帧锚定下一段，大幅减少人物服装与姿态瞬移（运行期间请保持当前标签页打开）。",
+          "顺序串行会等上一段（包括正在重生成的上一段）出片并自动采用新版后，再抽取最新尾帧锚定下一段，避免人物服装与姿态瞬移（运行期间请保持当前标签页打开）。",
         options: [
           { value: "sequential", label: "顺序串行生成 · 自动接尾帧（推荐）", primary: true },
           { value: "parallel", label: "全部同时入队（不等上一段尾帧）" },
@@ -858,7 +885,11 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
     if (mode === "parallel") {
       // 和逐个点「立即生成」一样，全部同时提交，并发由后台统一限制
       await runBatch(targets, (item) =>
-        generate(item, { source: source.has(item.id), deadConfirmed: true }),
+        generate(item, {
+          source: source.has(item.id),
+          deadConfirmed: true,
+          prevRunningConfirmed: true,
+        }),
       );
       return;
     }
@@ -870,6 +901,36 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
         items: targets,
         signal: controller.signal,
         onProgress: (prog) => setSequentialBatch(prog),
+        waitForPrev: async (item, signal, onWaitingPrev) => {
+          if (prefs.tailFrameOff) return "ready";
+          const assetsNow = (await freshAssets()) ?? latest;
+          const sourcePrompt = (latestOf(item.id) ?? item).prompt;
+          const listNow = useDramaSegmentsStore.getState().byEpisode[key] ?? NO_SEGMENTS;
+          const prevBusy = runningSameScenePrev(listNow, item.id, assetsNow, sourcePrompt);
+          if (!prevBusy) return "ready";
+          onWaitingPrev(prevBusy.prevNo);
+          const deadline = Date.now() + 45 * 60_000;
+          while (!signal.aborted && Date.now() < deadline) {
+            await new Promise<void>((resolve) => {
+              const timer = setTimeout(resolve, 5000);
+              signal.addEventListener(
+                "abort",
+                () => {
+                  clearTimeout(timer);
+                  resolve();
+                },
+                { once: true },
+              );
+            });
+            if (signal.aborted) return "canceled";
+            await reloadSegments(dramaId, no);
+            const refreshed = useDramaSegmentsStore.getState().byEpisode[key] ?? NO_SEGMENTS;
+            if (!runningSameScenePrev(refreshed, item.id, assetsNow, sourcePrompt)) {
+              return "ready";
+            }
+          }
+          return signal.aborted ? "canceled" : "ready";
+        },
         submitOne: async (item) => {
           const assetsNow = (await freshAssets()) ?? latest;
           const live = latestOf(item.id) ?? item;
@@ -900,7 +961,11 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
               (seg) => seg.id === item.id,
             );
             const outcome = resolveSegmentTaskOutcome(currentSeg, taskIds);
-            if (outcome) return outcome;
+            if (outcome) {
+              // 终态后再拉一次最新分镜快照，确保后端自动采用的 chosenTaskId 已落入本地 store
+              if (outcome === "succeeded") await reloadSegments(dramaId, no);
+              return outcome;
+            }
             await new Promise<void>((resolve) => {
               const timer = setTimeout(resolve, 5000);
               signal.addEventListener(

@@ -5,7 +5,7 @@ import { grabFrame } from "@/utils/canvas/frame-run";
 import { frameEngine, supportsTrim } from "@/utils/canvas/trim-engine";
 
 import type { RefAsset } from "./segment-assets";
-import { playableTake } from "./segments";
+import { isRunning, playableTake } from "./segments";
 
 /** 已提取并上传到素材库的上一段尾帧 */
 export type TailFrameAsset = {
@@ -21,9 +21,17 @@ export type TailFrameCandidate =
       state: "ready";
       prevSegmentId: string;
       prevNo: number;
+      /** 上一段在已有旧版本的同时，是否正在重生成新版本 */
+      prevRunning: boolean;
       sourceKey: string;
       videoUrl: string;
       cached: TailFrameAsset | null;
+    }
+  | {
+      /** 上一段还没有已采用视频，但正在生成中；同场景可等待出片后自动接尾帧 */
+      state: "waiting_prev";
+      prevSegmentId: string;
+      prevNo: number;
     }
   | { state: "cross_scene"; prevNo: number }
   | { state: "none" };
@@ -72,9 +80,10 @@ export function isSameScene(
 
 /**
  * 为当前片段查找可直接接续的「上一段已采用视频尾帧」候选：
- * - 第一段或上一段还没有已采用视频 → none
+ * - 第一段，或上一段既无已采用视频也不在生成中 → none
  * - 上一段与本段属于不同场景 → cross_scene（避免跨房间串景）
- * - 同场景且上一段已有可播放视频 → ready
+ * - 同场景且上一段已有可播放视频 → ready（同时标记 prevRunning 提示上一段是否正在重生成新版）
+ * - 同场景且上一段暂无视频但正在生成中 → waiting_prev
  */
 export function findTailFrameCandidate(
   segments: readonly Segment[],
@@ -88,10 +97,15 @@ export function findTailFrameCandidate(
   const curr = segments[idx];
   const take = playableTake(prev);
   const videoUrl = take?.asset?.url;
-  if (!take || !videoUrl) return { state: "none" };
+  const prevBusy = isRunning(prev);
+  if (!take && !prevBusy) return { state: "none" };
 
   if (!isSameScene(prev.prompt, promptOverride ?? curr.prompt, assets)) {
     return { state: "cross_scene", prevNo: idx };
+  }
+
+  if (!take || !videoUrl) {
+    return { state: "waiting_prev", prevSegmentId: prev.id, prevNo: idx };
   }
 
   const sourceKey = `${take.taskId}:${videoUrl}`;
@@ -99,9 +113,42 @@ export function findTailFrameCandidate(
     state: "ready",
     prevSegmentId: prev.id,
     prevNo: idx,
+    prevRunning: prevBusy,
     sourceKey,
     videoUrl,
     cached: getCachedTailFrame(sourceKey),
+  };
+}
+
+/**
+ * 若当前片段的同场景上一段正在生成（包括首次生成或重生成新版），返回其信息与进行中的任务 id；
+ * 用于顺序串行批量先等上一段出片再提交、以及单段手动提交前的防锁定旧尾帧提醒。
+ */
+export function runningSameScenePrev(
+  segments: readonly Segment[],
+  currentId: string,
+  assets: readonly RefAsset[],
+  promptOverride?: string,
+): { prevSegmentId: string; prevNo: number; hasExistingVideo: boolean; activeTaskIds: string[] } | null {
+  const idx = segments.findIndex((item) => item.id === currentId);
+  if (idx <= 0) return null;
+  const prev = segments[idx - 1];
+  const curr = segments[idx];
+  const activeTaskIds = prev.takes
+    .filter((t) =>
+      t.status === "pending" ||
+      t.status === "queued" ||
+      t.status === "running" ||
+      t.status === "finalizing",
+    )
+    .map((t) => String(t.taskId));
+  if (!isRunning(prev) && activeTaskIds.length === 0) return null;
+  if (!isSameScene(prev.prompt, promptOverride ?? curr.prompt, assets)) return null;
+  return {
+    prevSegmentId: prev.id,
+    prevNo: idx,
+    hasExistingVideo: playableTake(prev) !== null,
+    activeTaskIds,
   };
 }
 

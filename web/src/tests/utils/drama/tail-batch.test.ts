@@ -79,6 +79,43 @@ describe("drama sequential tail-frame batch (顺序串行自动接尾帧)", () =
     expect(res).toEqual({ succeeded: 1, failed: 2, canceled: false });
   });
 
+  test("提交前若同场景上一段正在重生成，先触发 waitForPrev 等上一段出片后再提交本段", async () => {
+    const events: string[] = [];
+    const progress: SequentialBatchProgress[] = [];
+    const ac = new AbortController();
+
+    const res = await runSequentialTailBatch({
+      items: [mkSeg("s6", 5), mkSeg("s7", 6)],
+      signal: ac.signal,
+      onProgress: (p) => progress.push(p),
+      waitForPrev: async (item, _signal, onWaitingPrev) => {
+        if (item.id === "s6") {
+          onWaitingPrev(5);
+          events.push("wait_prev:5");
+        }
+        return "ready";
+      },
+      submitOne: async (item) => {
+        events.push(`submit:${item.id}`);
+        return { ok: true, taskIds: [`t_${item.id}`] };
+      },
+      waitForTask: async (item) => {
+        events.push(`done:${item.id}`);
+        return "succeeded";
+      },
+    });
+
+    expect(res).toEqual({ succeeded: 2, failed: 0, canceled: false });
+    expect(events).toEqual(["wait_prev:5", "submit:s6", "done:s6", "submit:s7", "done:s7"]);
+    expect(progress[0]).toEqual({
+      current: 1,
+      total: 2,
+      segmentNo: 6,
+      phase: "waiting_prev",
+      waitingPrevNo: 5,
+    });
+  });
+
   test("resolveSegmentTaskOutcome 同时兼容数字 id 和 hex task_ref 且要求视频素材就绪", () => {
     const seg = {
       id: "s1",

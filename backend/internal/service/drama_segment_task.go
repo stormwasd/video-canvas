@@ -20,6 +20,11 @@ func segmentNode(sid uint64) string {
 
 // readView 在统一锁顺序下恢复任务写回；素材读取在事务提交之后进行。
 func (s *DramaSegmentService) readView(ctx context.Context, userID, sid uint64) (*model.DramaSegmentView, *model.DramaProject, *model.DramaEpisode, bool, error) {
+	return s.readViewWithCompleted(ctx, userID, sid, 0)
+}
+
+// readViewWithCompleted 与 readView 相同；当 completedTaskID > 0 且该视频任务已成功且比当前采用更新时，自动切换为最新采用。
+func (s *DramaSegmentService) readViewWithCompleted(ctx context.Context, userID, sid, completedTaskID uint64) (*model.DramaSegmentView, *model.DramaProject, *model.DramaEpisode, bool, error) {
 	var p *model.DramaProject
 	var ep *model.DramaEpisode
 	var row *model.DramaSegment
@@ -35,7 +40,7 @@ func (s *DramaSegmentService) readView(ctx context.Context, userID, sid uint64) 
 		if err != nil {
 			return err
 		}
-		changed = reconcileSegment(row, takes)
+		changed = reconcileSegment(row, takes, completedTaskID)
 		if !changed {
 			return nil
 		}
@@ -48,8 +53,23 @@ func (s *DramaSegmentService) readView(ctx context.Context, userID, sid uint64) 
 	return v, p, ep, changed, err
 }
 
-// reconcileSegment 首次成功自动采用：还没有采用的片段，把最早成功的视频任务设为采用。
-func reconcileSegment(row *model.DramaSegment, takes []model.GenerationTask) bool {
+// reconcileSegment 自动采用规则：
+// 1. 当收到更新的视频任务完成回调（completedTaskID > 当前采用）且库中已确认成功时，自动切到该新版本（重生成后无需手点采用）；
+// 2. 普通读取（completedTaskID == 0）绝不覆盖已有采用，保留用户手动切换旧版本的选择；
+// 3. 尚未采用任何版本时，把最早成功的视频任务设为采用。
+func reconcileSegment(row *model.DramaSegment, takes []model.GenerationTask, completedTaskID uint64) bool {
+	if completedTaskID > 0 {
+		for i := range takes {
+			if takes[i].ID == completedTaskID && takes[i].Kind == model.KindVideo && takes[i].Status == model.TaskSucceeded {
+				if row.ChosenTaskID == nil || completedTaskID > *row.ChosenTaskID {
+					id := completedTaskID
+					row.ChosenTaskID = &id
+					return true
+				}
+				return false
+			}
+		}
+	}
 	if row.ChosenTaskID != nil {
 		return false
 	}
@@ -176,8 +196,12 @@ func (s *DramaSegmentService) OnTaskChanged(ctx context.Context, task *model.Gen
 	if err != nil || p.CanvasID != *task.CanvasProjectID {
 		return err
 	}
-	// 2. 从任务表重读而非信任回调快照，迟到事件不会覆盖较新的采用。
-	_, err = s.changedView(ctx, task.UserID, sid)
+	// 2. 从任务表重读而非信任回调快照；若本回调对应的是新近成功的视频任务，则自动切换为最新采用。
+	var completedID uint64
+	if task.Status == model.TaskSucceeded {
+		completedID = task.ID
+	}
+	_, err = s.changedViewWithCompleted(ctx, task.UserID, sid, completedID)
 	var business *errcode.Error
 	if errors.As(err, &business) && business.Code == errcode.ErrDramaSegmentNotFound.Code {
 		return nil

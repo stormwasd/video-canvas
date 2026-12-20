@@ -5,7 +5,8 @@ export type SequentialBatchProgress = {
   current: number;
   total: number;
   segmentNo: number;
-  phase: "submitting" | "waiting";
+  phase: "waiting_prev" | "submitting" | "waiting";
+  waitingPrevNo?: number;
 };
 
 /** 单段等待结果 */
@@ -44,6 +45,12 @@ export async function runSequentialTailBatch<T extends { id: string; seq: number
   items: readonly T[];
   signal: AbortSignal;
   onProgress: (progress: SequentialBatchProgress) => void;
+  /** 可选：提交本段前若同场景上一段正在生成（例如重生成新版中），先等它出片再抽最新尾帧 */
+  waitForPrev?: (
+    item: T,
+    signal: AbortSignal,
+    onWaitingPrev: (prevNo: number) => void,
+  ) => Promise<"ready" | "canceled">;
   submitOne: (item: T) => Promise<{ ok: true; taskIds: string[] } | { ok: false }>;
   waitForTask: (item: T, taskIds: string[], signal: AbortSignal) => Promise<TaskOutcome>;
 }): Promise<SequentialBatchResult> {
@@ -55,6 +62,22 @@ export async function runSequentialTailBatch<T extends { id: string; seq: number
       return { succeeded, failed, canceled: true };
     }
     const item = args.items[i];
+
+    if (args.waitForPrev) {
+      const prevRes = await args.waitForPrev(item, args.signal, (prevNo) => {
+        args.onProgress({
+          current: i + 1,
+          total: args.items.length,
+          segmentNo: item.seq + 1,
+          phase: "waiting_prev",
+          waitingPrevNo: prevNo,
+        });
+      });
+      if (args.signal.aborted || prevRes === "canceled") {
+        return { succeeded, failed, canceled: true };
+      }
+    }
+
     args.onProgress({
       current: i + 1,
       total: args.items.length,
