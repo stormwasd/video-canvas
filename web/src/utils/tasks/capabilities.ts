@@ -261,13 +261,13 @@ export function resolveBindings(
   for (const link of links) {
     if (link.sourceKind === "character") continue;
     const port = ports.find(
-      (item) => item.id === link.targetHandle && PORTS_OF_KIND[link.sourceKind].includes(item.port),
+      (item) => item.id === link.targetHandle && PORTS_OF_KIND[link.sourceKind]?.includes(item.port),
     );
     if (port) put(port, link);
     else rest.push(link);
   }
   for (const link of rest) {
-    const port = ports.find((item) => PORTS_OF_KIND[link.sourceKind].includes(item.port));
+    const port = ports.find((item) => PORTS_OF_KIND[link.sourceKind]?.includes(item.port));
     if (port) put(port, link);
   }
 

@@ -57,6 +57,11 @@ import {
   type TailFrameCandidate,
 } from "@/utils/drama/tail-frame";
 import {
+  resolveSegmentTaskOutcome,
+  runSequentialTailBatch,
+  type SequentialBatchProgress,
+} from "@/utils/drama/tail-batch";
+import {
   applyOrder,
   batchTargets,
   chooseCheck,
@@ -111,6 +116,10 @@ export type Studio = {
   /** 生视频时不自动带入上一段尾帧（本机偏好） */
   tailFrameOff: boolean;
   setTailFrameOff: (off: boolean) => void;
+  /** 正在运行「顺序串行自动接尾帧」批量生成时的进度；空闲为 null */
+  sequentialBatch: SequentialBatchProgress | null;
+  /** 停止当前的顺序串行批量生成（不取消已在跑的当前那一段） */
+  cancelSequentialBatch: () => void;
   /** 每个片段的故事板：状态、生成、补齐整集 */
   boards: StudioBoards;
   /**
@@ -334,6 +343,20 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
     return sourceOf(selected);
   }, [drafts, format, promptView, selected, sourceOf]);
   const [tailCacheTick, setTailCacheTick] = useState(0);
+  const [sequentialBatch, setSequentialBatch] = useState<SequentialBatchProgress | null>(null);
+  const seqBatchAbortRef = useRef<AbortController | null>(null);
+  useEffect(() => {
+    return () => {
+      seqBatchAbortRef.current?.abort();
+      seqBatchAbortRef.current = null;
+    };
+  }, [dramaId, no]);
+  const cancelSequentialBatch = useCallback(() => {
+    seqBatchAbortRef.current?.abort();
+    seqBatchAbortRef.current = null;
+    setSequentialBatch(null);
+    toast.info("已停止顺序串行批量生成（当前已提交的任务会继续完成）");
+  }, []);
   const tailFrame = useMemo<TailFrameCandidate>(
     () => {
       void tailCacheTick;
@@ -597,12 +620,13 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
       const firstError = Object.values(built.errors)[0];
       if (firstError) return { ok: false as const, message: firstError };
       try {
-        await submitSegmentTask(segment.id, {
+        const task = await submitSegmentTask(segment.id, {
           model_id: model.key,
           input: built.input,
           editor_prompt: [built.boardLine, segment.prompt].filter(Boolean).join("\n"),
         });
-        return { ok: true as const };
+        const taskIds = [String(task.id), task.task_ref ?? ""].filter(Boolean);
+        return { ok: true as const, taskIds };
       } catch (e) {
         return { ok: false as const, message: describeSubmitError(e).message };
       }
@@ -811,18 +835,118 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
       });
       if (!go) return;
     }
-    // 和逐个点「立即生成」一样，全部同时提交，并发由后台统一限制
-    await runBatch(targets, (item) =>
-      generate(item, { source: source.has(item.id), deadConfirmed: true }),
-    );
+    if (seqBatchAbortRef.current) {
+      toast.info("正在顺序串行接尾帧批量生成中，可先点击底部「停止」再重新开始");
+      return;
+    }
+
+    let mode: "sequential" | "parallel" = "parallel";
+    if (targets.length > 1 && !prefs.tailFrameOff) {
+      const picked = await chooseOption({
+        title: "选择批量生成方式",
+        description:
+          "顺序串行会等上一段出片后自动抽取尾帧锚定下一段，大幅减少人物服装与姿态瞬移（运行期间请保持当前标签页打开）。",
+        options: [
+          { value: "sequential", label: "顺序串行生成 · 自动接尾帧（推荐）", primary: true },
+          { value: "parallel", label: "全部同时入队（不等上一段尾帧）" },
+        ],
+      });
+      if (!picked) return;
+      mode = picked as "sequential" | "parallel";
+    }
+
+    if (mode === "parallel") {
+      // 和逐个点「立即生成」一样，全部同时提交，并发由后台统一限制
+      await runBatch(targets, (item) =>
+        generate(item, { source: source.has(item.id), deadConfirmed: true }),
+      );
+      return;
+    }
+
+    const controller = new AbortController();
+    seqBatchAbortRef.current = controller;
+    try {
+      const summary = await runSequentialTailBatch({
+        items: targets,
+        signal: controller.signal,
+        onProgress: (prog) => setSequentialBatch(prog),
+        submitOne: async (item) => {
+          const assetsNow = (await freshAssets()) ?? latest;
+          const live = latestOf(item.id) ?? item;
+          const submitPrompt = source.has(item.id)
+            ? live.prompt
+            : format === "seedance" || promptView === "source"
+              ? live.prompt
+              : submitTextFor(live, format, "adapted");
+          markSubmitting(item.id, true);
+          try {
+            const res = await submitVideo({ ...live, prompt: submitPrompt }, assetsNow);
+            if (!res.ok) {
+              toast.error(`第 ${item.seq + 1} 段提交失败：${res.message}`, {
+                id: `studio-submit:${res.message}`,
+              });
+              return { ok: false as const };
+            }
+            void reloadSegments(dramaId, no);
+            return { ok: true as const, taskIds: res.taskIds };
+          } finally {
+            markSubmitting(item.id, false);
+          }
+        },
+        waitForTask: async (item, taskIds, signal) => {
+          const deadline = Date.now() + 45 * 60_000;
+          while (!signal.aborted && Date.now() < deadline) {
+            const currentSeg = (useDramaSegmentsStore.getState().byEpisode[key] ?? []).find(
+              (seg) => seg.id === item.id,
+            );
+            const outcome = resolveSegmentTaskOutcome(currentSeg, taskIds);
+            if (outcome) return outcome;
+            await new Promise<void>((resolve) => {
+              const timer = setTimeout(resolve, 5000);
+              signal.addEventListener(
+                "abort",
+                () => {
+                  clearTimeout(timer);
+                  resolve();
+                },
+                { once: true },
+              );
+            });
+            if (signal.aborted) return "canceled";
+            await reloadSegments(dramaId, no);
+          }
+          return signal.aborted ? "canceled" : "failed";
+        },
+      });
+      if (!summary.canceled) {
+        if (summary.failed === 0) {
+          toast.success(`顺序接尾帧批量完成：成功生成 ${summary.succeeded} 段`);
+        } else {
+          toast.info(`顺序接尾帧批量结束：成功 ${summary.succeeded} 段，失败/跳过 ${summary.failed} 段`);
+        }
+      }
+    } finally {
+      if (seqBatchAbortRef.current === controller) {
+        seqBatchAbortRef.current = null;
+      }
+      setSequentialBatch(null);
+    }
   }, [
     drama.ratio,
+    dramaId,
     flushEditors,
+    format,
     freshAssets,
     generate,
     key,
+    latestOf,
+    markSubmitting,
+    no,
     prefs.overrides,
+    prefs.tailFrameOff,
     prepareBatch,
+    promptView,
+    submitVideo,
     video.model,
   ]);
 
@@ -961,6 +1085,8 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
     tailFrame,
     tailFrameOff: prefs.tailFrameOff,
     setTailFrameOff,
+    sequentialBatch,
+    cancelSequentialBatch,
     boards: studioBoards,
     canvasEntry,
     mountCanvas,

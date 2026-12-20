@@ -148,7 +148,7 @@ function Clip({
  */
 export function ClipBar() {
   const shared = useSharedWorkspace();
-  const { segments, selected, select, actions } = useStudio();
+  const { segments, selected, select, actions, sequentialBatch, cancelSequentialBatch } = useStudio();
   const playback = usePlaybackContext();
   const { bindPlayhead } = playback;
   // 拖动过程中只改本地顺序，松手再提交；store 里的片段一变（推送、服务端确认）就回到 store 的版本
@@ -204,15 +204,32 @@ export function ClipBar() {
         )}
         <span className="flex-1" />
         {!shared && <BoardFillButton />}
-        <Button
-          hidden={!!shared}
-          disabled={!!shared}
-          variant="ghost"
-          size="sm"
-          onClick={() => void actions.batch()}
-        >
-          批量生成分镜视频
-        </Button>
+        {!shared && sequentialBatch ? (
+          <div className="bg-primary/12 text-primary inline-flex h-8 items-center gap-2 rounded-md px-2.5 text-xs font-medium tabular-nums">
+            <span className="size-1.5 animate-pulse rounded-full bg-current" />
+            <span>
+              串行接尾帧 {sequentialBatch.current}/{sequentialBatch.total} · 第{sequentialBatch.segmentNo}段
+              {sequentialBatch.phase === "submitting" ? "提交中" : "生成中"}
+            </span>
+            <button
+              type="button"
+              onClick={cancelSequentialBatch}
+              className="bg-background/70 text-foreground hover:bg-background rounded px-1.5 py-0.5 text-[11px]"
+            >
+              停止
+            </button>
+          </div>
+        ) : (
+          <Button
+            hidden={!!shared}
+            disabled={!!shared}
+            variant="ghost"
+            size="sm"
+            onClick={() => void actions.batch()}
+          >
+            批量生成分镜视频
+          </Button>
+        )}
       </div>
       {/* 上、左多留 4px（再用负外边距抵回去）：选中格的描边和光晕画在格子外面，滚动行会把外面的裁掉 */}
       <div className="-mx-1 flex min-h-0 flex-1 items-center gap-1.5 overflow-x-auto overflow-y-hidden px-1 pt-1 pb-1 [scrollbar-gutter:stable]">
