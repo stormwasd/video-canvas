@@ -92,6 +92,9 @@ const POLL_MS = 8000;
 /** 新增片段的默认时长（秒），不超过模型上限 */
 const DEFAULT_SECONDS = 10;
 
+/** 顺序串行单段等待上限（24 小时）：本地单卡跑 1080P 长镜头时避免 45 分钟误判超时提前提交下一段 */
+const SEQ_WAIT_TIMEOUT_MS = 24 * 60 * 60_000;
+
 /** 片段工作区的全部状态与动作；各区域组件从 context 取 */
 export type Studio = {
   drama: Drama;
@@ -909,7 +912,7 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
           const prevBusy = runningSameScenePrev(listNow, item.id, assetsNow, sourcePrompt);
           if (!prevBusy) return "ready";
           onWaitingPrev(prevBusy.prevNo);
-          const deadline = Date.now() + 45 * 60_000;
+          const deadline = Date.now() + SEQ_WAIT_TIMEOUT_MS;
           while (!signal.aborted && Date.now() < deadline) {
             await new Promise<void>((resolve) => {
               const timer = setTimeout(resolve, 5000);
@@ -955,7 +958,7 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
           }
         },
         waitForTask: async (item, taskIds, signal) => {
-          const deadline = Date.now() + 45 * 60_000;
+          const deadline = Date.now() + SEQ_WAIT_TIMEOUT_MS;
           while (!signal.aborted && Date.now() < deadline) {
             const currentSeg = (useDramaSegmentsStore.getState().byEpisode[key] ?? []).find(
               (seg) => seg.id === item.id,
