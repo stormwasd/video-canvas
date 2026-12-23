@@ -1,4 +1,4 @@
-<!-- PR 标题请沿用提交信息格式：feat(canvas): 支持节点分组。详见 CONTRIBUTING.md -->
+<!-- PR 标题请沿用提交信息格式：feat(canvas): 支持节点分组。详见 CONTRIBUTING.zh-CN.md -->
 
 ## 为什么改
 
@@ -27,6 +27,7 @@
 ## 自检清单
 
 - [ ] 一个 PR 只做一件事，提交信息符合 Conventional Commits（`type(scope): 中文描述`）
+- [ ] 本 PR 基于最新的 `master`，不依赖其他尚未合并的 PR，也未从其他 PR 的分支叠加提交，可独立构建、测试、验收和合并
 - [ ] 先写了能复现问题的失败测试，新增/修改的行为都有测试覆盖
 - [ ] 后端：`make fmt && make lint && make test` 通过
 - [ ] 前端：`bun run typecheck && bun run lint && bun run format:check && bun test` 通过

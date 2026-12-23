@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { toast } from "sonner";
 import { create } from "zustand";
 
@@ -115,7 +116,7 @@ export const usePaymentStore = create<PaymentState>((set, get) => {
         });
         dispatch({ type: "submitted", order });
       } catch (error) {
-        const message = error instanceof ApiError ? error.message : "下单失败，请稍后重试";
+        const message = error instanceof ApiError ? error.message : i18n.t("payment:orderFailed");
         dispatch({ type: "submitFailed", message });
         // 未完成的订单过多：把已有的恢复出来继续付款，比让用户自己去找更友好
         if (error instanceof ApiError && error.code === ERR_TOO_MANY_PENDING) {
@@ -140,15 +141,14 @@ export const usePaymentStore = create<PaymentState>((set, get) => {
       if (!order || get().pay.phase !== "checkout") return;
       const now = Date.now();
       if (now - lastCheckAt < CHECK_MIN_INTERVAL_MS) {
-        if (opts?.manual) toast.info("刚刚查询过了，请稍等几秒再试");
+        if (opts?.manual) toast.info(i18n.t("payment:checkedTooSoon"));
         return;
       }
       lastCheckAt = now;
       try {
         const next = await checkPaymentOrder(order.orderNo);
         apply(next);
-        if (opts?.manual && next.status === "pending")
-          toast.info("渠道显示还没付款，付款后会自动到账");
+        if (opts?.manual && next.status === "pending") toast.info(i18n.t("payment:unpaid"));
       } catch {
         // 全局 toast 已提示；状态保持原样
       }
@@ -171,7 +171,7 @@ export const usePaymentStore = create<PaymentState>((set, get) => {
       }
       // 不是当前面板上的订单（比如弹窗已经关了）：到账了就提示一声
       if (update.status === "credited" && !get().dialogOpen) {
-        toast.success(`充值成功，已到账 ${formatCredits(update.credits)} 积分`);
+        toast.success(i18n.t("payment:topUpSuccess", { count: formatCredits(update.credits) }));
       }
     },
 
@@ -193,7 +193,14 @@ export const useHasPendingOrder = (): boolean =>
   usePaymentStore((s) => s.pay.phase === "checkout" || s.pay.phase === "submitting");
 
 /** 支付方式的展示名 */
-export const METHOD_LABEL: Record<PayMethod, string> = { wechat: "微信支付", alipay: "支付宝" };
+export const METHOD_LABEL: Record<PayMethod, string> = {
+  get wechat() {
+    return i18n.t("payment:wechatPay");
+  },
+  get alipay() {
+    return i18n.t("payment:alipay");
+  },
+};
 
 /** 后端错误码：积分不足（40001） */
 const ERR_INSUFFICIENT_CREDITS = 40001;
@@ -205,7 +212,7 @@ const ERR_INSUFFICIENT_CREDITS = 40001;
 registerErrorAction(ERR_INSUFFICIENT_CREDITS, () =>
   usePaymentStore.getState().store?.enabled
     ? {
-        label: "去充值",
+        label: i18n.t("payment:topUp"),
         onClick: () =>
           void import("@/components/payment/payment-dialog").then((m) => m.openPaymentStore()),
       }

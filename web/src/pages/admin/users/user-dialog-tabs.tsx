@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import i18n from "i18next";
 import {
   Activity,
   BadgeCheck,
@@ -96,6 +98,7 @@ function ListBody<T>({
   empty: string;
   children: ReactNode;
 }) {
+  const { t } = useTranslation("admin");
   if (list.state === "loading") {
     return (
       <div className="flex flex-col gap-3 py-2" aria-busy>
@@ -108,9 +111,9 @@ function ListBody<T>({
   if (list.state === "error") {
     return (
       <div className="text-muted-foreground flex items-center justify-center gap-2 py-12 text-sm">
-        加载失败 ·
+        {t("userManagement.loadFailedSeparator")}
         <Button variant="link" size="xs" className="px-0" onClick={list.retry}>
-          重试
+          {t("userManagement.retry")}
         </Button>
       </div>
     );
@@ -125,10 +128,10 @@ function ListBody<T>({
         {list.hasMore ? (
           <Button variant="ghost" size="xs" disabled={list.loadingMore} onClick={list.more}>
             {list.loadingMore && <Loader2 className="animate-spin" />}
-            加载更多
+            {t("userManagement.loadMore")}
           </Button>
         ) : (
-          <span className="text-muted-foreground text-xs">没有更多了</span>
+          <span className="text-muted-foreground text-xs">{t("userManagement.noMore")}</span>
         )}
       </div>
     </>
@@ -143,14 +146,35 @@ const KIND_ICON: Record<string, typeof Clapperboard> = {
 };
 
 const TASK_FILTERS: { value: TaskFilter; label: string }[] = [
-  { value: "all", label: "全部" },
-  { value: "success", label: "成功" },
-  { value: "failed", label: "失败" },
-  { value: "running", label: "进行中" },
+  {
+    value: "all",
+    get label() {
+      return i18n.t("admin:userManagement.all");
+    },
+  },
+  {
+    value: "success",
+    get label() {
+      return i18n.t("admin:userManagement.success");
+    },
+  },
+  {
+    value: "failed",
+    get label() {
+      return i18n.t("admin:userManagement.failed");
+    },
+  },
+  {
+    value: "running",
+    get label() {
+      return i18n.t("admin:userManagement.running");
+    },
+  },
 ];
 
 /** 使用记录页签：顶部「查看全部使用记录」跳到全站使用记录页并带上用户筛选；时间 · 类型图标 + 模型 · 状态 · 扣费 · 耗时；失败行可展开看错误，任务 ID 可复制 */
 function TasksTab({ userId, refreshKey }: { userId: number; refreshKey: number }) {
+  const { t } = useTranslation("admin");
   const [filter, setFilter] = useState<TaskFilter>("all");
   const list = useCursorList<UserTaskItem>(`${userId}:${filter}:${refreshKey}`, (cursor) =>
     listUserTasks(userId, { status: filter, cursor, limit: PAGE_LIMIT }),
@@ -166,18 +190,25 @@ function TasksTab({ userId, refreshKey }: { userId: number; refreshKey: number }
           onClick={() => navigate("/admin/usage", { state: { userId } })}
         >
           <Activity />
-          查看全部使用记录
+          {t("userManagement.viewUsage")}
         </Button>
       </div>
       <FilterBar
         slideId="user-tasks-filter"
-        label="使用记录筛选"
+        label={t("userManagement.usageFilter")}
         value={filter}
         options={TASK_FILTERS}
         onChange={setFilter}
-        count={list.state === "ready" ? `已加载 ${list.items.length} 条` : ""}
+        count={
+          list.state === "ready"
+            ? t("userManagement.loadedCount", { count: list.items.length })
+            : ""
+        }
       />
-      <ListBody list={list} empty={filter === "all" ? "还没有使用记录" : "没有符合条件的记录"}>
+      <ListBody
+        list={list}
+        empty={filter === "all" ? t("userManagement.noUsage") : t("userManagement.noRecords")}
+      >
         {list.items.map((task) => (
           <TaskRow key={task.id} task={task} />
         ))}
@@ -187,10 +218,11 @@ function TasksTab({ userId, refreshKey }: { userId: number; refreshKey: number }
 }
 
 function TaskRow({ task }: { task: UserTaskItem }) {
+  const { t } = useTranslation("admin");
   const view = taskStatusView(task.status);
   const Icon = KIND_ICON[task.kind] ?? Clapperboard;
   const cost = view.running
-    ? `冻结 ${task.credits}`
+    ? t("userManagement.frozenAmount", { amount: task.credits })
     : task.charged_credits > 0
       ? `-${task.charged_credits}`
       : "0";
@@ -208,8 +240,8 @@ function TaskRow({ task }: { task: UserTaskItem }) {
           <details className="mt-0.5 text-xs">
             <summary className="text-destructive cursor-pointer truncate">{task.error}</summary>
             <div className="text-muted-foreground mt-1 flex items-center gap-1 tabular-nums">
-              任务 #{task.id}
-              <CopyButton text={String(task.id)} label="复制任务 ID" iconOnly />
+              {t("userManagement.taskNumber", { id: task.id })}
+              <CopyButton text={String(task.id)} label={t("userManagement.copyTaskId")} iconOnly />
             </div>
           </details>
         )}
@@ -236,13 +268,29 @@ function TaskRow({ task }: { task: UserTaskItem }) {
 }
 
 const LEDGER_FILTERS: { value: LedgerFilter; label: string }[] = [
-  { value: "all", label: "全部" },
-  { value: "admin", label: "管理员调整" },
-  { value: "task", label: "任务" },
+  {
+    value: "all",
+    get label() {
+      return i18n.t("admin:userManagement.all");
+    },
+  },
+  {
+    value: "admin",
+    get label() {
+      return i18n.t("admin:userManagement.adminAdjust");
+    },
+  },
+  {
+    value: "task",
+    get label() {
+      return i18n.t("admin:userManagement.task");
+    },
+  },
 ];
 
 /** 积分页签：类型 Tag · 变动（正绿负红带正负号）· 说明 · 操作人 · 时间 */
 function CreditsTab({ userId, refreshKey }: { userId: number; refreshKey: number }) {
+  const { t } = useTranslation("admin");
   const [filter, setFilter] = useState<LedgerFilter>("all");
   const list = useCursorList<UserLedgerItem>(`${userId}:${filter}:${refreshKey}`, (cursor) =>
     listUserLedger(userId, { type: filter, cursor, limit: PAGE_LIMIT }),
@@ -251,13 +299,17 @@ function CreditsTab({ userId, refreshKey }: { userId: number; refreshKey: number
     <>
       <FilterBar
         slideId="user-credits-filter"
-        label="积分流水筛选"
+        label={t("userManagement.ledgerFilter")}
         value={filter}
         options={LEDGER_FILTERS}
         onChange={setFilter}
-        count={list.state === "ready" ? `已加载 ${list.items.length} 条` : ""}
+        count={
+          list.state === "ready"
+            ? t("userManagement.loadedCount", { count: list.items.length })
+            : ""
+        }
       />
-      <ListBody list={list} empty="没有符合条件的流水">
+      <ListBody list={list} empty={t("userManagement.noLedger")}>
         {list.items.map((row) => (
           <div
             key={row.id}
@@ -280,7 +332,8 @@ function CreditsTab({ userId, refreshKey }: { userId: number; refreshKey: number
               {row.amount}
             </span>
             <span className="min-w-0 truncate">
-              {row.note || (row.task_id ? `任务 #${row.task_id}` : "—")}
+              {row.note ||
+                (row.task_id ? t("userManagement.taskNumber", { id: row.task_id }) : "—")}
               {row.operator_name && (
                 <span className="text-muted-foreground ml-1.5 text-xs">· {row.operator_name}</span>
               )}
@@ -296,12 +349,23 @@ function CreditsTab({ userId, refreshKey }: { userId: number; refreshKey: number
 }
 
 const LOGIN_FILTERS: { value: LoginFilter; label: string }[] = [
-  { value: "all", label: "全部" },
-  { value: "fail", label: "失败" },
+  {
+    value: "all",
+    get label() {
+      return i18n.t("admin:userManagement.all");
+    },
+  },
+  {
+    value: "fail",
+    get label() {
+      return i18n.t("admin:userManagement.failed");
+    },
+  },
 ];
 
 /** 登录页签：时间 · 结果 · IP · 设备（UA 解析成「Chrome · macOS」） */
 function LoginsTab({ userId, refreshKey }: { userId: number; refreshKey: number }) {
+  const { t } = useTranslation("admin");
   const [filter, setFilter] = useState<LoginFilter>("all");
   const list = useCursorList<UserLoginItem>(`${userId}:${filter}:${refreshKey}`, (cursor) =>
     listUserLogins(userId, { result: filter, cursor, limit: PAGE_LIMIT }),
@@ -310,13 +374,20 @@ function LoginsTab({ userId, refreshKey }: { userId: number; refreshKey: number 
     <>
       <FilterBar
         slideId="user-logins-filter"
-        label="登录记录筛选"
+        label={t("userManagement.loginFilter")}
         value={filter}
         options={LOGIN_FILTERS}
         onChange={setFilter}
-        count={list.state === "ready" ? `已加载 ${list.items.length} 条` : ""}
+        count={
+          list.state === "ready"
+            ? t("userManagement.loadedCount", { count: list.items.length })
+            : ""
+        }
       />
-      <ListBody list={list} empty={filter === "all" ? "还没有登录记录" : "没有失败的登录"}>
+      <ListBody
+        list={list}
+        empty={filter === "all" ? t("userManagement.noLogins") : t("userManagement.noFailedLogin")}
+      >
         {list.items.map((row) => {
           const view = loginResultView(row.kind, row.result);
           return (
@@ -352,6 +423,7 @@ function OverviewTab({
   detail: UserDetail | null;
   onGotoCredits: () => void;
 }) {
+  const { t } = useTranslation("admin");
   const [lastIp, setLastIp] = useState<string | null>(null);
   const id = detail?.id;
 
@@ -392,25 +464,25 @@ function OverviewTab({
     <div className="pt-4">
       <DescriptionList className="grid-cols-2 md:grid-cols-2 2xl:grid-cols-2">
         <DescriptionItem>
-          <DescriptionTerm>注册时间</DescriptionTerm>
+          <DescriptionTerm>{t("userManagement.registeredAt")}</DescriptionTerm>
           <DescriptionDetails className="tabular-nums">
             {formatAbsolute(detail.created_at)}
           </DescriptionDetails>
         </DescriptionItem>
         <DescriptionItem>
-          <DescriptionTerm>邮箱验证</DescriptionTerm>
+          <DescriptionTerm>{t("userManagement.emailVerification")}</DescriptionTerm>
           <DescriptionDetails>
             {detail.email_verified_at ? (
               <>
-                已验证 <BadgeCheck className="text-status-success size-4" />
+                {t("userManagement.verified")} <BadgeCheck className="text-status-success size-4" />
               </>
             ) : (
-              <span className="text-muted-foreground">未验证</span>
+              <span className="text-muted-foreground">{t("userManagement.unverified")}</span>
             )}
           </DescriptionDetails>
         </DescriptionItem>
         <DescriptionItem>
-          <DescriptionTerm>最近登录</DescriptionTerm>
+          <DescriptionTerm>{t("userManagement.lastLogin")}</DescriptionTerm>
           <DescriptionDetails>
             <span title={formatAbsolute(detail.last_login_at)}>
               {formatRelative(detail.last_login_at)}
@@ -423,36 +495,38 @@ function OverviewTab({
           </DescriptionDetails>
         </DescriptionItem>
         <DescriptionItem>
-          <DescriptionTerm>生成总数</DescriptionTerm>
+          <DescriptionTerm>{t("userManagement.generationTotal")}</DescriptionTerm>
           <DescriptionDetails className="tabular-nums">{detail.task_total}</DescriptionDetails>
         </DescriptionItem>
         <DescriptionItem>
-          <DescriptionTerm>成功率</DescriptionTerm>
+          <DescriptionTerm>{t("userManagement.successRate")}</DescriptionTerm>
           <DescriptionDetails className="tabular-nums">{rate}</DescriptionDetails>
         </DescriptionItem>
         <DescriptionItem>
-          <DescriptionTerm>累计消耗积分</DescriptionTerm>
+          <DescriptionTerm>{t("userManagement.spentTotal")}</DescriptionTerm>
           <DescriptionDetails className="tabular-nums">{detail.spent_credits}</DescriptionDetails>
         </DescriptionItem>
         <DescriptionItem>
-          <DescriptionTerm>近 7 天生成</DescriptionTerm>
+          <DescriptionTerm>{t("userManagement.generationWeek")}</DescriptionTerm>
           <DescriptionDetails className="tabular-nums">{detail.tasks_last_7d}</DescriptionDetails>
         </DescriptionItem>
         <DescriptionItem>
-          <DescriptionTerm>并发上限</DescriptionTerm>
+          <DescriptionTerm>{t("userManagement.concurrencyLimit")}</DescriptionTerm>
           <DescriptionDetails className="tabular-nums">
             {detail.effective_max_active_tasks}
             <span className="text-muted-foreground text-xs font-normal">
-              {detail.max_active_tasks === null ? "全局默认" : "自定义"}
+              {detail.max_active_tasks === null
+                ? t("userManagement.globalDefault")
+                : t("userManagement.custom")}
             </span>
           </DescriptionDetails>
         </DescriptionItem>
       </DescriptionList>
 
       <div className="mt-6 mb-2 flex items-center justify-between">
-        <span className="text-sm font-medium">最近管理员操作</span>
+        <span className="text-sm font-medium">{t("userManagement.recentAdminActions")}</span>
         <Button variant="ghost" size="xs" onClick={onGotoCredits}>
-          查看全部
+          {t("userManagement.viewAll")}
         </Button>
       </div>
       {detail.recent_audits.length > 0 ? (
@@ -480,7 +554,7 @@ function OverviewTab({
         </div>
       ) : (
         <div className="text-muted-foreground rounded-lg border border-dashed px-3 py-4 text-center text-xs">
-          暂无管理员操作
+          {t("userManagement.noAdminActions")}
         </div>
       )}
     </div>

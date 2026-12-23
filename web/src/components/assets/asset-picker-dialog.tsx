@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Clock, ListFilter, Upload, X } from "lucide-react";
@@ -52,21 +53,9 @@ import {
 import { AssetSearch } from "./asset-search";
 import { FilterMenu } from "./filter-menu";
 
-/** 来源切换的选项；真人库只在调用方开启（角色卡选图）时出现，音色库只在调用方开启（画布素材库、选音色音频）时出现 */
-const SOURCE_OPTIONS: { value: PickerSource; label: string }[] = [
-  { value: "library", label: "个人资产库" },
-  { value: "history", label: "生成历史" },
-  { value: "humans", label: "真人库" },
-  { value: "official", label: "音色库" },
-];
-
-/** 「时间」图标按钮的选项 */
-const RANGE_OPTIONS: { value: TimeRange; label: string }[] = [
-  { value: "all", label: "全部时间" },
-  { value: "today", label: "今天" },
-  { value: "week", label: "近 7 天" },
-  { value: "month", label: "近 30 天" },
-];
+const SOURCES: readonly PickerSource[] = ["library", "history", "humans", "official"];
+const RANGES: readonly TimeRange[] = ["all", "today", "week", "month"];
+const RANGE_KEYS = { all: "allTime", today: "today", week: "week", month: "month" } as const;
 
 /** 弹框内上传的文件选择：和资产页一样只收图片、视频、音频，具体格式与大小由后端裁决 */
 const UPLOAD_ACCEPT = "image/*,video/*,audio/*";
@@ -129,11 +118,12 @@ export function AssetPickerDialog({
   onOpenChange: (open: boolean) => void;
   onConfirm: (assets: AssetDto[]) => void;
 }) {
+  const { t } = useTranslation("editor");
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={CONTENT_CLASS} showCloseButton={false} data-slot="asset-picker">
-        <DialogTitle className="sr-only">{options.title ?? "资产库"}</DialogTitle>
-        <DialogDescription className="sr-only">选择要引入的素材</DialogDescription>
+        <DialogTitle className="sr-only">{options.title ?? t("assetsUi.pickerTitle")}</DialogTitle>
+        <DialogDescription className="sr-only">{t("assetsUi.pickerDescription")}</DialogDescription>
         {/* 内容随弹框外壳一起挂载和卸载（Base UI 在退出动画结束后才卸载）：
             选择、筛选、搜索、上传队列每次打开都从初始状态开始，关闭时进行中的上传随之中止，
             关闭动画期间内容不会先消失 */}
@@ -153,11 +143,12 @@ function PickerBody({
   kind,
   limit,
   reasonOf,
-  confirmLabel = "确认",
+  confirmLabel,
   withHumans = false,
   withOfficialVoices = false,
   onConfirm,
 }: AssetPickerOptions & { onConfirm: (assets: AssetDto[]) => void }) {
+  const { t } = useTranslation("editor");
   const rules = useMemo<PickRules>(() => ({ limit, reasonOf }), [limit, reasonOf]);
   const [state, setState] = useState<PickerState>({
     view: kind ? { ...INITIAL_PICKER_VIEW, kind } : INITIAL_PICKER_VIEW,
@@ -190,7 +181,11 @@ function PickerBody({
     const done = applyUploadDone(current.selected, item.asset, limit);
     commit({ view: current.view, selected: done.selected });
     if (done.dropped > 0) {
-      toast.info(`已选满，「${item.asset.fileName ?? "素材"}」已上传但没有勾选`);
+      toast.info(
+        t("assetsUi.uploadedWithoutSelection", {
+          name: item.asset.fileName ?? t("assetsUi.asset"),
+        }),
+      );
     }
     folders.adjust(task.folderId, 1);
     folders.reload();
@@ -226,9 +221,10 @@ function PickerBody({
   const library = view.source === "library";
   const humans = view.source === "humans";
   const official = view.source === "official";
-  const sourceOptions = SOURCE_OPTIONS.filter(
-    (o) => (withHumans || o.value !== "humans") && (withOfficialVoices || o.value !== "official"),
-  );
+  const sourceOptions = SOURCES.filter(
+    (source) =>
+      (withHumans || source !== "humans") && (withOfficialVoices || source !== "official"),
+  ).map((value) => ({ value, label: t(`assetsUi.${value}`) }));
 
   return (
     <>
@@ -236,7 +232,7 @@ function PickerBody({
         <div className="flex flex-wrap items-center gap-2">
           <Segmented
             variant="chrome"
-            label="资产来源"
+            label={t("assetsUi.sourceLabel")}
             options={sourceOptions}
             value={view.source}
             onChange={changeSource}
@@ -247,12 +243,12 @@ function PickerBody({
               onChange={setInput}
               placeholder={
                 library
-                  ? "搜索文件名"
+                  ? t("assetsUi.fileSearch")
                   : humans
-                    ? "搜索真人名称"
+                    ? t("assetsUi.humanSearch")
                     : official
-                      ? "搜索音色名称"
-                      : "搜索提示词"
+                      ? t("assetsUi.voiceSearch")
+                      : t("assetsUi.promptSearch")
               }
             />
             {humans || official ? null : library ? (
@@ -262,21 +258,28 @@ function PickerBody({
                 className="bg-chrome-hover ring-chrome-border text-muted-foreground hover:text-foreground focus-visible:ring-ring/60 inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] ring-1 transition-colors outline-none focus-visible:ring-2 [&_svg]:size-4"
               >
                 <Upload />
-                上传
+                {t("assetsUi.upload")}
               </button>
             ) : (
               <>
                 <FilterMenu
                   icon={<Clock />}
-                  label="时间"
+                  label={t("assetsUi.time")}
                   value={range}
                   defaultValue="all"
-                  groups={[{ options: RANGE_OPTIONS }]}
+                  groups={[
+                    {
+                      options: RANGES.map((value) => ({
+                        value,
+                        label: t(`assetsUi.${RANGE_KEYS[value]}`),
+                      })),
+                    },
+                  ]}
                   onChange={(value) => setRange(value as TimeRange)}
                 />
                 <FilterMenu
                   icon={<ListFilter />}
-                  label="筛选"
+                  label={t("assetsUi.filter")}
                   value={sourceMenu.value}
                   defaultValue="all"
                   groups={sourceMenu.groups}
@@ -287,7 +290,9 @@ function PickerBody({
               </>
             )}
             <ChromeSeparator className="max-sm:hidden" />
-            <DialogClose render={<ChromeButton aria-label="关闭" className="size-9" />}>
+            <DialogClose
+              render={<ChromeButton aria-label={t("assetsUi.close")} className="size-9" />}
+            >
               <X />
             </DialogClose>
           </div>
@@ -303,7 +308,7 @@ function PickerBody({
         type="file"
         multiple
         accept={kind ? `${kind}/*` : UPLOAD_ACCEPT}
-        aria-label="选择要上传的文件"
+        aria-label={t("assetsUi.uploadFiles")}
         className="sr-only"
         tabIndex={-1}
         onChange={(event) => {
@@ -373,7 +378,7 @@ function PickerBody({
               onClick={() => onConfirm(selected)}
               className="h-11 rounded-full px-6"
             >
-              {confirmLabel}
+              {confirmLabel ?? t("assetsUi.confirm")}
             </Button>
           </span>
         </div>
@@ -395,11 +400,15 @@ function SelectionTray({
   selected: AssetDto[];
   onRemove: (asset: AssetDto) => void;
 }) {
+  const { t } = useTranslation("editor");
   if (selected.length === 0) return null;
   const shown = selected.slice(0, TRAY_MAX);
   const rest = selected.length - shown.length;
   return (
-    <ul aria-label="已选素材" className="flex shrink-0 items-center -space-x-2 max-sm:hidden">
+    <ul
+      aria-label={t("assetsUi.selectedAssets")}
+      className="flex shrink-0 items-center -space-x-2 max-sm:hidden"
+    >
       <AnimatePresence initial={false}>
         {shown.map((asset) => (
           <motion.li
@@ -413,7 +422,7 @@ function SelectionTray({
           >
             <button
               type="button"
-              aria-label={`取消选择 ${asset.fileName ?? "素材"}`}
+              aria-label={t("assetsUi.deselect", { name: asset.fileName ?? t("assetsUi.asset") })}
               title={asset.fileName ?? undefined}
               onClick={() => onRemove(asset)}
               className="group/tray bg-muted ring-background focus-visible:ring-ring relative block size-full overflow-hidden rounded-xl ring-2 transition-transform duration-150 outline-none hover:-translate-y-0.5 motion-reduce:transition-none"

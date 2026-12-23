@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Plus, RadioTower } from "lucide-react";
 import { useLocation, useSearchParams } from "react-router";
@@ -56,6 +57,7 @@ type DeepLink = { model: string; test: boolean; resolving: boolean };
  * - 渠道或模型有改动：重新拉渠道清单与模型数；拉取导入后再递增 reloadToken 让模型表刷新。
  */
 export default function ChannelsPage() {
+  const { t } = useTranslation("admin");
   const { setChannelGuide, setChannelRetry, refreshModels } = useAdminOnboarding();
   const { catalog } = useAdminCatalogOptions();
   const { channels, channelsStatus, plugins, pluginsStatus, reloadChannels } = catalog;
@@ -228,7 +230,7 @@ export default function ChannelsPage() {
     void confirm({
       title: "停用渠道？",
       destructive: true,
-      confirmLabel: "停用",
+      confirmLabel: t("screens.disable"),
       description: `「${target.name}」的模型将在画布中不可见，进行中的任务不受影响。`,
       onConfirm: () => setEnabled(target, false),
     });
@@ -275,7 +277,7 @@ export default function ChannelsPage() {
   return (
     <DataPage>
       <PageHeader className="shrink-0 items-center">
-        <PageHeaderTitle>模型渠道</PageHeaderTitle>
+        <PageHeaderTitle>{t("screens.channelsTitle")}</PageHeaderTitle>
         <PageHeaderActions>
           <FilingBatchDiagnostics channels={channels} />
         </PageHeaderActions>
@@ -312,18 +314,18 @@ export default function ChannelsPage() {
               tone="danger"
               action={
                 <Button size="xs" variant="outline" onClick={() => void reloadChannels()}>
-                  重试
+                  {t("screens.retry")}
                 </Button>
               }
             >
-              渠道清单加载失败
+              {t("screens.channelFailed")}
             </Notice>
           ) : !channel ? (
             <EmptyState className="py-16">
               <EmptyStateIcon>
                 <RadioTower />
               </EmptyStateIcon>
-              <EmptyStateTitle>还没有渠道</EmptyStateTitle>
+              <EmptyStateTitle>{t("screens.noChannels")}</EmptyStateTitle>
               <EmptyStateActions>
                 <ReasonTooltip reason={canWrite ? null : SUPER_ONLY}>
                   <Button disabled={!canWrite} onClick={newChannel}>

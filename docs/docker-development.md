@@ -1,81 +1,83 @@
-# Docker 开发环境
+# Docker development environment
 
-项目提供 `docker-compose.dev.yml`，启动 PostgreSQL、Redis、Go 后端和 Vite 前端。
+[简体中文](docker-development.zh-CN.md)
 
-## 启动
+`docker-compose.dev.yml` starts PostgreSQL, Redis, the Go backend and the Vite frontend.
+
+## Start
 
 ```bash
 docker compose -f docker-compose.dev.yml up --build
 ```
 
-也可以直接运行根目录脚本：
+Or run the script in the repository root:
 
 ```bash
 # macOS / Linux
 ./scripts/start-docker.sh
 
-# Windows CMD 或 PowerShell
+# Windows CMD or PowerShell
 scripts/start-docker.bat
 ```
 
-后台启动：
+Run in the background:
 
 ```bash
 ./scripts/start-docker.sh --detach
 scripts/start-docker.bat --detach
 ```
 
-启动后访问：
+Once it is up:
 
-- 前端：<http://localhost:5173>
-- 后端健康检查：<http://localhost:8080/health>
-- PostgreSQL：`localhost:15432`，用户 `postgres`，密码 `root`，数据库 `video_canvas`
-- Redis：`localhost:16379`
+- Frontend: <http://localhost:5173>
+- Backend health check: <http://localhost:8080/health>
+- PostgreSQL: `localhost:15432`, user `postgres`, password `root`, database `video_canvas`
+- Redis: `localhost:16379`
 
-前端容器里的 Vite 代理通过 `http://backend:8080` 访问后端；浏览器仍然使用同源的 `/api/v1` 和 WebSocket 地址。后端通过 `APP_DATABASE_DSN`、`APP_REDIS_ADDR` 等环境变量连接 Compose 服务名，不要在容器配置里使用 `127.0.0.1`。
+Inside the frontend container, the Vite proxy reaches the backend at `http://backend:8080`; the browser still uses same-origin `/api/v1` and WebSocket URLs. The backend connects to the Compose service names through environment variables such as `APP_DATABASE_DSN` and `APP_REDIS_ADDR`. Do not use `127.0.0.1` in container configuration.
 
-启动脚本会在每次启动时清理悬空镜像。后端和前端容器启动时分别执行 `go mod download`、`bun install --frozen-lockfile`，所以修改 `go.mod`、`go.sum`、`package.json` 或 `bun.lock` 后，重新运行脚本即可同步新增依赖；依赖缓存卷仍会保留，不需要每次重新下载全部依赖。
+The start script removes dangling images on every start. The backend and frontend containers run `go mod download` and `bun install --frozen-lockfile` when they start, so after changing `go.mod`, `go.sum`, `package.json` or `bun.lock`, just rerun the script to pick up new dependencies. The dependency cache volumes are kept, so dependencies are not downloaded from scratch each time.
 
-### 画布实时协作测试
+### Testing real-time canvas collaboration
 
 ```bash
 docker compose -f docker-compose.dev.yml up --build --wait
 ```
 
-站点默认允许开启实时协作。用所有者账号进入一张普通画布，在左上角画布菜单选择「开启实时协作」，再分别邀请编辑成员和仅查看者。若要测试站点关闭协作入口，可在 `.env` 中设置 `APP_CANVAS_COLLABORATION_ENABLED=false`。若已有开发实例占用端口，沿用该实例的 Compose 项目与端口配置。
+Real-time collaboration can be turned on by default. Sign in as the owner of a regular canvas, choose "Enable real-time collaboration" (「开启实时协作」) from the canvas menu in the top-left corner, then invite an editor and a view-only member. To test a site where collaboration is turned off, set `APP_CANVAS_COLLABORATION_ENABLED=false` in `.env`. If a development instance is already using the ports, reuse that instance's Compose project and port settings.
 
-## 常用命令
+## Common commands
 
 ```bash
-# 后台启动
+# Start in the background
 docker compose -f docker-compose.dev.yml up -d --build
 
-# 查看日志
+# Follow logs
 docker compose -f docker-compose.dev.yml logs -f backend web
 
-# 执行后端测试
+# Run backend tests
 docker compose -f docker-compose.dev.yml exec backend go test ./...
 
-# 执行前端检查
+# Run frontend checks
 docker compose -f docker-compose.dev.yml exec web bun run typecheck
 
-# 画布 Agent 是独立的服务（compose 里的 agent 容器），默认随其它服务一起启动，不用额外参数。
-# 它直接跑 agent/ 里的 TypeScript 源码，需要先在宿主机 agent/ 下 npm ci；改了 agent/src 后重启它即可：
+# The canvas Agent is a separate service (the agent container in Compose) and starts with everything else by default.
+# It runs the TypeScript sources in agent/ directly, so run npm ci in agent/ on the host first. After changing agent/src, restart it:
 docker compose -f docker-compose.dev.yml restart agent
-# 不用 Agent：APP_AGENT_ENABLED=false docker compose -f docker-compose.dev.yml up -d
+# Without the Agent: APP_AGENT_ENABLED=false docker compose -f docker-compose.dev.yml up -d
 
-# 停止容器，保留数据库、Redis 和上传素材
+# Stop containers, keeping the database, Redis and uploaded assets
 docker compose -f docker-compose.dev.yml down
 
-# 连数据卷一起删除（会清空本地开发数据）
+# Also delete the volumes (wipes local development data)
 docker compose -f docker-compose.dev.yml down -v
 ```
 
-## 开发行为
+## How development works
 
-- `backend/` 和 `web/` 以 bind mount 挂载，代码修改会立即进入容器。
-- 前端使用 Vite HMR。
-- 后端使用 Air 监听 Go 和 YAML 文件，修改后自动重新编译并重启。
-- `agent/` 也是 bind mount：`agent` 容器常驻运行里面的 TypeScript 源码（Node 22.19+ 的类型剥离，不用构建），backend 通过 HTTP 调它；会话、运行、审批的数据在命名卷 `agent_data` 里。开发环境的服务令牌有固定的默认值，不用配置。
-- 上传素材保存在命名卷 `backend_assets` 中，容器重启不会丢失。
-- Compose 中的 JWT 和 AI 主密钥只用于本地开发；生产环境应通过密钥管理系统或部署平台注入。
+- `backend/` and `web/` are bind-mounted, so code changes reach the containers immediately.
+- The frontend uses Vite HMR.
+- The backend uses Air to watch Go and YAML files, rebuilding and restarting on changes.
+- `agent/` is also bind-mounted. The `agent` container keeps running its TypeScript sources (Node 22.19+ type stripping, no build step), and the backend calls it over HTTP. Sessions, runs and approvals are stored in the named volume `agent_data`. The development service token has a fixed default, so nothing needs to be configured.
+- Uploaded assets are stored in the named volume `backend_assets` and survive container restarts.
+- The JWT and AI master keys in Compose are for local development only. In production, inject them through a secrets manager or your deployment platform.

@@ -1,0 +1,162 @@
+{
+  "actions": {
+    "addShot": "Add shot",
+    "cancel": "Cancel",
+    "close": "Close",
+    "delete": "Delete",
+    "retry": "Retry",
+    "undo": "Undo",
+    "locate": "Locate",
+    "locateTitle": "Show on canvas"
+  },
+  "columns": {
+    "number": "Shot",
+    "image": "Shot image",
+    "scene": "Description",
+    "shot": "Shot size",
+    "camera": "Camera movement",
+    "action": "Action/blocking",
+    "dialogue": "Dialogue",
+    "duration": "Duration",
+    "video": "Video"
+  },
+  "shotSize": {
+    "extremeLong": "Extreme long shot",
+    "long": "Long shot",
+    "full": "Full shot",
+    "medium": "Medium shot",
+    "mediumCloseUp": "Medium close-up",
+    "closeUp": "Close-up",
+    "bigCloseUp": "Big close-up",
+    "extremeCloseUp": "Extreme close-up"
+  },
+  "cameraMove": {
+    "static": "Static",
+    "pushIn": "Push in",
+    "pullOut": "Pull out",
+    "pan": "Pan",
+    "truck": "Truck",
+    "follow": "Follow",
+    "craneUp": "Crane up",
+    "craneDown": "Crane down",
+    "orbit": "Orbit",
+    "zoom": "Zoom",
+    "whipPan": "Whip pan",
+    "handheld": "Handheld",
+    "aerial": "Aerial"
+  },
+  "dialog": {
+    "countLabel": "This shot list"
+  },
+  "empty": {
+    "title": "No shots yet"
+  },
+  "stats": {
+    "totalSeconds": "{{seconds}}s total",
+    "summary_one": "{{count}} shot · {{duration}}",
+    "summary_other": "{{count}} shots · {{duration}}"
+  },
+  "row": {
+    "currentContent": "Current: {{value}}",
+    "empty": "(empty)",
+    "keepCurrent": "Keep current",
+    "useDraft": "Use my draft",
+    "dragToReorder": "Drag to reorder shot {{number}}",
+    "sceneLabel": "Description of shot {{number}}",
+    "required": "Required",
+    "actionLabel": "Action and blocking of shot {{number}}",
+    "actionPlaceholder": "Action, blocking, facing",
+    "dialogueLabel": "Dialogue of shot {{number}}",
+    "dialoguePlaceholder": "Lines or voice-over"
+  },
+  "menu": {
+    "label": "Actions for shot {{number}}",
+    "confirmRemove": "Delete shot {{number}}?",
+    "generateImage": "Generate shot image",
+    "regenerateImage": "Regenerate shot image",
+    "generateVideo": "Generate video",
+    "regenerateVideo": "Regenerate video",
+    "insertAbove": "Insert above",
+    "insertBelow": "Insert below",
+    "duplicate": "Duplicate shot",
+    "remove": "Delete shot"
+  },
+  "status": {
+    "failed": "Failed",
+    "queued": "Queued",
+    "generating": "Generating",
+    "generatingProgress": "Generating {{progress}}%"
+  },
+  "image": {
+    "alt": "Shot {{number}} image",
+    "uploading": "Uploading {{progress}}%",
+    "generate": "Generate",
+    "generateTitle": "Generate shot image",
+    "regenerate": "Regenerate",
+    "upload": "Upload",
+    "uploadTitle": "Upload shot image",
+    "replace": "Replace",
+    "preview": "View",
+    "previewTitle": "View full size",
+    "remove": "Remove"
+  },
+  "video": {
+    "generate": "Generate video",
+    "idle": "Not generated ·",
+    "goGenerate": "Generate",
+    "done": "Done",
+    "failed": "Failed ·",
+    "goFix": "Fix it"
+  },
+  "duration": {
+    "actual": "Actual {{seconds}}s",
+    "range": "Duration {{min}}–{{max}}s",
+    "label": "Duration (seconds)",
+    "modelSupports": "The selected video model only supports {{durations}}",
+    "mismatch": "Video duration differs from this row"
+  },
+  "batch": {
+    "button": "Generate all shot images",
+    "missingSceneOnly_one": "{{count}} shot has no description yet. Add one, then generate",
+    "missingSceneOnly_other": "{{count}} shots have no description yet. Add them, then generate",
+    "allDone": "Every shot already has an image",
+    "confirmTitle_one": "Generate {{count}} shot image?",
+    "confirmTitle_other": "Generate {{count}} shot images?",
+    "confirmDescription": "Only shots without an image are generated. Existing and in-progress images stay as they are. This uses credits.",
+    "skipMissingScene_one": " {{count}} shot has no description and will be skipped.",
+    "skipMissingScene_other": " {{count}} shots have no description and will be skipped.",
+    "start": "Start generating"
+  },
+  "split": {
+    "splitting": "Splitting",
+    "inProgress": "Splitting into shots",
+    "fromScript": "Split script into shots",
+    "failed": "Couldn't split into shots: {{reason}}",
+    "failedFallback": "Couldn't split into shots",
+    "notSynced": "Canvas changes haven't synced yet. Try again shortly",
+    "networkError": "Network error. Try again shortly",
+    "noPermission": "You don't have permission to generate in this collaboration",
+    "overwriteTitle_one": "The shot list already has {{count}} shot",
+    "overwriteTitle_other": "The shot list already has {{count}} shots",
+    "append": "Append to end",
+    "replace": "Replace",
+    "replaced_one": "Replaced with {{count}} shot",
+    "replaced_other": "Replaced with {{count}} shots",
+    "replaced": "replaced"
+  },
+  "generation": {
+    "missingScene": "Write a description for shot {{number}} first",
+    "startFailed": "Shot {{number}} couldn't start generating: {{reason}}",
+    "startFailedMany_one": "{{count}} shot couldn't start generating: {{reason}}",
+    "startFailedMany_other": "{{count}} shots couldn't start generating: {{reason}}",
+    "startFailedMany": "startFailedMany"
+  },
+  "upload": {
+    "notImage": "Shot images must be image files",
+    "generating": "This shot's image is generating. Upload after it finishes"
+  },
+  "nodeLabel": {
+    "shot": "Shot {{number}}",
+    "shotVideo": "Shot {{number}} video"
+  }
+}

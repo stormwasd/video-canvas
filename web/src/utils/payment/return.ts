@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import type { OrderDto } from "@/api/payment/type";
 
 import { formatCredits } from "./format";
@@ -43,37 +44,35 @@ export function describeReturn(order: OrderDto | null): ReturnNotice {
   if (!order) {
     return {
       kind: "unknown",
-      title: "没有找到这笔订单",
-      detail: "请回到原来的页面查看充值结果；如果已经付款，积分会在确认后自动到账。",
+      title: i18n.t("payment:notFound"),
+      detail: i18n.t("payment:notFoundHint"),
     };
   }
   switch (order.status) {
     case "credited":
       return {
         kind: "success",
-        title: `支付成功，已到账 ${formatCredits(order.credits)} 积分`,
-        detail: order.latePaid
-          ? "这笔是订单关闭后才收到的付款，已照常入账。"
-          : "现在可以回到原来的页面继续创作了。",
+        title: i18n.t("payment:returnSuccess", { count: formatCredits(order.credits) }),
+        detail: order.latePaid ? i18n.t("payment:latePayment") : i18n.t("payment:continueCreating"),
       };
     case "pending":
     case "creating":
       return {
         kind: "waiting",
-        title: "正在确认付款结果",
-        detail: "付款成功后积分会自动到账，通常几秒钟。请回到原来的页面查看，不要重复付款。",
+        title: i18n.t("payment:waiting"),
+        detail: i18n.t("payment:waitingHint"),
       };
     case "abnormal":
       return {
         kind: "abnormal",
-        title: "支付金额异常",
-        detail: `已通知管理员处理，请保留付款凭证并联系管理员。订单号 ${order.orderNo}`,
+        title: i18n.t("payment:abnormal"),
+        detail: i18n.t("payment:abnormalDetail", { number: order.orderNo }),
       };
     default:
       return {
         kind: "closed",
-        title: "订单已关闭",
-        detail: "如果你已经付款，积分会在渠道确认后自动到账；否则请回到商城重新下单。",
+        title: i18n.t("payment:closed"),
+        detail: i18n.t("payment:closedHint"),
       };
   }
 }

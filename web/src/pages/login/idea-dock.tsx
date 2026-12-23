@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { motion } from "motion/react";
+import { useTranslation } from "react-i18next";
 import { ArrowRight, Sparkle, X } from "lucide-react";
 
 import { TAP } from "@/lib/motion";
@@ -48,6 +49,7 @@ export function IdeaDock({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const { t } = useTranslation("auth");
   const titleId = useId();
   const cardRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -119,8 +121,8 @@ export function IdeaDock({
           ref={inputRef}
           value={idea}
           onChange={(event) => onIdeaChange(event.target.value)}
-          placeholder="写下脑海里的画面…"
-          aria-label="写下脑海里的画面"
+          placeholder={t("idea.placeholder")}
+          aria-label={t("idea.label")}
           className="text-on-stage placeholder:text-on-stage-muted min-w-0 flex-1 bg-transparent text-[15.5px] outline-none"
         />
         <motion.button
@@ -128,7 +130,7 @@ export function IdeaDock({
           whileTap={TAP}
           className="group/cta bg-on-stage text-stage focus-visible:ring-on-stage/60 inline-flex h-full items-center gap-2 rounded-full px-6 text-[15px] font-semibold outline-none hover:opacity-90 focus-visible:ring-2"
         >
-          <span className="max-sm:hidden">开始创作</span>
+          <span className="max-sm:hidden">{t("idea.start")}</span>
           <ArrowRight className="size-4 transition-transform duration-200 group-hover/cta:translate-x-0.5 motion-reduce:group-hover/cta:translate-x-0" />
         </motion.button>
       </form>
@@ -154,8 +156,8 @@ export function IdeaDock({
             type="button"
             whileTap={TAP}
             onClick={onClose}
-            aria-label="关闭（Esc）"
-            title="关闭（Esc）"
+            aria-label={t("idea.close")}
+            title={t("idea.close")}
             className="text-muted-foreground hover:bg-chrome-hover hover:text-foreground focus-visible:ring-ring/50 grid size-8 place-items-center rounded-full outline-none focus-visible:ring-3"
           >
             <X className="size-4" />

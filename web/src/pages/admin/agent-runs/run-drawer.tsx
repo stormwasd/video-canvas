@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { CopyButton } from "@/components/admin-ui/copy-button";
 import {
   Sheet,
@@ -29,6 +30,7 @@ export function RunDrawer({
   onClose: () => void;
   onCleared: () => void;
 }) {
+  const { t } = useTranslation("admin");
   const { state, retry } = useAgentRunDetail(rid);
   const actions = useRunActions(rid, state.detail);
   return (
@@ -39,17 +41,17 @@ export function RunDrawer({
     >
       <SheetContent className="gap-0 data-[side=right]:sm:max-w-[760px]">
         <SheetHeader className="border-b pr-14">
-          <SheetTitle>运行详情</SheetTitle>
+          <SheetTitle>{t("agentRuns.detail")}</SheetTitle>
           <SheetDescription className="flex items-center gap-1">
             {rid ? (
               <>
                 <span className="truncate font-mono text-xs" title={rid}>
                   {rid}
                 </span>
-                <CopyButton text={rid} iconOnly label="复制运行 ID" />
+                <CopyButton text={rid} iconOnly label={t("agentRuns.copyRunId")} />
               </>
             ) : (
-              "加载中"
+              t("agentRuns.loading")
             )}
           </SheetDescription>
         </SheetHeader>

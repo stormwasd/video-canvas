@@ -2,7 +2,7 @@
 export const TEXT_BODY_MAX = 20000;
 
 /** 截图一类没有真名字的图片，起的统一名字 */
-const PASTED_IMAGE_NAME = "粘贴图片";
+const pastedImageName = () => i18n.t("canvas:paste.pastedImage");
 
 /** 浏览器给截图起的通用名：空的，或者统一叫 image.xxx */
 const GENERIC_IMAGE_NAME = /^image\.[a-z0-9]+$/i;
@@ -83,7 +83,7 @@ export function clipFileName(file: File): string {
   const name = file.name ?? "";
   if (!file.type.startsWith("image/") || (name && !GENERIC_IMAGE_NAME.test(name))) return name;
   const ext = name.split(".")[1] ?? file.type.split("/")[1] ?? "png";
-  return `${PASTED_IMAGE_NAME}.${ext}`;
+  return `${pastedImageName()}.${ext}`;
 }
 
 /**
@@ -96,3 +96,4 @@ export function clipText(text: string): { text: string; clipped: boolean } {
   if (chars.length <= TEXT_BODY_MAX) return { text, clipped: false };
   return { text: chars.slice(0, TEXT_BODY_MAX).join(""), clipped: true };
 }
+import i18n from "i18next";

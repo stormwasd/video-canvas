@@ -1,5 +1,6 @@
 import { Plus } from "lucide-react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { ConfigIssue } from "@/api/admin/ai/type.d";
 import type { Billing, Capabilities, PriceTier, Pricing } from "@/api/model/type.d";
@@ -32,13 +33,10 @@ import {
 type BodyMutator = (body: Record<string, unknown>) => Record<string, unknown> | null;
 
 const BILLING_LABEL: Record<Billing, string> = {
-  per_call: "按次",
-  per_second: "按秒",
-  token: "Token",
+  per_call: "per_call",
+  per_second: "per_second",
+  token: "token",
 };
-
-const NO_DIMENSION =
-  "没有可区分价格的维度：在「能力与参数」里把清晰度、生成音频等参数设为规格价格维度";
 
 /**
  * 积分定价页签：计费方式、适用范围（统一价格 / 按规格定价）；统一价格是一张默认价格卡，
@@ -62,6 +60,7 @@ export function ModelPriceForm({
   warnings: ConfigIssue[];
   onChange: (mutate: BodyMutator) => void;
 }) {
+  const { t } = useTranslation("admin");
   const pricing: Pricing = readModelPricing(body) ?? defaultPricing(kind);
   const tiers = pricing.tiers ?? [];
   const dims = tierDimensions(caps);
@@ -101,18 +100,18 @@ export function ModelPriceForm({
   return (
     <FormSection>
       <FormSectionHeader>
-        <FormSectionTitle>用户积分价格</FormSectionTitle>
+        <FormSectionTitle>{t("ai.userCreditsPrice")}</FormSectionTitle>
       </FormSectionHeader>
 
       <div className="flex flex-col gap-4" id="model-pricing">
         <div className="flex flex-wrap items-start gap-x-8 gap-y-3 rounded-xl border p-4">
           <FormField
             size="default"
-            label="计费方式"
+            label={t("ai.billingMethod")}
             required
             error={issueFor(issues, "pricing.billing")}
           >
-            <Segmented aria-label="计费方式" className="w-fit">
+            <Segmented aria-label={t("ai.billingMethod")} className="w-fit">
               {(Object.keys(BILLING_LABEL) as Billing[]).map((billing) => {
                 const reason = billingBlocked(billing, kind, caps);
                 return (
@@ -123,31 +122,31 @@ export function ModelPriceForm({
                     title={reason ?? undefined}
                     onClick={() => switchBilling(billing)}
                   >
-                    {BILLING_LABEL[billing]}
+                    {t(`ai.billing.${BILLING_LABEL[billing]}`)}
                   </SegmentedItem>
                 );
               })}
             </Segmented>
           </FormField>
           {!isToken && (
-            <FormField size="default" label="适用范围">
-              <Segmented aria-label="适用范围" className="w-fit">
+            <FormField size="default" label={t("ai.scope")}>
+              <Segmented aria-label={t("ai.scope")} className="w-fit">
                 <SegmentedItem active={!specMode} onClick={() => switchScope(false)}>
-                  统一价格
+                  {t("ai.uniformPrice")}
                 </SegmentedItem>
                 <SegmentedItem
                   active={specMode}
                   disabled={dims.length === 0 && !specMode}
-                  title={dims.length === 0 ? NO_DIMENSION : undefined}
+                  title={dims.length === 0 ? t("ai.noPriceDimension") : undefined}
                   onClick={() => switchScope(true)}
                 >
-                  按规格定价
+                  {t("ai.tieredPrice")}
                 </SegmentedItem>
               </Segmented>
             </FormField>
           )}
           {specMode && (
-            <p className="text-muted-foreground w-full text-xs">未命中规格时按最低规格价收取</p>
+            <p className="text-muted-foreground w-full text-xs">{t("ai.tierFallback")}</p>
           )}
           {specMode && issueFor(issues, `pricing.${field}`) && (
             <p className="text-destructive w-full text-xs">
@@ -173,7 +172,7 @@ export function ModelPriceForm({
             <button
               type="button"
               disabled={dims.length === 0}
-              title={dims.length === 0 ? NO_DIMENSION : undefined}
+              title={dims.length === 0 ? t("ai.noPriceDimension") : undefined}
               className="text-muted-foreground hover:bg-accent/40 hover:text-foreground flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-dashed text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
               onClick={() =>
                 setTiers([...tiers, { on: true, when: {}, unit: defaultUnit(pricing) }])

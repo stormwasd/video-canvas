@@ -7,6 +7,7 @@ import { stringFlag } from "./args.ts";
 import { fetchCanvas } from "./canvas.ts";
 import { newCollaborationPlan, runCollaborationPlan } from "./collaboration-plan.ts";
 import { CollaborationError, type CollaborationChange } from "./collaboration.ts";
+import { nextFreePosition } from "./node-placement.ts";
 import { askYes, baseOf, emit, requireInteractive, requireToken } from "./shared.ts";
 import type { Args, CanvasNode, Ctx, FlagValue, Graph, OpsResult } from "../types.ts";
 
@@ -151,7 +152,7 @@ export async function canvasNodeAdd(ctx: Ctx, args: Args): Promise<void> {
         ? undefined
         : stringFlag(args.flags, "prompt", usage);
 
-  await commitNodeOps(ctx, code, () => {
+  await commitNodeOps(ctx, code, (graph) => {
     const op: Record<string, unknown> = { op: "create_node", tempId: "n1", kind };
     if (label) op.label = label;
     if (content !== undefined) op.prompt = content;
@@ -170,7 +171,7 @@ export async function canvasNodeAdd(ctx: Ctx, args: Args): Promise<void> {
         kind: "node",
         id: randomUUID(),
         action: "create",
-        value: { position: at ?? { x: 0, y: 0 }, data },
+        value: { position: at ?? nextFreePosition(graph), data },
       },
     ];
     return { ops: [op], changes, lines };

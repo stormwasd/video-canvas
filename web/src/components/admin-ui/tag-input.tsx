@@ -1,5 +1,6 @@
 import { useState, type KeyboardEvent } from "react";
 import { X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { Tag } from "@/components/admin-ui/tag";
 import { Input } from "@/components/ui/input";
@@ -15,7 +16,7 @@ function TagInput({
   onChange,
   max = 5,
   maxLength = 12,
-  placeholder = "输入后回车添加",
+  placeholder,
   className,
 }: {
   id?: string;
@@ -28,6 +29,7 @@ function TagInput({
   placeholder?: string;
   className?: string;
 }) {
+  const { t } = useTranslation("admin");
   const [draft, setDraft] = useState("");
   const full = value.length >= max;
 
@@ -55,7 +57,7 @@ function TagInput({
             {tag}
             <button
               type="button"
-              aria-label={`删除标签 ${tag}`}
+              aria-label={t("shared.removeTag", { tag })}
               className="hover:bg-foreground/10 rounded-sm"
               onClick={() => onChange(value.filter((item) => item !== tag))}
             >
@@ -70,7 +72,9 @@ function TagInput({
           value={draft}
           disabled={full}
           maxLength={maxLength}
-          placeholder={full ? `最多 ${max} 个标签` : placeholder}
+          placeholder={
+            full ? t("shared.maxTags", { max }) : (placeholder ?? t("shared.addTagPlaceholder"))
+          }
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={onKeyDown}
           onBlur={commit}

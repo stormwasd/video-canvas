@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { listChannelOptions, listModelOptions, upgradePluginModels } from "@/api/admin/ai";
@@ -51,6 +52,7 @@ function UpgradeModelsDialog({
   onClose,
   onExited,
 }: UpgradeDialogProps & DialogControl) {
+  const { t } = useTranslation("admin");
   const aliveRef = useAliveRef();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -84,7 +86,7 @@ function UpgradeModelsDialog({
       }
     } catch (cause) {
       // 全局 toast 已弹（插件已停用、目标版本不存在等）；原因同时留在框里
-      if (aliveRef.current) setError(errorMessage(cause, "升级失败"));
+      if (aliveRef.current) setError(errorMessage(cause, t("ai.upgradeFailed")));
     } finally {
       if (aliveRef.current) setBusy(false);
     }
@@ -103,13 +105,11 @@ function UpgradeModelsDialog({
           ? `${failed.length} 个模型升级失败`
           : `把 ${targets.length} 个模型升级到 v${toVersion}？`
       }
-      confirmLabel={retrying ? "重试失败项" : "全部升级"}
+      confirmLabel={retrying ? t("ai.retryFailed") : t("ai.upgradeAll")}
       busy={busy}
       error={error}
       description={
-        retrying
-          ? `已升级 ${upgradedTotal} 个，失败项保持原样`
-          : "进行中的任务按旧版本跑完；新版本未声明的协议设置项会被丢弃。"
+        retrying ? t("ai.upgradedFailedRemain", { count: upgradedTotal }) : t("ai.upgradeWarning")
       }
       onConfirm={() => void run()}
       onCancel={cancel}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
+import { useTranslation } from "react-i18next";
 
 import { DURATION, EASE_OUT } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -69,6 +70,7 @@ function ImageLayersInner({
   className,
   draggable,
 }: ImageLayersProps) {
+  const { t } = useTranslation("canvas");
   const reduce = useReducedMotion();
   const thumb = variantUrl(src, "thumb");
   const [thumbState, setThumbState] = useState<"pending" | "loaded" | "failed">("pending");
@@ -89,7 +91,7 @@ function ImageLayersInner({
     return (
       <div
         role="img"
-        aria-label={alt || "图片加载失败"}
+        aria-label={alt || t("mediaPreview.imageFailed")}
         className={cn(
           "text-muted-foreground/45 flex size-full items-center justify-center",
           className,

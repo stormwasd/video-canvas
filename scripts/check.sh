@@ -60,6 +60,7 @@ for t in "${TARGETS[@]}"; do
       step "web 格式检查 (oxfmt --check)" web bun run format:check
       step "web 类型检查 (tsc)" web bun run typecheck
       step "web lint (oxlint)" web bun run lint
+      step "web 国际化检查 (key 一致、无硬编码中文)" web bun run i18n:check
       want_tests && step "web 测试 (bun test)" web bun run test
       step "web 构建" web bun run build
       ;;

@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 import { ANIMATED_EDGE_OPTIONS } from "@/constants/canvas";
 import type { CanvasEdge, CanvasNode, CanvasNodeData, FlowNode } from "@/types";
 import { newNodeLabel } from "@/utils/canvas/node-label";
@@ -34,7 +36,7 @@ export function buildShotImageNode(input: {
     data: {
       kind: "image",
       label: newNodeLabel(
-        `镜头 ${formatShotNumber(index + 1)}`,
+        i18n.t("storyboard:nodeLabel.shot", { number: formatShotNumber(index + 1) }),
         nodes.map((n) => n.data.label),
       ),
       ...data,

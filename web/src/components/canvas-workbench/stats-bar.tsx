@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { useStore } from "@xyflow/react";
 import { ArrowRight, LayoutGrid, TriangleAlert } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { ChromeButton, ChromePill, ChromeTooltip } from "@/components/canvas/chrome/chrome";
@@ -23,24 +24,31 @@ export function StatsBar() {
   const failed = failedKey ? failedKey.split(",") : [];
   const focusNode = useFocusNode();
   const cursor = useRef(0);
+  const { t } = useTranslation("editor");
 
   return (
     <ChromePill className="font-mono text-xs">
-      <span className="text-muted-foreground flex h-8 items-center gap-1 px-2" title="连线">
+      <span
+        className="text-muted-foreground flex h-8 items-center gap-1 px-2"
+        title={t("stats.connections")}
+      >
         <ArrowRight className="size-3.5" />
         <span className="tabular-nums">{edgeCount}</span>
       </span>
-      <span className="text-muted-foreground flex h-8 items-center gap-1 px-2" title="节点">
+      <span
+        className="text-muted-foreground flex h-8 items-center gap-1 px-2"
+        title={t("stats.nodes")}
+      >
         <LayoutGrid className="size-3.5" />
         <span className="tabular-nums">{nodeCount}</span>
       </span>
-      <ChromeTooltip label={failed.length ? "定位失败的节点" : "没有失败的节点"}>
+      <ChromeTooltip label={failed.length ? t("stats.locateFailed") : t("stats.noFailed")}>
         <ChromeButton
-          aria-label={`失败节点 ${failed.length} 个`}
+          aria-label={t("stats.failedCount", { count: failed.length })}
           className={cn("gap-1 font-mono text-xs", failed.length && "text-status-warning")}
           onClick={() => {
             if (!failed.length) {
-              toast.info("没有失败的节点");
+              toast.info(t("stats.noFailed"));
               return;
             }
             const id = failed[cursor.current % failed.length];

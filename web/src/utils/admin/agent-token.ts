@@ -1,8 +1,11 @@
+import i18n from "i18next";
+
 import type {
   AgentTokenItem,
   IssueAgentTokenReq,
   IssuedAgentToken,
 } from "@/api/admin/agent-token/type.d";
+import { formatDate } from "@/i18n/format";
 
 /** 用途最多多少字（与后端一致） */
 export const TOKEN_NAME_MAX = 64;
@@ -34,13 +37,17 @@ export type IssueFormResult =
 export function validateIssueForm(form: IssueFormValues): IssueFormResult {
   const errors: { name?: string; days?: string } = {};
   const name = form.name.trim();
-  if (!name) errors.name = "请填写用途";
-  else if ([...name].length > TOKEN_NAME_MAX) errors.name = `用途最多 ${TOKEN_NAME_MAX} 个字`;
+  if (!name) errors.name = i18n.t("admin:tokens.purposeRequired");
+  else if ([...name].length > TOKEN_NAME_MAX)
+    errors.name = i18n.t("admin:tokens.purposeTooLong", { max: TOKEN_NAME_MAX });
 
   const text = form.days.trim();
   const days = Number(text);
   if (!/^\d+$/.test(text) || days < TOKEN_DAYS_MIN || days > TOKEN_DAYS_MAX)
-    errors.days = `有效期必须是 ${TOKEN_DAYS_MIN}–${TOKEN_DAYS_MAX} 天`;
+    errors.days = i18n.t("admin:tokens.daysOutOfRange", {
+      min: TOKEN_DAYS_MIN,
+      max: TOKEN_DAYS_MAX,
+    });
 
   if (errors.name || errors.days) return { ok: false, errors };
   return { ok: true, value: { name, days } };
@@ -130,9 +137,15 @@ export function tokenPageReducer(state: TokenPageState, action: TokenPageAction)
 
 /** 令牌状态的显示文案 */
 export const TOKEN_STATUS_LABEL: Record<TokenStatus, string> = {
-  active: "有效",
-  revoked: "已注销",
-  expired: "已过期",
+  get active() {
+    return i18n.t("admin:tokens.active");
+  },
+  get revoked() {
+    return i18n.t("admin:tokens.revoked");
+  },
+  get expired() {
+    return i18n.t("admin:tokens.expired");
+  },
 };
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -144,6 +157,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 export function formatTokenDay(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
+  if (i18n.language === "en-US") return formatDate(date, "en-US", { dateStyle: "medium" });
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
@@ -152,8 +166,9 @@ export function formatTokenDay(iso: string): string {
  * @param iso 后端给的 RFC3339 时间，从未使用为 null
  */
 export function formatTokenLastUsed(iso: string | null): string {
-  if (!iso) return "从未使用";
+  if (!iso) return i18n.t("admin:tokens.neverUsed");
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
+  if (i18n.language === "en-US") return formatDate(date, "en-US");
   return `${formatTokenDay(iso)} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }

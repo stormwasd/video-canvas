@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Camera, Check, ChevronDown, Compass } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { cn } from "@/lib/utils";
 import { useDirectorStore } from "@/store/director";
@@ -18,6 +19,7 @@ export const MENU_ATTR = "data-director-menu";
  * 编辑器里不用会 Portal 到 body 的下拉组件（会跳出深色范围），所以菜单是自己画的。
  */
 export function ViewModeSwitch() {
+  const { t } = useTranslation("director");
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -76,17 +78,19 @@ export function ViewModeSwitch() {
       {open && (
         <div
           role="menu"
-          aria-label="视角"
+          aria-label={t("viewMode.menu")}
           className="bg-card border-border absolute bottom-full left-1/2 mb-2 max-h-72 w-52 -translate-x-1/2 overflow-y-auto rounded-xl border p-1.5 shadow-lg"
         >
           <MenuItem
             icon={<Compass />}
-            label="导演视角"
+            label={t("viewMode.director")}
             checked={!inCamera}
             onClick={() => choose(null)}
           />
           {cameras.length === 0 && (
-            <p className="text-muted-foreground px-2.5 py-1.5 text-xs">先添加一台机位</p>
+            <p className="text-muted-foreground px-2.5 py-1.5 text-xs">
+              {t("viewMode.addCameraFirst")}
+            </p>
           )}
           {cameras.map((camera) => (
             <MenuItem
@@ -104,7 +108,7 @@ export function ViewModeSwitch() {
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
-        title="切换视角"
+        title={t("viewMode.switch")}
         onClick={() => setOpen((value) => !value)}
         className="bg-card/90 border-border text-foreground hover:bg-muted focus-visible:ring-ring inline-flex h-9 items-center gap-2 rounded-xl border px-3 text-xs font-semibold shadow-lg backdrop-blur-sm outline-none focus-visible:ring-2 [&_svg]:size-4"
       >
@@ -113,7 +117,9 @@ export function ViewModeSwitch() {
         ) : (
           <Compass className="text-muted-foreground" />
         )}
-        {inCamera ? `机位视角 · ${viewedName ?? ""}` : "导演视角"}
+        {inCamera
+          ? t("viewMode.cameraWithName", { name: viewedName ?? "" })
+          : t("viewMode.director")}
         <ChevronDown
           className={cn(
             "text-muted-foreground size-3.5! transition-transform",

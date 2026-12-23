@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useSharedWorkspace } from "@/hooks/use-shared-workspace";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -30,16 +31,14 @@ import { StageTabs } from "./stage-tabs";
 import { CanvasImportDialog } from "./canvas-import-dialog";
 import type { SaveSummary } from "./use-workspace";
 
-const SAVE_LABEL: Record<SaveSummary, { text: string; icon: React.ReactNode; tone?: string }> = {
-  saved: { text: "已保存", icon: <CloudCheck className="size-3.5" /> },
-  saving: { text: "保存中", icon: <Loader2 className="size-3.5 animate-spin" /> },
+const SAVE_LABEL: Record<SaveSummary, { icon: React.ReactNode; tone?: string }> = {
+  saved: { icon: <CloudCheck className="size-3.5" /> },
+  saving: { icon: <Loader2 className="size-3.5 animate-spin" /> },
   error: {
-    text: "保存失败，将重试",
     icon: <CloudAlert className="size-3.5" />,
     tone: "text-destructive",
   },
   conflict: {
-    text: "有冲突，已停止保存",
     icon: <CloudAlert className="size-3.5" />,
     tone: "text-status-warning",
   },
@@ -163,6 +162,7 @@ export function Topbar({
   onGo: (stage: WorkspaceStage, ep?: number) => void;
 }) {
   const { save, drama } = useWorkspace();
+  const { t } = useTranslation("home");
   const navigate = useNavigate();
   const shared = useSharedWorkspace();
   const status = SAVE_LABEL[save];
@@ -173,7 +173,7 @@ export function Topbar({
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="返回短剧列表"
+            aria-label={t("dramaWorkspace.back")}
             render={<Link to={shared ? "/canvases?scope=shared-drama" : "/drama"} />}
           >
             <ArrowLeft />
@@ -188,7 +188,15 @@ export function Topbar({
             )}
           >
             {!shared && status.icon}
-            {shared ? "仅查看" : status.text}
+            {shared
+              ? t("dramaWorkspace.viewOnly")
+              : t(
+                  save === "error"
+                    ? "dramaWorkspace.saveError"
+                    : save === "conflict"
+                      ? "dramaWorkspace.saveConflict"
+                      : `dramaWorkspace.${save}`,
+                )}
           </span>
           {shared && (
             <Button

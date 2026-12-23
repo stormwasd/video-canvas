@@ -64,14 +64,14 @@ var boardPlaceholderRE = regexp.MustCompile(`\{\{([^{}]*)\}\}`)
 func checkBoardTemplate(body string) error {
 	for _, m := range boardPlaceholderRE.FindAllStringSubmatch(body, -1) {
 		if !slices.Contains(boardPlaceholders, m[1]) {
-			return errcode.ErrDramaPromptInvalid.WithMsg("不认识的占位符 " + m[0])
+			return errcode.ErrDramaPromptInvalid.WithText("errors.drama.unknownPlaceholder", "不认识的占位符 {{placeholder}}", map[string]any{"placeholder": m[0]})
 		}
 	}
 	if rest := boardPlaceholderRE.ReplaceAllString(body, ""); strings.Contains(rest, "{{") || strings.Contains(rest, "}}") {
-		return errcode.ErrDramaPromptInvalid.WithMsg("占位符没写完整，花括号要成对写成 {{名字}}")
+		return errcode.ErrDramaPromptInvalid.WithText("errors.drama.incompletePlaceholder", "占位符没写完整，花括号要成对写成 {{name}}", nil)
 	}
 	if !strings.Contains(body, boardShotsPlaceholder) {
-		return errcode.ErrDramaPromptInvalid.WithMsg("故事板提示词必须保留 " + boardShotsPlaceholder)
+		return errcode.ErrDramaPromptInvalid.WithText("errors.drama.requiredBoardPlaceholder", "故事板提示词必须保留 {{placeholder}}", map[string]any{"placeholder": boardShotsPlaceholder})
 	}
 	return nil
 }
@@ -125,7 +125,7 @@ func (s *DramaService) SavePrompt(ctx context.Context, userID, id uint64, req *m
 			return nil, promptError(err)
 		}
 		if req.Revision < 1 {
-			return nil, errcode.ErrInvalidParams.WithMsg("更新提示词必须提供 revision")
+			return nil, errcode.ErrInvalidParams.WithText("errors.drama.promptRevisionRequired", "更新提示词必须提供 revision", nil)
 		}
 		row.Revision = req.Revision
 		row.CreatedAt = old.CreatedAt
@@ -306,14 +306,14 @@ func presetSetting(row model.DramaPromptPreset) model.DramaPromptSetting {
 // snapshotPreset 校验分类、可选状态和修订号，过期时绝不替换用户的选择。
 func (s *DramaService) snapshotPreset(ctx context.Context, step string, choice model.DramaPromptChoice) (*model.DramaPromptSetting, error) {
 	if s.presets == nil || choice.ID == 0 || choice.Revision < 1 {
-		return nil, errcode.ErrDramaPresetChanged.WithMsg(DramaPromptStepLabel(step) + "：提示词已移除或更新，请刷新后重新选择")
+		return nil, errcode.ErrDramaPresetChanged.WithText("errors.drama.promptPresetChanged", "{{step}}：提示词已移除或更新，请刷新后重新选择", map[string]any{"step": DramaPromptStepLabel(step)})
 	}
 	row, err := s.presets.Preset(ctx, step, uint64(choice.ID))
 	if err != nil && !errors.Is(err, repository.ErrNotFound) {
 		return nil, err
 	}
 	if err != nil || row.Status != model.DramaPresetEnabled || row.Revision != choice.Revision || strings.TrimSpace(row.Body) == "" {
-		return nil, errcode.ErrDramaPresetChanged.WithMsg(DramaPromptStepLabel(step) + "：提示词已移除或更新，请刷新后重新选择")
+		return nil, errcode.ErrDramaPresetChanged.WithText("errors.drama.promptPresetChanged", "{{step}}：提示词已移除或更新，请刷新后重新选择", map[string]any{"step": DramaPromptStepLabel(step)})
 	}
 	setting := presetSetting(*row)
 	return &setting, nil

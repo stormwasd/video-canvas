@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { useTranslation } from "react-i18next";
 import { Loader2, RotateCcw, TriangleAlert, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,7 @@ export function PendingPlaceholder({
   onCancel?: () => void;
   cancelling?: boolean;
 }) {
+  const { t } = useTranslation("generation");
   const hasProgress = typeof progress === "number";
   return (
     <div
@@ -72,7 +74,7 @@ export function PendingPlaceholder({
           onClick={onCancel}
         >
           {cancelling ? <Loader2 className="animate-spin" /> : <X />}
-          取消
+          {t("placeholder.cancel")}
         </Button>
       )}
     </div>
@@ -106,6 +108,7 @@ export function FailedPlaceholder({
   retryDisabled?: boolean;
   retryHint?: string;
 }) {
+  const { t } = useTranslation("generation");
   return (
     <div
       data-slot="generation-placeholder"
@@ -118,7 +121,7 @@ export function FailedPlaceholder({
     >
       <TriangleAlert className="size-4 shrink-0" />
       <p className="line-clamp-3 break-words">{message}</p>
-      {refunded && <p className="text-muted-foreground">积分已退回</p>}
+      {refunded && <p className="text-muted-foreground">{t("placeholder.refunded")}</p>}
       <TaskIdTag id={taskRef} className="nodrag nowheel" />
       {onRetry && (
         <span title={retryHint}>
@@ -130,7 +133,7 @@ export function FailedPlaceholder({
             onClick={onRetry}
           >
             <RotateCcw />
-            重试
+            {t("placeholder.retry")}
           </Button>
         </span>
       )}

@@ -49,10 +49,10 @@ export type Vendor = { name: string; Icon: IconType };
  * 有彩色版的用 Color，只有单色版的用 Mono。
  */
 export const VENDORS: Record<string, Vendor> = {
-  kling: { name: "可灵", Icon: Kling },
-  jimeng: { name: "即梦", Icon: Jimeng },
-  doubao: { name: "豆包", Icon: Doubao },
-  hailuo: { name: "海螺", Icon: Hailuo },
+  kling: { name: "可灵", Icon: Kling }, // i18n-ignore: 厂商品牌名
+  jimeng: { name: "即梦", Icon: Jimeng }, // i18n-ignore: 厂商品牌名
+  doubao: { name: "豆包", Icon: Doubao }, // i18n-ignore: 厂商品牌名
+  hailuo: { name: "海螺", Icon: Hailuo }, // i18n-ignore: 厂商品牌名
   vidu: { name: "Vidu", Icon: Vidu },
   runway: { name: "Runway", Icon: Runway },
   luma: { name: "Luma", Icon: Luma },
@@ -69,23 +69,23 @@ export const VENDORS: Record<string, Vendor> = {
   claude: { name: "Claude", Icon: Claude },
   gemini: { name: "Gemini", Icon: Gemini },
   deepseek: { name: "DeepSeek", Icon: DeepSeek },
-  qwen: { name: "通义千问", Icon: Qwen },
+  qwen: { name: "通义千问", Icon: Qwen }, // i18n-ignore: 厂商品牌名
   kimi: { name: "Kimi", Icon: Kimi },
-  zhipu: { name: "智谱", Icon: Zhipu },
+  zhipu: { name: "智谱", Icon: Zhipu }, // i18n-ignore: 厂商品牌名
   minimax: { name: "MiniMax", Icon: Minimax },
-  hunyuan: { name: "混元", Icon: Hunyuan },
-  wenxin: { name: "文心", Icon: Wenxin },
-  spark: { name: "讯飞星火", Icon: Spark },
+  hunyuan: { name: "混元", Icon: Hunyuan }, // i18n-ignore: 厂商品牌名
+  wenxin: { name: "文心", Icon: Wenxin }, // i18n-ignore: 厂商品牌名
+  spark: { name: "讯飞星火", Icon: Spark }, // i18n-ignore: 厂商品牌名
   grok: { name: "Grok", Icon: Grok },
   mistral: { name: "Mistral", Icon: Mistral },
   meta: { name: "Meta", Icon: Meta },
   suno: { name: "Suno", Icon: Suno },
   elevenlabs: { name: "ElevenLabs", Icon: ElevenLabs },
-  volcengine: { name: "火山引擎", Icon: Volcengine },
-  bytedance: { name: "字节跳动", Icon: ByteDance },
-  alibaba: { name: "阿里巴巴", Icon: Alibaba },
-  tencent: { name: "腾讯", Icon: Tencent },
-  baidu: { name: "百度", Icon: Baidu },
+  volcengine: { name: "火山引擎", Icon: Volcengine }, // i18n-ignore: 厂商品牌名
+  bytedance: { name: "字节跳动", Icon: ByteDance }, // i18n-ignore: 厂商品牌名
+  alibaba: { name: "阿里巴巴", Icon: Alibaba }, // i18n-ignore: 厂商品牌名
+  tencent: { name: "腾讯", Icon: Tencent }, // i18n-ignore: 厂商品牌名
+  baidu: { name: "百度", Icon: Baidu }, // i18n-ignore: 厂商品牌名
   newapi: { name: "New API", Icon: NewAPI },
   openrouter: { name: "OpenRouter", Icon: OpenRouter },
   comfyui: { name: "ComfyUI", Icon: ComfyUI },

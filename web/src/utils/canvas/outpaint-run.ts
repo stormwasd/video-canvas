@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 import type { CanvasGenerationAdapter } from "@/components/canvas-workbench/canvas-session";
 
 import { uploadAsset } from "@/api/asset";
@@ -116,11 +118,15 @@ export function createOutpaintRunner(deps: OutpaintDeps = defaultDeps) {
           source.close?.();
         }
       } catch (error) {
-        return fail(error instanceof Error && error.message ? error.message : "合成图失败，请重试");
+        return fail(
+          error instanceof Error && error.message
+            ? error.message
+            : i18n.t("canvas:outpaintRun.composeFailed"),
+        );
       }
       const maxMb = job.caps.refs.image.max_mb;
       if (maxMb > 0 && blob.size > maxMb * MB) {
-        return fail(`合成图超过模型参考图大小上限（${maxMb} MB），请缩小扩图范围`);
+        return fail(i18n.t("canvas:outpaintRun.tooLarge", { maxMb }));
       }
 
       // 2. 上传
@@ -128,7 +134,7 @@ export function createOutpaintRunner(deps: OutpaintDeps = defaultDeps) {
       try {
         asset = await deps.upload(new File([blob], "outpaint.png", { type: "image/png" }));
       } catch {
-        return fail("合成图上传失败，请重试");
+        return fail(i18n.t("canvas:outpaintRun.uploadFailed"));
       }
       // 合成图已经在对象存储里，之后的失败都不用从头来
       jobs.delete(id);
@@ -151,7 +157,7 @@ export function createOutpaintRunner(deps: OutpaintDeps = defaultDeps) {
       if (firstError) return fail(firstError);
       try {
         const prepared = generation ? await generation.prepare(id, job.modelKey, built.input) : {};
-        if (!prepared) return fail("请先处理未同步的编辑，再发起扩图");
+        if (!prepared) return fail(i18n.t("canvas:outpaintRun.unsyncedEdits"));
         const items = await deps.submit({
           kind: "image",
           model_id: job.modelKey,

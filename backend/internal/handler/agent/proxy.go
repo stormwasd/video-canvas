@@ -15,6 +15,7 @@ import (
 
 	"video-canvas/internal/middleware"
 	"video-canvas/internal/pkg/errcode"
+	"video-canvas/internal/pkg/i18n"
 	"video-canvas/internal/pkg/logger"
 	"video-canvas/internal/pkg/response"
 )
@@ -73,6 +74,7 @@ func NewAgentProxy(target, token string) (*AgentProxyHandler, error) {
 			// 用户的登录凭据到此为止（身份头由 Forward 覆盖成可信的值）
 			pr.Out.Header.Del("Authorization")
 			pr.Out.Header.Del("Cookie")
+			pr.Out.Header.Set("Accept-Language", i18n.FromRequest(pr.In))
 			// 请求编号带给 Agent 服务：它的 http.request 日志和 Go 的访问日志用同一个 request_id（客户端没带时用 Go 生成的）
 			logger.InjectHeaders(pr.In.Context(), pr.Out.Header)
 		},
@@ -80,7 +82,7 @@ func NewAgentProxy(target, token string) (*AgentProxyHandler, error) {
 			// 连不上、超时、被对端断开：只记日志，不把内部地址和错误细节给前端
 			logger.Warn("转发 Agent 服务失败", zap.String("path", r.URL.Path), zap.Error(err))
 			e := errcode.ErrAgentUnavailable
-			writeJSONError(w, e.HTTPStatus(), e.Code, e.Msg)
+			writeJSONError(w, e.HTTPStatus(), e.Code, i18n.T(i18n.FromRequest(r), e.Key, e.Msg, e.Params))
 		},
 	}
 	return h, nil

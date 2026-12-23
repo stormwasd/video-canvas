@@ -9,6 +9,7 @@ import {
   type XYPosition,
 } from "@xyflow/react";
 import { motion } from "motion/react";
+import i18n from "i18next";
 import {
   ChevronDown,
   Columns3,
@@ -47,38 +48,57 @@ import { useCanvasFiling } from "./canvas-filing";
 import { MOD } from "./keys";
 
 function selectionFilingAction(summary: ReturnType<typeof selectionFilingSummary>) {
-  if (summary.unknown) return { text: `未知 ${summary.unknown}`, label: "状态未知，重试查询" };
-  if (summary.checking) return { text: "检查中", label: "备案状态检查中", disabled: true };
+  if (summary.unknown)
+    return {
+      text: `${i18n.t("canvas:selectionToolbar.unknown")} ${summary.unknown}`,
+      label: i18n.t("canvas:selectionToolbar.retryQuery"),
+    };
+  if (summary.checking)
+    return {
+      text: i18n.t("canvas:selectionToolbar.checking"),
+      label: i18n.t("canvas:selectionToolbar.filingChecking"),
+      disabled: true,
+    };
   if (summary.unfiled > FILING_BATCH_LIMIT) {
     return {
-      text: `待备 ${summary.unfiled}`,
-      label: `单批最多备案 ${FILING_BATCH_LIMIT} 张，请缩小选区`,
+      text: `${i18n.t("canvas:selectionToolbar.unfiled")} ${summary.unfiled}`,
+      label: i18n.t("canvas:selectionToolbar.batchLimit", { limit: FILING_BATCH_LIMIT }),
       disabled: true,
     };
   }
   if (summary.unfiled) {
     return {
-      text: `待备 ${summary.unfiled}`,
-      label: `批量备案 ${summary.unfiled} 张`,
+      text: `${i18n.t("canvas:selectionToolbar.unfiled")} ${summary.unfiled}`,
+      label: i18n.t("canvas:selectionToolbar.batchFile", { count: summary.unfiled }),
       submit: true,
     };
   }
   if (summary.attention) {
-    return { text: `需处理 ${summary.attention}`, label: "处理问题", filter: "attention" as const };
+    return {
+      text: `${i18n.t("canvas:selectionToolbar.attention")} ${summary.attention}`,
+      label: i18n.t("canvas:selectionToolbar.handleIssues"),
+      filter: "attention" as const,
+    };
   }
   if (summary.inProgress) {
     return {
-      text: `处理中 ${summary.inProgress}`,
-      label: "查看进度",
+      text: `${i18n.t("canvas:selectionToolbar.inProgress")} ${summary.inProgress}`,
+      label: i18n.t("canvas:selectionToolbar.viewProgress"),
       filter: "inProgress" as const,
     };
   }
   if (summary.active) {
-    return { text: `已备 ${summary.active}`, label: "查看备案", filter: "active" as const };
+    return {
+      text: `${i18n.t("canvas:selectionToolbar.active")} ${summary.active}`,
+      label: i18n.t("canvas:selectionToolbar.viewFiling"),
+      filter: "active" as const,
+    };
   }
   return {
-    text: summary.generating ? `生成中 ${summary.generating}` : `待出图 ${summary.noResult}`,
-    label: "没有可备案图片",
+    text: summary.generating
+      ? `${i18n.t("canvas:selectionToolbar.generating")} ${summary.generating}`
+      : `${i18n.t("canvas:selectionToolbar.noResult")} ${summary.noResult}`,
+    label: i18n.t("canvas:selectionToolbar.noFilingImage"),
     disabled: true,
   };
 }
@@ -174,9 +194,9 @@ async function downloadUrl(url: string, name: string) {
 }
 
 const ARRANGE_OPTIONS: { mode: ArrangeMode; label: string; icon: typeof Rows3 }[] = [
-  { mode: "row", label: "横向排列", icon: Columns3 },
-  { mode: "column", label: "纵向排列", icon: Rows3 },
-  { mode: "grid", label: "网格排列", icon: Grid2x2 },
+  { mode: "row", label: "canvas:selectionToolbar.arrangeRow", icon: Columns3 },
+  { mode: "column", label: "canvas:selectionToolbar.arrangeColumn", icon: Rows3 },
+  { mode: "grid", label: "canvas:selectionToolbar.arrangeGrid", icon: Grid2x2 },
 ];
 
 type SelectionToolbarProps = {
@@ -222,15 +242,15 @@ function CanvasSelectionToolbar({
   const filingSummary = selectionFilingSummary(selectedImages, filing?.imageSummaries ?? null);
   const filingAction = selectionFilingAction(filingSummary);
   const filingDescription = [
-    [filingSummary.unfiled, "待备案"],
-    [filingSummary.active, "已有渠道通过"],
-    [filingSummary.attention, "需处理"],
-    [filingSummary.inProgress, "处理中"],
-    [filingSummary.generating, "生成中"],
-    [filingSummary.noResult, "待出图"],
+    [filingSummary.unfiled, i18n.t("canvas:selectionToolbar.unfiled")],
+    [filingSummary.active, i18n.t("canvas:selectionToolbar.activeDescription")],
+    [filingSummary.attention, i18n.t("canvas:selectionToolbar.attention")],
+    [filingSummary.inProgress, i18n.t("canvas:selectionToolbar.inProgress")],
+    [filingSummary.generating, i18n.t("canvas:selectionToolbar.generating")],
+    [filingSummary.noResult, i18n.t("canvas:selectionToolbar.noResult")],
   ]
     .filter(([count]) => count)
-    .map(([count, label]) => `${label} ${count} 张`)
+    .map(([count, label]) => `${label} ${count} ${i18n.t("canvas:selectionToolbar.countUnit")}`)
     .join(" · ");
   const filingLabel = [filingAction.label, filingDescription].filter(Boolean).join(" · ");
   const zip = useSelectionDownload(canvasId, () => manifestOf(getNodes()));
@@ -253,7 +273,7 @@ function CanvasSelectionToolbar({
   const downloadEach = useCallback(() => {
     const files = eachFilesOf(getNodes());
     if (files.length === 0) {
-      toast.info("选中的节点里还没有可下载的素材");
+      toast.info(i18n.t("canvas:selectionToolbar.noDownload"));
       return;
     }
     for (const file of files) void downloadUrl(file.url, file.name);
@@ -269,7 +289,9 @@ function CanvasSelectionToolbar({
     const idSet = new Set(nodes.map((node) => node.id));
     const edges = getEdges().filter((edge) => idSet.has(edge.source) || idSet.has(edge.target));
     void deleteElements({ nodes, edges });
-    toast(`已删除 ${nodes.length} 个节点`, { description: `${MOD}Z 可以恢复` });
+    toast(i18n.t("canvas:selectionToolbar.deleted", { count: nodes.length }), {
+      description: i18n.t("canvas:selectionToolbar.undo", { shortcut: `${MOD}Z` }),
+    });
   }, [deleteElements, getEdges, getNodes]);
 
   if (ids.length < 2)
@@ -300,34 +322,50 @@ function CanvasSelectionToolbar({
         >
           <ChromePill size="lg" className="gap-0.5">
             <span className="text-muted-foreground px-3 text-sm tabular-nums">
-              {ids.length} 个节点
+              {i18n.t("canvas:selectionToolbar.nodeCount", { count: ids.length })}
             </span>
             <ChromeSeparator />
-            <ChromeTooltip label="打组" shortcut={`${MOD}G`}>
-              <ChromeButton size="lg" aria-label="打组" onClick={onGroup}>
+            <ChromeTooltip label={i18n.t("canvas:selectionToolbar.group")} shortcut={`${MOD}G`}>
+              <ChromeButton
+                size="lg"
+                aria-label={i18n.t("canvas:selectionToolbar.group")}
+                onClick={onGroup}
+              >
                 <LayoutGrid />
-                <span className="text-foreground text-sm">打组</span>
+                <span className="text-foreground text-sm">
+                  {i18n.t("canvas:selectionToolbar.group")}
+                </span>
               </ChromeButton>
             </ChromeTooltip>
             <ChromeSeparator />
             <DropdownMenu modal={false}>
-              <DropdownMenuTrigger render={<ChromeButton size="lg" aria-label="整理布局" />}>
+              <DropdownMenuTrigger
+                render={
+                  <ChromeButton size="lg" aria-label={i18n.t("canvas:selectionToolbar.arrange")} />
+                }
+              >
                 <LayoutGrid />
-                <span className="text-foreground text-sm">整理布局</span>
+                <span className="text-foreground text-sm">
+                  {i18n.t("canvas:selectionToolbar.arrange")}
+                </span>
                 <ChevronDown className="size-3.5! opacity-60" />
               </DropdownMenuTrigger>
               <DropdownMenuContent side="bottom" align="start" sideOffset={10} className="w-40">
                 {ARRANGE_OPTIONS.map((option) => (
                   <DropdownMenuItem key={option.mode} onClick={() => arrange(option.mode)}>
                     <option.icon />
-                    {option.label}
+                    {i18n.t(option.label)}
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
             <ChromeSeparator />
-            <ChromeTooltip label="复制" shortcut={`${MOD}D`}>
-              <ChromeButton size="lg" aria-label="复制选中节点" onClick={duplicate}>
+            <ChromeTooltip label={i18n.t("canvas:selectionToolbar.copy")} shortcut={`${MOD}D`}>
+              <ChromeButton
+                size="lg"
+                aria-label={i18n.t("canvas:selectionToolbar.copySelected")}
+                onClick={duplicate}
+              >
                 <Copy />
               </ChromeButton>
             </ChromeTooltip>
@@ -361,10 +399,10 @@ function CanvasSelectionToolbar({
                 </ChromeButton>
               </ChromeTooltip>
             )}
-            <ChromeTooltip label="删除" shortcut="⌫">
+            <ChromeTooltip label={i18n.t("canvas:selectionToolbar.delete")} shortcut="⌫">
               <ChromeButton
                 size="lg"
-                aria-label="删除选中节点"
+                aria-label={i18n.t("canvas:selectionToolbar.deleteSelected")}
                 className="hover:text-destructive"
                 onClick={remove}
               >

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import i18n from "i18next";
 import { FileText } from "lucide-react";
 import {
   useCanvasEditor,
@@ -63,7 +64,7 @@ export function ScriptCanvas({
           onChange={(view) => {
             if (view === "list") onBack();
           }}
-          listLabel="剧本"
+          listLabel={i18n.t("home:marketingPage.dramaScript")}
           listIcon={FileText}
         />
       </div>

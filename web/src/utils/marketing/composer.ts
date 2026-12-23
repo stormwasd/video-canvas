@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 import type {
   AngleOption,
   MarketingAngle,
@@ -89,12 +91,13 @@ export function toggleAngle<T extends string>(angles: readonly T[], key: T, max:
 
 /** 角度按钮上的文字 */
 export function angleLabel(draft: ComposerDraft, hasRef: boolean, options: AngleOption[]): string {
-  if (hasRef) return `跟拍 + 改编 ×${draft.adaptCount}`;
-  if (draft.angles.length === 0) return `自动 ×${draft.autoCount}`;
+  if (hasRef) return i18n.t("home:marketingPage.angleFollowAdapt", { count: draft.adaptCount });
+  if (draft.angles.length === 0)
+    return i18n.t("home:marketingPage.angleAuto", { count: draft.autoCount });
   if (draft.angles.length === 1) {
     return options.find((item) => item.key === draft.angles[0])?.name ?? draft.angles[0];
   }
-  return `${draft.angles.length} 个角度`;
+  return i18n.t("home:marketingPage.angleCount", { count: draft.angles.length });
 }
 
 const numericOptions = (field: ParamField | undefined): number[] => {
@@ -209,12 +212,16 @@ export function videoModelSupport(
 ): { ok: boolean; reason: string | null } {
   const caps = info.capabilities;
   if (!(caps.ops ?? []).includes("omni")) {
-    return { ok: false, reason: "不支持全能参考，不能同时用商品图和模特图" };
+    return { ok: false, reason: i18n.t("home:marketingPage.omniRequired") };
   }
   const image = caps.refs?.image;
-  if (!image?.on || image.max <= 0) return { ok: false, reason: "不收参考图" };
+  if (!image?.on || image.max <= 0)
+    return { ok: false, reason: i18n.t("home:marketingPage.imageRefsUnsupported") };
   if (image.max < needImages) {
-    return { ok: false, reason: `图片参考最多 ${image.max} 张，当前需要 ${needImages} 张` };
+    return {
+      ok: false,
+      reason: i18n.t("home:marketingPage.imageRefsLimit", { max: image.max, need: needImages }),
+    };
   }
   return { ok: true, reason: null };
 }
@@ -264,13 +271,19 @@ export function roundModelSupport(
   if (!base.ok) return base;
   const caps = info.capabilities;
   if (round.hasRef && !(caps.refs?.video?.on && caps.refs.video.max > 0)) {
-    return { ok: false, reason: "不支持参考视频" };
+    return { ok: false, reason: i18n.t("home:marketingPage.refVideoUnsupported") };
   }
   if (round.aspectRatio && !ratioOptions(caps).includes(round.aspectRatio)) {
-    return { ok: false, reason: `不支持 ${round.aspectRatio} 画幅` };
+    return {
+      ok: false,
+      reason: i18n.t("home:marketingPage.ratioUnsupported", { ratio: round.aspectRatio }),
+    };
   }
   if (round.duration && !supportsDuration(caps.params?.duration, round.duration)) {
-    return { ok: false, reason: `不支持 ${round.duration} 秒时长` };
+    return {
+      ok: false,
+      reason: i18n.t("home:marketingPage.durationUnsupported", { duration: round.duration }),
+    };
   }
   return { ok: true, reason: null };
 }
@@ -319,12 +332,21 @@ export function refVideoProblem(
   maxSeconds: number | null = refVideoMaxSeconds(caps),
 ): string | null {
   const spec = caps?.refs?.video;
-  if (!spec?.on || spec.max <= 0) return `${label} 不支持参考视频`;
+  if (!spec?.on || spec.max <= 0)
+    return i18n.t("home:marketingPage.modelRefVideoUnsupported", { model: label });
   if (spec.max_mb > 0 && ref.sizeBytes !== undefined && ref.sizeBytes > spec.max_mb * MB) {
-    return `参考视频 ${(ref.sizeBytes / MB).toFixed(0)} MB，超过 ${label} 的上限 ${spec.max_mb} MB`;
+    return i18n.t("home:marketingPage.refVideoSize", {
+      size: (ref.sizeBytes / MB).toFixed(0),
+      model: label,
+      max: spec.max_mb,
+    });
   }
   if (maxSeconds && ref.durationSec !== undefined && ref.durationSec > maxSeconds) {
-    return `参考视频 ${Math.round(ref.durationSec)} 秒，超过 ${label} 的上限 ${maxSeconds} 秒`;
+    return i18n.t("home:marketingPage.refVideoDuration", {
+      duration: Math.round(ref.durationSec),
+      model: label,
+      max: maxSeconds,
+    });
   }
   return null;
 }
@@ -427,15 +449,15 @@ export function evaluateMarketingSend(
   const model = args.videoModel;
   if (!model) return blocked(null, null);
 
-  if (args.scripting) return blocked("这个项目正在写脚本，等它写完再来一轮", "warn");
+  if (args.scripting) return blocked(i18n.t("home:marketingPage.projectScripting"), "warn");
   if (args.visionModels.length === 0) {
-    return blocked("没有可用的看图文本模型，请联系管理员", "bad");
+    return blocked(i18n.t("home:marketingPage.noVisionModel"), "bad");
   }
   if (draft.textModel && !args.visionModels.some((item) => item.key === draft.textModel)) {
-    return blocked("当前文本模型不能看图，换一个能看图的模型", "bad");
+    return blocked(i18n.t("home:marketingPage.textModelNoVision"), "bad");
   }
-  if (args.uploading) return blocked("素材还在上传", "warn");
-  if (args.uploadFailed) return blocked("有素材上传失败，移除后重新上传", "bad");
+  if (args.uploading) return blocked(i18n.t("home:marketingPage.assetUploading"), "warn");
+  if (args.uploadFailed) return blocked(i18n.t("home:marketingPage.assetUploadFailed"), "bad");
   if (!args.dock && args.productCount === 0) return blocked(null, null);
 
   if (args.ref) {
@@ -444,10 +466,17 @@ export function evaluateMarketingSend(
   }
   const images = args.productCount + (args.hasModelImage ? 1 : 0);
   const imageMax = model.capabilities.refs?.image?.max ?? 0;
-  if (images > imageMax) return blocked(`${model.label} 最多收 ${imageMax} 张参考图`, "bad");
+  if (images > imageMax)
+    return blocked(
+      i18n.t("home:marketingPage.modelImageMax", { model: model.label, max: imageMax }),
+      "bad",
+    );
 
   if (args.credits !== null && args.available !== null && args.credits > args.available) {
-    return blocked(`余额不足，还差 ${args.credits - args.available} 积分`, "bad");
+    return blocked(
+      i18n.t("home:marketingPage.creditsMissing", { count: args.credits - args.available }),
+      "bad",
+    );
   }
   return { canSend: true, hint: null, tone: null };
 }

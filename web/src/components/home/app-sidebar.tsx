@@ -1,5 +1,6 @@
 import type { ComponentType, SVGProps } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
+import { useTranslation } from "react-i18next";
 import {
   Clapperboard,
   Compass,
@@ -42,7 +43,7 @@ import { useCanEnterAdmin } from "@/components/canvas-workbench/canvas-account-t
 /** 侧栏里的一项导航 */
 type NavItem = {
   /** 显示名，收起后也是 Tooltip 的文字 */
-  label: string;
+  label: "nav.create" | "nav.explore" | "nav.assets" | "nav.drama" | "nav.marketing";
   icon: ComponentType<SVGProps<SVGSVGElement>>;
   /** 跳转地址；没有就是还没上线的入口 */
   to?: string;
@@ -51,11 +52,11 @@ type NavItem = {
 };
 
 const NAV: NavItem[] = [
-  { label: "创作", icon: Clapperboard, to: "/" },
-  { label: "探索", icon: Compass },
-  { label: "资产", icon: FolderOpen, to: "/assets" },
-  { label: "短剧工作室", icon: Film, to: "/drama" },
-  { label: "营销工作室", icon: ShoppingBag, to: "/marketing", badge: "New" },
+  { label: "nav.create", icon: Clapperboard, to: "/" },
+  { label: "nav.explore", icon: Compass },
+  { label: "nav.assets", icon: FolderOpen, to: "/assets" },
+  { label: "nav.drama", icon: Film, to: "/drama" },
+  { label: "nav.marketing", icon: ShoppingBag, to: "/marketing", badge: "New" },
 ];
 
 /** 每个分组最多列几项 */
@@ -63,6 +64,7 @@ const LIST_LIMIT = 6;
 
 /** 一项导航：能用的是链接，没上线的禁用并提示「即将上线」 */
 function NavButton({ item, active }: { item: NavItem; active: boolean }) {
+  const { t } = useTranslation("home");
   const { setOpenMobile } = useSidebar();
   const marketingBusy = useMarketingBusy();
   const busy = item.to === "/marketing" && marketingBusy;
@@ -70,7 +72,7 @@ function NavButton({ item, active }: { item: NavItem; active: boolean }) {
     <>
       <item.icon />
       {/* 收起成图标栏时藏起文字；不能靠「最后一个子元素」规则，带角标的项最后一个是角标 */}
-      <span className="group-data-[collapsible=icon]:hidden">{item.label}</span>
+      <span className="group-data-[collapsible=icon]:hidden">{t(item.label)}</span>
     </>
   );
 
@@ -86,7 +88,7 @@ function NavButton({ item, active }: { item: NavItem; active: boolean }) {
   return (
     <SidebarMenuButton
       isActive={active}
-      tooltip={item.label}
+      tooltip={t(item.label)}
       className={NAV_LINK_CLASS}
       render={<Link to={item.to} onClick={() => setOpenMobile(false)} />}
     >
@@ -95,8 +97,8 @@ function NavButton({ item, active }: { item: NavItem; active: boolean }) {
       {busy && (
         <span
           role="img"
-          aria-label="有生成进行中"
-          title="有生成进行中"
+          aria-label={t("conversations.generating")}
+          title={t("conversations.generating")}
           className="bg-beam ml-auto size-1.5 animate-pulse rounded-full group-data-[collapsible=icon]:hidden"
         />
       )}
@@ -123,6 +125,7 @@ function NavButton({ item, active }: { item: NavItem; active: boolean }) {
  * 桌面端可收起成图标栏（⌘B），和后台一样：收起按钮在顶栏左侧（SiteHeader），侧栏右边缘还有一条可点的 Rail；窄屏由 shadcn sidebar 换成从左滑出的抽屉。
  */
 export function AppSidebar() {
+  const { t } = useTranslation("home");
   const { pathname } = useLocation();
   const { items: canvases, loading: canvasesLoading } = useRecentCanvases(LIST_LIMIT);
   /**
@@ -157,13 +160,13 @@ export function AppSidebar() {
         <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-2 group-data-[collapsible=icon]:hidden">
           <ConversationList pathname={pathname} />
           <ListSection
-            title="画布"
+            title={t("sidebar.canvases")}
             action={
               <Link
                 to="/canvases"
                 className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 rounded px-1 text-xs outline-none focus-visible:ring-2"
               >
-                全部
+                {t("sidebar.all")}
               </Link>
             }
           >
@@ -193,7 +196,7 @@ export function AppSidebar() {
           {isAdmin && (
             <DropdownMenuItem onClick={() => navigate("/admin/ai")}>
               <ShieldCheck />
-              管理后台
+              {t("sidebar.admin")}
             </DropdownMenuItem>
           )}
         </SidebarAccount>

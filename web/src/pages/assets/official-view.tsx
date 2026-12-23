@@ -1,3 +1,5 @@
+import i18n from "i18next";
+import { useTranslation } from "react-i18next";
 import { motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -66,6 +68,7 @@ function OfficialVoiceCard({ asset, onPreview }: { asset: AssetDto; onPreview: (
  * 搜索和个人资产库同款：素材一次取全量，筛选与搜索都在本地做，点选即时生效。
  */
 export function OfficialView() {
+  const { t } = useTranslation("editor");
   // 有上次的缓存就直接出卡片，后台再刷新一次；首次进入才从空白加载
   const [page, setPage] = useState<OfficialVoicePageDto | null>(() => {
     const cached = peekOfficialVoices();
@@ -83,7 +86,7 @@ export function OfficialView() {
         if (alive) setPage({ items, total: items.length });
       })
       .catch(() => {
-        if (alive) toast.error("音色库加载失败，请稍后重试");
+        if (alive) toast.error(i18n.t("editor:assetsUi.voiceLoadFailed"));
       });
     return () => {
       alive = false;
@@ -111,32 +114,32 @@ export function OfficialView() {
     <div className="pt-2">
       <AssetsToolbar className="mt-4 mb-7">
         <FilterMenu
-          label="语言"
+          label={t("assetsUi.voiceLanguage")}
           value={lang}
           defaultValue="all"
           groups={[{ options: VOICE_LANG_OPTIONS }]}
           onChange={(value) => setLang(value as VoiceLangFilter)}
         />
         <FilterMenu
-          label="人群"
+          label={t("assetsUi.voiceGroup")}
           value={group}
           defaultValue="all"
           groups={[{ options: VOICE_GROUP_OPTIONS }]}
           onChange={(value) => setGroup(value as VoiceGroupFilter)}
         />
         <div className="ml-auto">
-          <AssetSearch value={input} onChange={setInput} placeholder="搜索音色名称" />
+          <AssetSearch value={input} onChange={setInput} placeholder={t("assetsUi.voiceSearch")} />
         </div>
       </AssetsToolbar>
 
       {items.length === 0 && page !== null ? (
         filtering ? (
           <EmptyMark
-            title={query ? `没有找到“${query}”` : "这个分类下还没有音色"}
-            hint="换个关键词，或换成「全部」再看看"
+            title={query ? t("assetsUi.noSearch", { query }) : t("assetsUi.emptyVoices")}
+            hint={t("assetsUi.voiceSearchHint")}
           />
         ) : (
-          <EmptyMark title="暂无音色" hint="音色由管理员导入，稍后再来看" />
+          <EmptyMark title={t("assetsUi.noVoices")} hint={t("assetsUi.noVoicesHint")} />
         )
       ) : (
         <VirtualGrid

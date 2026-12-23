@@ -10,6 +10,8 @@ import (
 	"github.com/gorilla/websocket"
 	"go.uber.org/zap"
 
+	"video-canvas/internal/model"
+	"video-canvas/internal/pkg/i18n"
 	"video-canvas/internal/pkg/logger"
 )
 
@@ -143,6 +145,7 @@ func NewHub(opts ...Option) *Hub {
 
 // client 是一条 WebSocket 连接在 Hub 里的状态。
 type client struct {
+	locale                  string
 	hub                     *Hub
 	userID                  uint64
 	ws                      *websocket.Conn // 单元测试里可能为 nil（只测队列逻辑）
@@ -182,6 +185,7 @@ func (message outboundMessage) deliverable() bool {
 func (h *Hub) newClient(ws *websocket.Conn, userID uint64) *client {
 	return &client{
 		hub:    h,
+		locale: i18n.Default,
 		userID: userID,
 		ws:     ws,
 		send:   newOutboundQueue(h.sendQueueSize, h.sendQueueBytes),
@@ -318,8 +322,32 @@ func (h *Hub) Publish(ctx context.Context, channel string, msg Message) {
 		return
 	}
 	for _, c := range targets {
-		c.enqueueOrKick(b)
+		payload := b
+		if msg.Type == TypeTaskUpdated && c.locale != i18n.Default {
+			if task, ok := msg.Data.(*model.GenerationTaskView); ok {
+				payload = localizedTaskPayload(msg, task, c.locale, b)
+			}
+		}
+		c.enqueueOrKick(payload)
 	}
+}
+
+func localizedTaskPayload(msg Message, task *model.GenerationTaskView, locale string, fallback []byte) []byte {
+	if task == nil {
+		return fallback
+	}
+	localized := i18n.TaskFailure(locale, task.ErrorCode, task.ErrorMessage)
+	if localized == task.ErrorMessage {
+		return fallback
+	}
+	localizedTask := *task
+	localizedTask.ErrorMessage = localized
+	msg.Data = &localizedTask
+	payload, err := json.Marshal(msg)
+	if err != nil {
+		return fallback
+	}
+	return payload
 }
 
 func (h *Hub) publishCanvasEditorNotice(ctx context.Context, channel string, targets []publishTarget, payload []byte, kind string) {
@@ -395,7 +423,13 @@ func (h *Hub) collaborationReaders(ctx context.Context, channel string, targets 
 // Serve 接管一条已完成 Upgrade 的连接，直到连接断开才返回（返回时读写 goroutine 都已退出）。
 // 调用方（handler）之后不能再对这条连接做任何 HTTP 写入。
 func (h *Hub) Serve(ws *websocket.Conn, userID uint64) {
+	h.ServeLocale(ws, userID, i18n.Default)
+}
+
+// ServeLocale serves the connection with the language negotiated at handshake.
+func (h *Hub) ServeLocale(ws *websocket.Conn, userID uint64, locale string) {
 	c := h.newClient(ws, userID)
+	c.locale = locale
 
 	// 1. 先把 hello 放进队列再注册：保证 hello 一定是客户端收到的第一条消息，
 	//    不会被注册后立刻发布的 task.updated 抢在前面

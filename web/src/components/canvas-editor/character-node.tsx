@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect } from "react";
 import { Position, useReactFlow } from "@xyflow/react";
 import { toast } from "sonner";
@@ -88,6 +89,7 @@ export function CharacterCanvasNode(props: {
 }
 
 function SharedCharacterNode({ data }: { data: CanvasNodeData }) {
+  const { t } = useTranslation("canvas");
   const character = data.character ?? emptyCharacter(data.label);
   const KindIcon = NODE_META.get("character")?.icon;
   const measured = useMediaAspect(data.src, "image");
@@ -109,7 +111,7 @@ function SharedCharacterNode({ data }: { data: CanvasNodeData }) {
             <CharacterCover src={data.src} name={character.name} />
           ) : (
             <p className="text-muted-foreground grid size-full place-items-center text-xs">
-              暂无形象
+              {t("characterUi.noAppearanceYet")}
             </p>
           )}
         </div>
@@ -126,7 +128,7 @@ function SharedCharacterNode({ data }: { data: CanvasNodeData }) {
           <b className="truncate text-[13px]" title={character.look}>
             {character.look}
           </b>
-          <SharedDetailsButton data={data} label="查看角色" />
+          <SharedDetailsButton data={data} label={t("characterUi.viewCharacter")} />
         </div>
       </BaseNodeContent>
     </NodeCard>
@@ -158,6 +160,7 @@ function EditableCharacterNode({
   data: CanvasNodeData;
   selected?: boolean;
 }) {
+  const { t } = useTranslation("canvas");
   const generation = useTaskGeneration(id, "image");
   const vm = useTaskNode(id, data, "image", generation);
   // 声音生成只在这里起一份：详情页、面板和短剧列表的「生成（含音色）」共用，模型选择、提交锁都是同一份
@@ -165,7 +168,7 @@ function EditableCharacterNode({
   const afterImage = useCollaborativeVoiceAfterImage(id, data, voiceGen);
   const voicePrompt = data.character?.voicePrompt ?? "";
   const voiceBlocked = afterImage.pending
-    ? "出图后会接着生成音色"
+    ? t("characterUi.voiceAfterImage")
     : voiceGen.blockedReason(voicePrompt);
   useVoiceAfterImage(id, data, voiceGen);
   /** 「生成（含音色）」：先提交形象，这次的任务 id 记进 voiceAfterImage，出图后用新主图接着生成音色 */
@@ -186,7 +189,7 @@ function EditableCharacterNode({
     },
   });
   const withVoice: SecondarySubmit = {
-    label: "含音色",
+    label: t("characterUi.withVoice"),
     blockedReason: vm.blockedReason ?? voiceBlocked,
     extraCredits: lowestUnit(voiceGen.model?.pricing),
     onSubmit: () => void submitWithVoice(),
@@ -229,7 +232,7 @@ function EditableCharacterNode({
                 useCharacterDetail.getState().open(id);
               }}
             >
-              角色详情与音色
+              {t("characterUi.detailsAndVoice")}
             </button>
           }
         >
@@ -252,15 +255,23 @@ function EditableCharacterNode({
 
 /** 声音格里的音频试听：点一下播放 / 暂停（全站同一时刻只放一条）。绑了有名字的音色时，格子里直接写出名字。 */
 function AudioCell({ asset, name }: { asset: AssetDto; name?: string }) {
+  const { t } = useTranslation("canvas");
   const playing = useVoicePlaying(asset.id);
   const label = name?.trim() ?? "";
   return (
     <button
       type="button"
-      title={label ? `${label}（点击试听 / 暂停）` : "点击试听 / 暂停"}
-      aria-label={
-        playing ? `暂停试听${label ? `：${label}` : ""}` : `试听声音${label ? `：${label}` : ""}`
-      }
+      title={label ? t("characterUi.namedPlayPause", { label }) : t("characterUi.playPause")}
+      aria-label={t(
+        playing
+          ? label
+            ? "characterUi.pauseNamed"
+            : "characterUi.pauseVoice"
+          : label
+            ? "characterUi.playNamed"
+            : "characterUi.playVoice",
+        { label },
+      )}
       aria-pressed={playing}
       onClick={(event) => {
         event.stopPropagation();
@@ -292,6 +303,7 @@ function CharacterNodeBody({
   vm: ReturnType<typeof useTaskNode>;
   voiceGen: VoiceGeneration;
 }) {
+  const { t } = useTranslation("canvas");
   const { updateNodeData } = useReactFlow<CanvasNode>();
   // 详情由「…」按钮、音色格、或编辑器里双击节点打开；同一时刻只开一个
   const detailOpen = useCharacterDetail((state) => state.nodeId === id);
@@ -361,7 +373,7 @@ function CharacterNodeBody({
             <NodeVideoBody
               view={vm.view}
               aspect={aspect}
-              placeholder="选中后输入提示词生成形象"
+              placeholder={t("characterUi.generateAppearanceHint")}
               mediaType="image"
               onCancel={vm.cancel}
               cancelling={vm.cancelling}
@@ -381,7 +393,7 @@ function CharacterNodeBody({
                 onClick={() => media.pickFile("image", "main")}
               >
                 <Upload />
-                {mainUploading ? "上传中…" : "上传"}
+                {mainUploading ? t("characterUi.uploadingEllipsis") : t("characterUi.upload")}
               </Button>
               <Button
                 variant="secondary"
@@ -390,10 +402,10 @@ function CharacterNodeBody({
                 onClick={() => media.openLibrary("image", "main")}
               >
                 <FolderOpen />
-                素材库
+                {t("characterUi.library")}
               </Button>
               <span className="text-muted-foreground mt-1 text-center text-xs">
-                或选中后在下方直接生成
+                {t("characterUi.directGenerationHint")}
               </span>
             </div>
           )}
@@ -421,7 +433,7 @@ function CharacterNodeBody({
             <button
               type="button"
               title={cell.title}
-              aria-label="声音：打开详情设置"
+              aria-label={t("characterUi.openVoiceDetails")}
               onClick={() => setDetailOpen(true)}
               className={cn(
                 "bg-muted text-muted-foreground hover:bg-accent focus-visible:ring-ring/60 grid size-9 shrink-0 place-items-center rounded-[10px] outline-none focus-visible:ring-2 [&_svg]:size-4",
@@ -435,8 +447,11 @@ function CharacterNodeBody({
           {!extraFull && (
             <button
               type="button"
-              title={`添加补充图（${character.extras.length}/${MAX_EXTRAS}）`}
-              aria-label="添加补充图"
+              title={t("characterUi.addExtraCount", {
+                count: character.extras.length,
+                max: MAX_EXTRAS,
+              })}
+              aria-label={t("characterUi.addExtra")}
               disabled={media.uploading === "extra"}
               onClick={() => media.openLibrary("image", "extra")}
               className="bg-muted text-muted-foreground hover:bg-accent focus-visible:ring-ring/60 grid size-9 shrink-0 place-items-center rounded-[10px] outline-none focus-visible:ring-2 disabled:opacity-50 [&_svg]:size-4"
@@ -468,8 +483,8 @@ function CharacterNodeBody({
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="编辑角色卡"
-            title="编辑角色卡（双击节点也可以）"
+            aria-label={t("characterUi.editCharacter")}
+            title={t("characterUi.editCharacterHint")}
             onClick={() => setDetailOpen(true)}
           >
             <Ellipsis />
@@ -477,12 +492,14 @@ function CharacterNodeBody({
         </div>
         {data.drama && (
           <div className="text-muted-foreground -mt-1.5 px-2.5 pb-2.5 text-[11px]">
-            出现集数：
+            {t("characterUi.episodesLabel")}
             {data.drama.episodes === null
-              ? "未分类"
+              ? t("characterUi.uncategorized")
               : data.drama.episodes.length === 0
-                ? "全集"
-                : `第 ${data.drama.episodes.join("、")} 集`}
+                ? t("characterUi.allEpisodes")
+                : t("characterUi.episodeRange", {
+                    episodes: data.drama.episodes.join(t("characterUi.listSeparator")),
+                  })}
           </div>
         )}
       </BaseNodeContent>

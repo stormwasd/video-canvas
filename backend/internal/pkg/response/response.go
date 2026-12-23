@@ -8,6 +8,7 @@ import (
 	"go.uber.org/zap"
 
 	"video-canvas/internal/pkg/errcode"
+	"video-canvas/internal/pkg/i18n"
 	"video-canvas/internal/pkg/logger"
 	"video-canvas/internal/pkg/utils"
 )
@@ -48,5 +49,13 @@ func Fail(c *gin.Context, err error) {
 		logger.Ctx(c.Request.Context()).Error("internal error", zap.Error(err), zap.String("path", c.Request.URL.Path))
 		e = errcode.ErrInternal
 	}
-	c.AbortWithStatusJSON(e.HTTPStatus(), Body{Code: e.Code, Msg: e.Msg, Data: e.Data, RequestID: utils.GetRequestID(c)})
+	c.AbortWithStatusJSON(e.HTTPStatus(), Body{Code: e.Code, Msg: Message(c, e), Data: e.Data, RequestID: utils.GetRequestID(c)})
+}
+
+// Message 按请求语言渲染错误文案；Key 为空的错误（运行时 New、WithMsg）原样输出。
+func Message(c *gin.Context, e *errcode.Error) string {
+	if e.Key == "" {
+		return e.Msg
+	}
+	return i18n.T(i18n.FromRequest(c.Request), e.Key, e.Msg, e.Params)
 }

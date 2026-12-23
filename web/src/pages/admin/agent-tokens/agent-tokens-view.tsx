@@ -1,5 +1,6 @@
 import { KeyRound, Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { AgentTokenItem } from "@/api/admin/agent-token/type.d";
 import { CopyButton } from "@/components/admin-ui/copy-button";
@@ -75,6 +76,7 @@ export type AgentTokensViewProps = {
 
 /** 弹窗里的内容：明文、复制、保存说明。单独导出，便于不依赖弹窗外壳验证「明文只出现一次」 */
 export function IssuedTokenContent({ token }: { token: string }) {
+  const { t } = useTranslation("admin");
   return (
     <div data-slot="issued-token" className="flex flex-col gap-3">
       <SecretRevealValue>
@@ -82,7 +84,7 @@ export function IssuedTokenContent({ token }: { token: string }) {
         <CopyButton text={token} variant="outline" />
       </SecretRevealValue>
       <SecretRevealHint>
-        写入 <code>.traces/.env</code> 的 <code>VC_TRACE_TOKEN</code>
+        {t("tokens.saveHint")} <code>.traces/.env</code> <code>VC_TRACE_TOKEN</code>
       </SecretRevealHint>
     </div>
   );
@@ -100,6 +102,7 @@ export function IssuedTokenDialog({
   token: string | null;
   onDismiss: () => void;
 }) {
+  const { t } = useTranslation("admin");
   const [shown, setShown] = useState<string | null>(token);
   if (token && token !== shown) setShown(token);
   return (
@@ -112,13 +115,13 @@ export function IssuedTokenDialog({
         <AlertDialogHeader>
           <AlertDialogTitle className="flex items-center gap-2">
             <KeyRound className="text-status-success size-4" aria-hidden="true" />
-            令牌已签发
+            {t("tokens.issued")}
           </AlertDialogTitle>
-          <AlertDialogDescription>明文只显示这一次</AlertDialogDescription>
+          <AlertDialogDescription>{t("tokens.once")}</AlertDialogDescription>
         </AlertDialogHeader>
         {shown && <IssuedTokenContent token={shown} />}
         <AlertDialogFooter>
-          <AlertDialogAction onClick={onDismiss}>我已保存</AlertDialogAction>
+          <AlertDialogAction onClick={onDismiss}>{t("tokens.saved")}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -133,6 +136,7 @@ function IssueForm({
   onChange,
   onIssue,
 }: Pick<AgentTokensViewProps, "values" | "errors" | "issuing" | "onChange" | "onIssue">) {
+  const { t } = useTranslation("admin");
   const submit = (event: FormEvent) => {
     event.preventDefault();
     onIssue();
@@ -144,10 +148,10 @@ function IssueForm({
       noValidate
       className="bg-chrome ring-chrome-border ring-1 shadow-lg backdrop-blur-xl backdrop-saturate-150 mb-4 grid gap-3 rounded-3xl p-4"
     >
-      <h2 className="text-sm font-semibold">签发新令牌</h2>
+      <h2 className="text-sm font-semibold">{t("tokens.issue")}</h2>
       <div className="flex flex-wrap items-start gap-3">
         <FormField
-          label="用途"
+          label={t("tokens.purpose")}
           htmlFor="token-name"
           error={errors.name}
           className="min-w-48 flex-1"
@@ -155,13 +159,13 @@ function IssueForm({
           <Input
             id="token-name"
             value={values.name}
-            placeholder="如：本机 Codex"
+            placeholder={t("tokens.purposePlaceholder")}
             aria-invalid={!!errors.name}
             onChange={(e) => onChange({ ...values, name: e.target.value })}
           />
         </FormField>
         <FormField
-          label={`有效期（天，${TOKEN_DAYS_MIN}–${TOKEN_DAYS_MAX}）`}
+          label={t("tokens.validDays", { min: TOKEN_DAYS_MIN, max: TOKEN_DAYS_MAX })}
           htmlFor="token-days"
           error={errors.days}
           className="w-36"
@@ -179,7 +183,7 @@ function IssueForm({
         </FormField>
         <Button type="submit" disabled={issuing} className="mt-[22px]">
           <Plus />
-          签发
+          {t("tokens.issueButton")}
         </Button>
       </div>
     </form>
@@ -192,13 +196,14 @@ function TokenTable({
   now,
   onRevoke,
 }: Pick<AgentTokensViewProps, "now" | "onRevoke"> & { items: AgentTokenItem[] }) {
+  const { t } = useTranslation("admin");
   if (items.length === 0) {
     return (
       <EmptyState className="m-4">
         <EmptyStateIcon>
           <KeyRound />
         </EmptyStateIcon>
-        <EmptyStateTitle>还没有令牌</EmptyStateTitle>
+        <EmptyStateTitle>{t("tokens.empty")}</EmptyStateTitle>
       </EmptyState>
     );
   }
@@ -206,12 +211,12 @@ function TokenTable({
     <Table>
       <TableHeader>
         <TableRow className="bg-muted/40 hover:bg-muted/40">
-          <TableHead className="px-4">用途</TableHead>
-          <TableHead>前缀</TableHead>
-          <TableHead>到期</TableHead>
-          <TableHead>最近使用</TableHead>
-          <TableHead>状态</TableHead>
-          <TableHead className="w-20 px-4 text-right">操作</TableHead>
+          <TableHead className="px-4">{t("tokens.purpose")}</TableHead>
+          <TableHead>{t("tokens.prefix")}</TableHead>
+          <TableHead>{t("tokens.expires")}</TableHead>
+          <TableHead>{t("tokens.lastUsed")}</TableHead>
+          <TableHead>{t("tokens.status")}</TableHead>
+          <TableHead className="w-20 px-4 text-right">{t("tokens.actions")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -232,10 +237,10 @@ function TokenTable({
                 {!item.revoked_at && (
                   <RowAction
                     tone="danger"
-                    aria-label={`注销 ${item.name}`}
+                    aria-label={t("tokens.revokeNamed", { name: item.name })}
                     onClick={() => onRevoke(item)}
                   >
-                    注销
+                    {t("tokens.revoke")}
                   </RowAction>
                 )}
               </TableCell>
@@ -263,11 +268,12 @@ export function AgentTokensView({
   onRevoke,
   onRetry,
 }: AgentTokensViewProps) {
+  const { t } = useTranslation("admin");
   return (
     <DataPage>
       <PageHeader>
         <PageHeaderHeading>
-          <PageHeaderTitle>分析令牌</PageHeaderTitle>
+          <PageHeaderTitle>{t("nav.tokens")}</PageHeaderTitle>
         </PageHeaderHeading>
       </PageHeader>
 
@@ -285,11 +291,11 @@ export function AgentTokensView({
           {state.status === "error" ? (
             <Notice
               tone="danger"
-              title="令牌列表加载失败"
+              title={t("tokens.loadFailed")}
               className="m-4"
               action={
                 <Button variant="outline" size="sm" onClick={onRetry}>
-                  重试
+                  {t("shell.retry")}
                 </Button>
               }
             />

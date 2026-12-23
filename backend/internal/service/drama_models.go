@@ -22,11 +22,10 @@ const (
 )
 
 // checkAssetModel 校验短剧里指定的视频 / 图片模型：空串放行；非空必须是后台已启用且种类匹配的模型。
-func (s *DramaService) checkAssetModel(ctx context.Context, key, kind, label string) error {
+func (s *DramaService) checkAssetModel(ctx context.Context, key, kind string, invalid *errcode.Error) error {
 	if key == "" {
 		return nil
 	}
-	invalid := errcode.ErrInvalidParams.WithMsg(label + "不可用，请重新选择")
 	if s.registry == nil {
 		return invalid
 	}
@@ -46,15 +45,23 @@ func (s *DramaService) checkAssetModel(ctx context.Context, key, kind, label str
 // checkDramaModels 校验视频模型、三类资产和故事板的图片模型，nil 表示该项不改。
 func (s *DramaService) checkDramaModels(ctx context.Context, video *string, images *model.DramaImageModels) error {
 	if video != nil {
-		if err := s.checkAssetModel(ctx, *video, modelcfg.KindVideo, "视频模型"); err != nil {
+		if err := s.checkAssetModel(ctx, *video, modelcfg.KindVideo, errcode.ErrInvalidParams.WithText("errors.drama.videoModelUnavailable", "视频模型不可用，请重新选择", nil)); err != nil {
 			return err
 		}
 	}
 	if images == nil {
 		return nil
 	}
-	for _, item := range []struct{ key, label string }{{images.Character, "人物图片模型"}, {images.Scene, "场景图片模型"}, {images.Prop, "物品图片模型"}, {images.Board, "故事板图片模型"}} {
-		if err := s.checkAssetModel(ctx, item.key, modelcfg.KindImage, item.label); err != nil {
+	for _, item := range []struct {
+		key     string
+		invalid *errcode.Error
+	}{
+		{images.Character, errcode.ErrInvalidParams.WithText("errors.drama.characterModelUnavailable", "人物图片模型不可用，请重新选择", nil)},
+		{images.Scene, errcode.ErrInvalidParams.WithText("errors.drama.sceneModelUnavailable", "场景图片模型不可用，请重新选择", nil)},
+		{images.Prop, errcode.ErrInvalidParams.WithText("errors.drama.propModelUnavailable", "物品图片模型不可用，请重新选择", nil)},
+		{images.Board, errcode.ErrInvalidParams.WithText("errors.drama.boardModelUnavailable", "故事板图片模型不可用，请重新选择", nil)},
+	} {
+		if err := s.checkAssetModel(ctx, item.key, modelcfg.KindImage, item.invalid); err != nil {
 			return err
 		}
 	}
@@ -68,11 +75,15 @@ var dramaImageParamNames = map[string]bool{"aspect_ratio": true, "ratio": true, 
 // 该类指定了模型时，值必须是这个模型对应枚举参数的选项。跟随默认模型的类型只查写法，由前端按默认模型选好。
 func (s *DramaService) checkDramaImageParams(ctx context.Context, models model.DramaImageModels, params model.DramaImageParams) error {
 	for _, item := range []struct {
-		key    string
-		params map[string]string
-		label  string
-	}{{models.Character, params.Character, "人物"}, {models.Scene, params.Scene, "场景"}, {models.Prop, params.Prop, "物品"}} {
-		if err := s.checkAssetParams(ctx, item.key, item.params, item.label); err != nil {
+		key     string
+		params  map[string]string
+		invalid *errcode.Error
+	}{
+		{models.Character, params.Character, errcode.ErrInvalidParams.WithText("errors.drama.characterImageParams", "人物图片参数不可用，请重新选择", nil)},
+		{models.Scene, params.Scene, errcode.ErrInvalidParams.WithText("errors.drama.sceneImageParams", "场景图片参数不可用，请重新选择", nil)},
+		{models.Prop, params.Prop, errcode.ErrInvalidParams.WithText("errors.drama.propImageParams", "物品图片参数不可用，请重新选择", nil)},
+	} {
+		if err := s.checkAssetParams(ctx, item.key, item.params, item.invalid); err != nil {
 			return err
 		}
 	}
@@ -80,8 +91,7 @@ func (s *DramaService) checkDramaImageParams(ctx context.Context, models model.D
 }
 
 // checkAssetParams 校验一类资产的默认生成参数，key 为这类资产的图片模型（空串表示跟随默认）。
-func (s *DramaService) checkAssetParams(ctx context.Context, key string, params map[string]string, label string) error {
-	invalid := errcode.ErrInvalidParams.WithMsg(label + "图片参数不可用，请重新选择")
+func (s *DramaService) checkAssetParams(ctx context.Context, key string, params map[string]string, invalid *errcode.Error) error {
 	for name, value := range params {
 		if !dramaImageParamNames[name] || value == "" || len(value) > 32 {
 			return invalid
@@ -164,7 +174,7 @@ func (s *DramaService) storyboardLimits(ctx context.Context, p *model.DramaProje
 // storyboardVideoModel 返回分镜依据的视频模型快照；项目模型没配或已不可用时返回 nil，由调用方回落缺省。
 func (s *DramaService) storyboardVideoModel(ctx context.Context, p *model.DramaProject, req *model.DramaJobReq) (*provider.Snapshot, error) {
 	if req.VideoModel != "" {
-		if err := s.checkAssetModel(ctx, req.VideoModel, modelcfg.KindVideo, "视频模型"); err != nil {
+		if err := s.checkAssetModel(ctx, req.VideoModel, modelcfg.KindVideo, errcode.ErrInvalidParams.WithText("errors.drama.videoModelUnavailable", "视频模型不可用，请重新选择", nil)); err != nil {
 			return nil, err
 		}
 		return s.registry.Snapshot(ctx, req.VideoModel)

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useReactFlow } from "@xyflow/react";
 import { CalendarRange } from "lucide-react";
 
@@ -6,6 +7,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import type { CanvasNode, NodeCharacter } from "@/types";
 
 export function CharacterEpisodeUsage({ id, character }: { id: string; character: NodeCharacter }) {
+  const { t } = useTranslation("canvas");
   const { updateNodeData } = useReactFlow<CanvasNode>();
   const episodes = character.episodeUsage;
   if (!episodes?.available.length) return null;
@@ -22,15 +24,21 @@ export function CharacterEpisodeUsage({ id, character }: { id: string; character
     });
 
   const source = !episodes.source
-    ? "未记录"
+    ? t("characterUi.notRecorded")
     : episodes.source.length
-      ? `第 ${episodes.source.join("、")} 集`
-      : "全集";
+      ? t("characterUi.episodeRange", {
+          episodes: episodes.source.join(t("characterUi.listSeparator")),
+        })
+      : t("characterUi.allEpisodes");
   return (
     <Popover>
-      <PopoverTrigger render={<ChromeButton aria-label="出现集数" title="出现集数" />}>
+      <PopoverTrigger
+        render={
+          <ChromeButton aria-label={t("characterUi.episodes")} title={t("characterUi.episodes")} />
+        }
+      >
         <CalendarRange />
-        <span className="hidden sm:inline">出现集数</span>
+        <span className="hidden sm:inline">{t("characterUi.episodes")}</span>
       </PopoverTrigger>
       <PopoverContent
         side="top"
@@ -39,9 +47,11 @@ export function CharacterEpisodeUsage({ id, character }: { id: string; character
         collisionAvoidance={{ side: "flip", align: "shift" }}
         className="nodrag nowheel max-h-(--available-height) w-64 overflow-auto"
       >
-        <p className="text-muted-foreground text-sm break-words">来源短剧 · {source}</p>
+        <p className="text-muted-foreground text-sm break-words">
+          {t("characterUi.episodeSource", { source })}
+        </p>
         <fieldset className="min-w-0 space-y-2">
-          <legend className="mb-2 text-sm font-medium">本画布使用集数</legend>
+          <legend className="mb-2 text-sm font-medium">{t("characterUi.canvasEpisodes")}</legend>
           {episodes.available.map((episode) => (
             <label key={episode} className="flex cursor-pointer items-center gap-2 text-sm">
               <input
@@ -49,7 +59,7 @@ export function CharacterEpisodeUsage({ id, character }: { id: string; character
                 checked={episodes.selected.includes(episode)}
                 onChange={() => toggle(episode)}
               />
-              第 {episode} 集
+              {t("characterUi.episodeRange", { episodes: episode })}
             </label>
           ))}
         </fieldset>

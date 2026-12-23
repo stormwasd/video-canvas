@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { motion } from "motion/react";
+import { useTranslation } from "react-i18next";
 import {
   CircleStop,
   Copy,
@@ -62,6 +63,7 @@ const MAX_THUMBS = 3;
  * 参考素材从记录的输入快照里还原（restoreComposer），和「重新编辑」用的是同一份解析。
  */
 function RefThumbs({ refs }: { refs: Array<{ kind: RefKind; id: number }> }) {
+  const { t } = useTranslation("generation");
   const shown = refs.slice(0, MAX_THUMBS);
   const urls = useAssetUrls(shown.map((ref) => ref.id));
   if (shown.length === 0) {
@@ -75,7 +77,7 @@ function RefThumbs({ refs }: { refs: Array<{ kind: RefKind; id: number }> }) {
     );
   }
   return (
-    <div className="flex pt-1 pl-0.5" title={`参考素材 ${refs.length} 个`}>
+    <div className="flex pt-1 pl-0.5" title={t("record.refMediaCount", { count: refs.length })}>
       {shown.map((ref, index) => (
         <span
           key={`${ref.kind}-${ref.id}`}
@@ -99,7 +101,7 @@ function RefThumbs({ refs }: { refs: Array<{ kind: RefKind; id: number }> }) {
             urls[index] && (
               <img
                 src={urls[index]}
-                alt="参考图"
+                alt={t("record.refImageAlt")}
                 draggable={false}
                 className="size-full object-cover"
               />
@@ -131,6 +133,7 @@ export function RecordView({
   conversationId: string;
   onUseAsRef: (output: TaskOutput) => void;
 }) {
+  const { t } = useTranslation("generation");
   const tasks = useRecordTasks(record);
   const { models, status } = useRemoteModels(record.kind);
   const actions = useRecordActions(conversationId);
@@ -179,7 +182,10 @@ export function RecordView({
   const downloadAll = () => {
     succeeded.forEach((output, index) => {
       if (output.url)
-        void downloadMedia(output.url, `${record.prompt.slice(0, 20) || "生成结果"}-${index + 1}`);
+        void downloadMedia(
+          output.url,
+          `${record.prompt.slice(0, 20) || t("result.fileName")}-${index + 1}`,
+        );
     });
   };
 
@@ -191,18 +197,24 @@ export function RecordView({
           <span className="text-foreground font-medium">{MODE_NAME[record.kind]}</span>
           <span className={META_ITEM}>{model?.label ?? record.modelId}</span>
           {offline && (
-            <span className={cn(META_ITEM, "text-amber-600 dark:text-amber-400")}>已下线</span>
+            <span className={cn(META_ITEM, "text-amber-600 dark:text-amber-400")}>
+              {t("record.offline")}
+            </span>
           )}
           {summary && <span className={META_ITEM}>{summary}</span>}
-          {refCount > 0 && <span className={META_ITEM}>参考 {refCount} 个</span>}
+          {refCount > 0 && (
+            <span className={META_ITEM}>{t("record.refCount", { count: refCount })}</span>
+          )}
           {tasks.length > 0 && (
             <span
               className={cn(META_ITEM, "inline-flex items-center gap-0.5")}
-              title={credits.frozen ? "已冻结，完成后按实际结算" : "实际扣费，失败已退回"}
+              title={
+                credits.frozen ? t("record.creditsFrozenTitle") : t("record.creditsChargedTitle")
+              }
             >
               <Sparkle className="size-3" />
               {credits.credits}
-              {credits.frozen ? "（冻结）" : ""}
+              {credits.frozen ? t("record.frozenSuffix") : ""}
             </span>
           )}
         </div>
@@ -222,7 +234,7 @@ export function RecordView({
           onClick={() => setExpanded((value) => !value)}
           className="text-muted-foreground hover:text-foreground mb-2 text-xs"
         >
-          {expanded ? "收起" : "展开"}
+          {expanded ? t("record.collapse") : t("record.expand")}
         </button>
       )}
 
@@ -247,13 +259,13 @@ export function RecordView({
           className={ACTION}
         >
           <Pencil className="size-4" />
-          重新编辑
+          {t("record.reEdit")}
         </motion.button>
         <motion.button
           type="button"
           whileTap={TAP}
           disabled={offline || actions.busy}
-          title={offline ? "原模型已下线，请重新编辑" : "用同样的设置再生成一次，作为新记录追加"}
+          title={offline ? t("record.regenerateOffline") : t("record.regenerateTitle")}
           onClick={() => void actions.regenerate(record)}
           className={ACTION}
         >
@@ -262,7 +274,7 @@ export function RecordView({
           ) : (
             <RotateCw className="size-4" />
           )}
-          再次生成
+          {t("record.regenerate")}
         </motion.button>
         {cancelable && (
           <motion.button
@@ -273,13 +285,13 @@ export function RecordView({
             className={ACTION}
           >
             <CircleStop className="size-4" />
-            取消
+            {t("record.cancel")}
           </motion.button>
         )}
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger
             render={<motion.button type="button" whileTap={TAP} />}
-            aria-label="更多：复制、下载、发到画布、删除"
+            aria-label={t("record.more")}
             className={cn(ACTION, "w-8 justify-center px-0")}
           >
             <MoreHorizontal className="size-4" />
@@ -289,26 +301,26 @@ export function RecordView({
               onClick={() => {
                 void navigator.clipboard
                   ?.writeText(record.prompt)
-                  .then(() => toast.success("已复制提示词"));
+                  .then(() => toast.success(t("record.promptCopied")));
               }}
             >
               <Copy />
-              复制提示词
+              {t("record.copyPrompt")}
             </DropdownMenuItem>
             <DropdownMenuItem disabled={succeeded.length === 0} onClick={downloadAll}>
               <Download />
-              下载全部
+              {t("record.downloadAll")}
             </DropdownMenuItem>
             <SoonTip side="right" className="block cursor-not-allowed">
               <DropdownMenuItem disabled>
                 <Workflow />
-                发到画布
+                {t("record.sendToCanvas")}
               </DropdownMenuItem>
             </SoonTip>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onClick={() => setConfirmDelete(true)}>
               <Trash2 />
-              删除记录
+              {t("record.delete")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -317,7 +329,7 @@ export function RecordView({
       <MediaLightbox
         items={previewItems}
         target={lightbox}
-        countLabel="本条记录"
+        countLabel={t("record.lightboxLabel")}
         onActiveChange={(id) => setLightbox((current) => (current ? { ...current, id } : current))}
         onClose={() => setLightbox(null)}
       />
@@ -328,13 +340,9 @@ export function RecordView({
       />
       <ConfirmDialog
         open={confirmDelete}
-        title="删除这条记录？"
-        description={
-          active
-            ? "其中进行中的生成会被取消，积分退回。已经生成的素材仍保留在资产里。"
-            : "已经生成的素材仍保留在资产里。"
-        }
-        confirmLabel="删除"
+        title={t("record.deleteTitle")}
+        description={active ? t("record.deleteActiveDesc") : t("record.deleteDesc")}
+        confirmLabel={t("record.deleteConfirm")}
         destructive
         busy={deleting}
         onConfirm={() => void remove()}

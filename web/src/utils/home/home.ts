@@ -1,13 +1,15 @@
+import i18n from "i18next";
+
 /**
  * 按小时给问候语：5–11 早上好，11–13 中午好，13–18 下午好，其余晚上好
  * @param hour 本地时间的小时，0–23
  * @returns 问候语，不带标点
  */
 export const greeting = (hour: number) => {
-  if (hour >= 5 && hour < 11) return "早上好";
-  if (hour >= 11 && hour < 13) return "中午好";
-  if (hour >= 13 && hour < 18) return "下午好";
-  return "晚上好";
+  if (hour >= 5 && hour < 11) return i18n.t("home:hello.morning");
+  if (hour >= 11 && hour < 13) return i18n.t("home:hello.noon");
+  if (hour >= 13 && hour < 18) return i18n.t("home:hello.afternoon");
+  return i18n.t("home:hello.evening");
 };
 
 /** 节点线框封面的布局数量，和 components/home/canvas-cover 里的布局一一对应 */
@@ -36,6 +38,6 @@ export const formatCanvasTime = (value: string, now: Date = new Date()) => {
   const date = new Date(time);
   const pad = (n: number) => String(n).padStart(2, "0");
   const clock = `${pad(date.getHours())}:${pad(date.getMinutes())}`;
-  if (date.toDateString() === now.toDateString()) return `今天 ${clock}`;
+  if (date.toDateString() === now.toDateString()) return i18n.t("home:canvasTime.today", { clock });
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${clock}`;
 };

@@ -367,7 +367,7 @@ describe("其它", () => {
   });
 
   test("paramSummary：开放参数的当前取值", () => {
-    expect(paramSummary(video(), {})).toBe("Auto · 5秒 · 生成音频开");
+    expect(paramSummary(video(), {})).toBe("自动 · 5秒 · 生成音频开");
     expect(
       paramSummary(video(), { aspect_ratio: "16:9", duration: 8, generate_audio: false }),
     ).toBe("16:9 · 8秒 · 生成音频关");

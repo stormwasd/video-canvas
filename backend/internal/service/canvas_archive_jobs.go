@@ -76,7 +76,7 @@ func (s *CanvasShareService) archiveGraph(ctx context.Context, user, canvas, own
 func (s *CanvasShareService) StartArchive(ctx context.Context, user, canvas uint64, req CanvasArchiveRequest) (CanvasArchiveStatus, error) {
 	items := uniqueCanvasArchiveItems(req.Items)
 	if len(items) == 0 || len(req.Items) > 100 || uuid.Validate(req.Key) != nil {
-		return CanvasArchiveStatus{}, errcode.ErrCanvasPayload.WithMsg("无可打包素材，单包最多支持 100 个文件")
+		return CanvasArchiveStatus{}, errcode.ErrCanvasPayload.WithText("errors.canvas.archiveFileLimit", "无可打包素材，单包最多支持 100 个文件", nil)
 	}
 	owner, err := s.repo.ArchiveOwner(ctx, user, canvas)
 	if err != nil {
@@ -142,7 +142,7 @@ func (s *CanvasShareService) createPersistentArchive(ctx context.Context, user, 
 	if err := s.archiveRepo.Create(ctx, job, s.archiveQueue); err != nil {
 		if existing, readErr := s.archiveRepo.ByKey(ctx, user, canvas, key); readErr == nil {
 			if existing.RequestDigest != digest || existing.OwnerID != owner {
-				return CanvasArchiveStatus{}, errcode.ErrCanvasConflict.WithMsg("相同请求键对应的选区或画布归属已改变，请重新提交")
+				return CanvasArchiveStatus{}, errcode.ErrCanvasConflict.WithText("errors.canvas.archiveRequestChanged", "相同请求键对应的选区或画布归属已改变，请重新提交", nil)
 			}
 			return archiveJobStatus(existing), nil
 		}
@@ -215,18 +215,18 @@ func (s *CanvasShareService) OpenArchive(ctx context.Context, user, canvas uint6
 		return nil, err
 	}
 	if err != nil || job.OwnerID != owner || job.State != "ready" || job.ArchiveKey == "" || !job.ExpiresAt.After(time.Now()) {
-		return nil, errcode.ErrAssetNotFound.WithMsg("下载包不可用或已过期")
+		return nil, errcode.ErrAssetNotFound.WithText("errors.canvas.archiveUnavailable", "下载包不可用或已过期", nil)
 	}
 	graph, err := s.archiveGraph(ctx, user, canvas, owner)
 	if err != nil {
 		return nil, err
 	}
 	if !archiveHasCurrentAccess(graph, job.Included) {
-		return nil, errcode.ErrAssetNotFound.WithMsg("下载包的素材已不在当前画布中，请重新打包")
+		return nil, errcode.ErrAssetNotFound.WithText("errors.canvas.archiveMediaRemoved", "下载包的素材已不在当前画布中，请重新打包", nil)
 	}
 	body, err := s.archiveStore.OpenStored(ctx, job.StorageID, job.ArchiveKey)
 	if err != nil {
-		return nil, errcode.ErrAssetNotFound.WithMsg("下载包不可用或已过期")
+		return nil, errcode.ErrAssetNotFound.WithText("errors.canvas.archiveUnavailable", "下载包不可用或已过期", nil)
 	}
 	defer body.Close()
 	return prepareArchiveDownload(ctx, body)

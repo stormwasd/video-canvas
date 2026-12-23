@@ -1,10 +1,11 @@
+import { useTranslation } from "react-i18next";
 import type { ProcessorStatus, ProcessorView } from "@/api/admin/image-processor/type.d";
 import { Tag, type TagTone } from "@/components/admin-ui/tag";
 
 const STATUS_UI: Record<ProcessorStatus, { label: string; tone: TagTone }> = {
-  draft: { label: "草稿", tone: "neutral" },
-  published: { label: "已发布", tone: "success" },
-  disabled: { label: "已停用", tone: "warning" },
+  draft: { label: "imageProcessor.draft", tone: "neutral" },
+  published: { label: "imageProcessor.published", tone: "success" },
+  disabled: { label: "imageProcessor.disabled", tone: "warning" },
 };
 
 /**
@@ -17,11 +18,12 @@ export function ProcessorStatusTags({
 }: {
   processor: Pick<ProcessorView, "status" | "has_draft">;
 }) {
+  const { t } = useTranslation("admin");
   const { label, tone } = STATUS_UI[processor.status];
   return (
     <div data-slot="processor-status" className="flex flex-col items-start gap-1">
-      <Tag tone={tone}>{label}</Tag>
-      {processor.has_draft && <Tag tone="violet">有未发布草稿</Tag>}
+      <Tag tone={tone}>{t(label)}</Tag>
+      {processor.has_draft && <Tag tone="violet">{t("imageProcessor.unpublishedDraft")}</Tag>}
     </div>
   );
 }

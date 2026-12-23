@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { useCallback } from "react";
 import { useReactFlow } from "@xyflow/react";
 import { toast } from "sonner";
@@ -73,8 +74,8 @@ export function useFrameNodes() {
         if (failed > 0) {
           toast.error(
             failed === 1
-              ? "帧图上传失败，可以在节点上重试"
-              : `${failed} 张帧图上传失败，可以在节点上重试`,
+              ? i18n.t("canvas:useFrameNodes.uploadFailedOne")
+              : i18n.t("canvas:useFrameNodes.uploadFailedMany", { count: failed }),
           );
         }
       });
@@ -113,7 +114,7 @@ export function useFrameNodes() {
         return;
       }
       if (capturing.has(videoId)) {
-        toast("正在截取，请稍候");
+        toast(i18n.t("canvas:useFrameNodes.busy"));
         return;
       }
       const fileName = frameFileName(video.data.label, spec);
@@ -125,7 +126,7 @@ export function useFrameNodes() {
         upload(plan, [file]);
       } catch (error) {
         discard(plan);
-        toast.error(error instanceof Error ? error.message : "截取失败，请稍后重试");
+        toast.error(error instanceof Error ? error.message : i18n.t("canvas:useFrameNodes.failed"));
       } finally {
         capturing.delete(videoId);
       }

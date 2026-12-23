@@ -68,7 +68,7 @@ ai:
 agent:
   # 画布 Agent：独立的常驻服务（仓库根目录 agent/，Pi Durable + SQLite，会话、运行、审批都在它里面）。Go 负责登录校验、反向代理前端的接口，
   # 并提供平台能力（画布读写、模型代理和计费、生成任务、素材）。docker compose 部署时由 APP_AGENT_ENABLED 开启（默认开）；
-  # 本机直接跑后端时需要另外启动 agent 服务（见 docs/development.md），所以这里默认关闭。
+  # 本机直接跑后端时需要另外启动 agent 服务（见 docs/development.zh-CN.md），所以这里默认关闭。
   # 渠道、模型、凭证和计费在后台的 AI 配置里（模型种类选 agent），不在这里。
   enabled: false
   # url: http://agent:8090 # Agent 服务的地址（启用时必填）

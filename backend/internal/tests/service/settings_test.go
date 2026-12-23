@@ -10,6 +10,7 @@ import (
 
 	"video-canvas/internal/model"
 	"video-canvas/internal/pkg/errcode"
+	"video-canvas/internal/pkg/i18n"
 	"video-canvas/internal/provider/netguard"
 	"video-canvas/internal/repository"
 	. "video-canvas/internal/service"
@@ -515,4 +516,31 @@ func TestSettingsService_QueueSettings(t *testing.T) {
 			t.Fatalf("%v", err)
 		}
 	})
+}
+
+func TestSMTPService_MailLocale(t *testing.T) {
+	ctx := i18n.WithLocale(context.Background(), i18n.EnUS)
+	repo, mailer := &fakeSMTPRepo{}, &fakeMailer{}
+	svc := newSMTPSvc(repo, mailer, &fakeAudit{}, testSecretKey)
+	if _, err := svc.Update(ctx, 1, validSMTPReq()); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.Test(ctx, "a@x.com"); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.SendVerifyCode(ctx, "a@x.com", "123456"); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.SendPasswordResetCode(ctx, "a@x.com", "654321"); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"Video Canvas email service test", "Video Canvas registration verification code", "Video Canvas password reset code"}
+	for i, msg := range mailer.msgs {
+		if msg.Subject != want[i] {
+			t.Errorf("message %d subject: %q", i, msg.Subject)
+		}
+	}
+	if !strings.Contains(mailer.msgs[1].Body, "123456") || !strings.Contains(mailer.msgs[2].Body, "654321") {
+		t.Fatal("verification codes missing")
+	}
 }

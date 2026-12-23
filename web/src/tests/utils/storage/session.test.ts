@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
 import { clearSession } from "@/utils/storage/session";
 import { getRole, getToken, setToken } from "@/utils/storage/token";
@@ -19,10 +19,25 @@ function memoryStorage(): Storage {
 }
 
 describe("clearSession（退出登录要清掉的浏览器数据）", () => {
+  let originalLocal: PropertyDescriptor | undefined;
+  let originalSession: PropertyDescriptor | undefined;
   beforeEach(() => {
-    const g = globalThis as { localStorage?: Storage; sessionStorage?: Storage };
-    g.localStorage = memoryStorage();
-    g.sessionStorage = memoryStorage();
+    originalLocal = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+    originalSession = Object.getOwnPropertyDescriptor(globalThis, "sessionStorage");
+    Object.defineProperty(globalThis, "localStorage", {
+      value: memoryStorage(),
+      configurable: true,
+    });
+    Object.defineProperty(globalThis, "sessionStorage", {
+      value: memoryStorage(),
+      configurable: true,
+    });
+  });
+  afterEach(() => {
+    if (originalLocal) Object.defineProperty(globalThis, "localStorage", originalLocal);
+    else Reflect.deleteProperty(globalThis, "localStorage");
+    if (originalSession) Object.defineProperty(globalThis, "sessionStorage", originalSession);
+    else Reflect.deleteProperty(globalThis, "sessionStorage");
   });
 
   test("清掉令牌、过期时间与角色", () => {
@@ -46,7 +61,7 @@ describe("clearSession（退出登录要清掉的浏览器数据）", () => {
   });
 
   test("sessionStorage 不可用时也不抛错", () => {
-    (globalThis as { sessionStorage?: Storage }).sessionStorage = undefined;
+    Object.defineProperty(globalThis, "sessionStorage", { value: undefined, configurable: true });
     expect(() => clearSession()).not.toThrow();
   });
 });

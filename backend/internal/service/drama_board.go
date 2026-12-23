@@ -48,7 +48,7 @@ func (s *DramaSegmentService) GenerateBoard(ctx context.Context, userID, sid uin
 			return err
 		}
 		if ep.LockedAt == nil {
-			return errcode.ErrDramaStepNotReady.WithMsg("媒体任务只允许已锁定的集")
+			return errcode.ErrDramaStepNotReady.WithText("errors.drama.mediaLockedEpisode", "媒体任务只允许已锁定的集", nil)
 		}
 		jobs, err := tx.Jobs(ctx, p.UserID, p.ID, true)
 		if err != nil {
@@ -122,7 +122,7 @@ func (s *DramaSegmentService) SelectBoardOutput(ctx context.Context, userID, sid
 		return err
 	}
 	if !exists {
-		return errcode.ErrInvalidParams.WithMsg("没有这一版故事板")
+		return errcode.ErrInvalidParams.WithText("errors.drama.storyboardVersionMissing", "没有这一版故事板", nil)
 	}
 	s.publishBoardPatch(ctx, userID, canvasID, out)
 	return nil
@@ -173,7 +173,7 @@ func (s *DramaSegmentService) createBoardTask(ctx context.Context, userID uint64
 		return nil, errors.New("故事板任务创建结果缺少任务")
 	}
 	if item.Task.CanvasProjectID == nil || uint64(*item.Task.CanvasProjectID) != canvasID || item.Task.Kind != model.KindImage {
-		return nil, errcode.ErrInvalidParams.WithMsg("Idempotency-Key 已用于其他生成请求")
+		return nil, errcode.ErrInvalidParams.WithText("errors.drama.idempotencyConflict", "Idempotency-Key 已用于其他生成请求", nil)
 	}
 	return item.Task, nil
 }

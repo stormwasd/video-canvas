@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { motion } from "motion/react";
 import { Loader2, MoreHorizontal, Play, ShoppingBag, Trash2 } from "lucide-react";
@@ -59,6 +60,7 @@ export function ProjectCard({
   deleting: boolean;
   onDelete: () => void;
 }) {
+  const { t } = useTranslation("home");
   const [confirm, setConfirm] = useState(false);
   const status = projectStatusLine(project);
   return (
@@ -74,7 +76,7 @@ export function ProjectCard({
       <Link
         to={`/marketing/${project.id}`}
         className="focus-visible:ring-ring/60 block rounded-[18px] outline-none focus-visible:ring-3"
-        aria-label={`打开营销片 ${project.title}`}
+        aria-label={t("marketingPage.openProject", { title: project.title })}
       >
         <div className="bg-muted ring-chrome-border group-hover/card:ring-foreground/20 relative aspect-16/10 overflow-hidden rounded-[18px] ring-1 transition-shadow duration-150">
           {project.coverUrl ? (
@@ -124,18 +126,18 @@ export function ProjectCard({
 
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger
-          aria-label="更多操作"
+          aria-label={t("marketingPage.moreActions")}
           className="bg-cover-scrim text-cover-foreground absolute top-2 right-2 z-10 grid size-7 place-items-center rounded-full opacity-0 transition-opacity duration-150 outline-none group-hover/card:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 data-popup-open:opacity-100 max-md:opacity-100 [&_svg]:size-4"
         >
           <MoreHorizontal />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" sideOffset={6} className="w-36">
           <DropdownMenuItem render={<Link to={`/marketing/${project.id}`} />}>
-            打开
+            {t("marketingPage.open")}
           </DropdownMenuItem>
           <DropdownMenuItem variant="destructive" onClick={() => setConfirm(true)}>
             <Trash2 />
-            删除
+            {t("marketingPage.delete")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -143,13 +145,13 @@ export function ProjectCard({
       <AlertDialog open={confirm} onOpenChange={setConfirm}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>删除「{project.title}」？</AlertDialogTitle>
-            <AlertDialogDescription>
-              脚本和轮次会删除，已出的成片保留在资产里。
-            </AlertDialogDescription>
+            <AlertDialogTitle>
+              {t("marketingPage.deleteTitle", { title: project.title })}
+            </AlertDialogTitle>
+            <AlertDialogDescription>{t("marketingPage.deleteDescription")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>取消</AlertDialogCancel>
+            <AlertDialogCancel>{t("marketingPage.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={() => {
@@ -157,7 +159,7 @@ export function ProjectCard({
                 onDelete();
               }}
             >
-              删除
+              {t("marketingPage.delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

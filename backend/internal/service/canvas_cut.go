@@ -82,7 +82,7 @@ func (s *CanvasCutService) Submit(ctx context.Context, q CanvasCutQueue, userID,
 func (s *CanvasCutService) cutTracks(ctx context.Context, userID uint64, raw json.RawMessage) ([]drama.Track, error) {
 	var tracks []drama.Track
 	if len(raw) > 256<<10 || json.Unmarshal(raw, &tracks) != nil || len(tracks) > 1+drama.MaxOverlayTracks+drama.MaxAudioTracks+drama.MaxTextTracks {
-		return nil, errcode.ErrInvalidParams.WithMsg("时间线格式不合法")
+		return nil, errcode.ErrInvalidParams.WithText("errors.canvas.badTimeline", "时间线格式不合法", nil)
 	}
 	assets, err := s.cutAssetMeta(ctx, userID, tracks)
 	if err != nil {
@@ -93,7 +93,7 @@ func (s *CanvasCutService) cutTracks(ctx context.Context, userID uint64, raw jso
 		return nil, errcode.ErrInvalidParams.WithMsg(err.Error())
 	}
 	if len(tracks[drama.MainTrack(tracks)].Clips) == 0 && freezeTracks(tracks, nil).empty() {
-		return nil, errcode.ErrInvalidParams.WithMsg("时间线没有可导出的内容")
+		return nil, errcode.ErrInvalidParams.WithText("errors.canvas.emptyTimeline", "时间线没有可导出的内容", nil)
 	}
 	return tracks, nil
 }
@@ -128,7 +128,7 @@ func cutAssetIDs(tracks []drama.Track) ([]uint64, error) {
 	for i, tr := range tracks {
 		total += len(tr.Clips)
 		if len(tr.Clips) > drama.MaxClipsPerTrack || total > drama.MaxClipsTotal {
-			return nil, errcode.ErrInvalidParams.WithMsg("时间线片段过多")
+			return nil, errcode.ErrInvalidParams.WithText("errors.canvas.tooManyClips", "时间线片段过多", nil)
 		}
 		clips := tr.Clips[:0]
 		for _, clip := range tr.Clips {

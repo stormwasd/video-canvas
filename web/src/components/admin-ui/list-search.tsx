@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { SearchInput } from "@/components/admin-ui/search-input";
 import { useDebouncedSearch } from "@/pages/admin/use-admin-list";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 
 /**
  * 列表工具条里的搜索框：输入停 300ms 后才把搜索词交给 onCommit（发请求），右侧有清空叉。
@@ -26,6 +27,7 @@ function ListSearch({
   className?: string;
   ref?: Ref<HTMLInputElement>;
 }) {
+  const { t } = useTranslation("admin");
   const [input, setInput] = useDebouncedSearch(value, onCommit);
   return (
     <SearchInput
@@ -40,7 +42,7 @@ function ListSearch({
         input ? (
           <button
             type="button"
-            aria-label="清空搜索"
+            aria-label={t("shared.clearSearch")}
             className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 inline-flex size-5 items-center justify-center rounded outline-none focus-visible:ring-2"
             onClick={() => {
               setInput("");

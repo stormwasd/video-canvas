@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 import { takeUploadFile } from "@/utils/canvas/media";
 
 /** 分镜图上传前的检查结果 */
@@ -8,7 +10,8 @@ export type ShotImageCheck = { ok: true } | { ok: false; reason: string };
  * 不是图片时给分镜图专属的说法（复用的文件检查给的是「只收图片、视频和音频」，对这里没有意义）。
  */
 export function takeShotImageFile(file: File): ShotImageCheck {
-  if (!file.type.startsWith("image/")) return { ok: false, reason: "分镜图只能上传图片" };
+  if (!file.type.startsWith("image/"))
+    return { ok: false, reason: i18n.t("storyboard:upload.notImage") };
   const taken = takeUploadFile(file);
   return "error" in taken ? { ok: false, reason: taken.error } : { ok: true };
 }

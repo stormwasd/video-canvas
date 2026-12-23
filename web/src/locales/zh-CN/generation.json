@@ -1,0 +1,263 @@
+{
+  "capabilities": {
+    "refKeys": {
+      "images": "参考图片",
+      "videos": "参考视频",
+      "audios": "参考音频"
+    },
+    "refKind": {
+      "image": "图片",
+      "video": "视频",
+      "audio": "音频"
+    },
+    "ops": {
+      "t2v": "文生视频",
+      "i2v": "图生视频",
+      "omni": "全能参考",
+      "t2i": "文生图",
+      "i2i": "图生图"
+    },
+    "promptFormatGeneric": "通用",
+    "promptPort": "提示词",
+    "notice": {
+      "imageLimit": "参考图最多 {{max}} 张，多余补充图未带入",
+      "noAudioRef": "当前模型不支持参考音频，角色卡声音未生效"
+    },
+    "opHint": {
+      "hasRefs": "已有参考素材，{{op}}不可用",
+      "needsLink": "需要连接{{kinds}}节点"
+    },
+    "videoRef": {
+      "imageAction": "添加参考图",
+      "imageHint": "可选画布图片，或上传参考图",
+      "mediaAction": "添加参考素材",
+      "mediaHint": "此模型支持 {{kinds}}，可从画布选择或上传"
+    },
+    "upload": {
+      "fallbackLabel": "参考素材",
+      "unsupported": "当前模型不支持{{label}}",
+      "full": "{{label}}最多 {{max}} 个",
+      "tooLarge": "单个{{label}}不能超过 {{maxMb}} MB"
+    },
+    "param": {
+      "reselect": "请重新选择{{label}}",
+      "integer": "{{label}}需要是整数",
+      "min": "{{label}}不能小于 {{min}}",
+      "max": "{{label}}不能大于 {{max}}",
+      "required": "请填写{{label}}"
+    },
+    "character": {
+      "voicePending": "角色「{{name}}」的声音尚未就绪，请等待声音生成完成",
+      "avatarMissing": "角色「{{name}}」的主图未就绪或当前方式不支持参考图片",
+      "voiceDropped": "角色「{{name}}」的声音未带入，请选择支持参考音频的生成方式"
+    },
+    "refLimit": "{{label}}最多 {{max}} 个，请移除多余的",
+    "needImage": "图生方式需要至少 1 张参考图片",
+    "needRef": "全能参考需要至少 1 个参考素材",
+    "needSound": "使用角色音色时请开启声音生成",
+    "prompt": {
+      "upstreamEmpty": "上游「{{name}}」还没有文字",
+      "required": "请填写提示词",
+      "tooLongWithPreset": "预设展开后提示词超过 {{max}} 个字，请去掉一个预设或缩短文字",
+      "tooLong": "提示词不能超过 {{max}} 个字"
+    },
+    "summary": {
+      "on": "{{label}}开",
+      "off": "{{label}}关"
+    }
+  },
+  "result": {
+    "empty": "没有生成出结果",
+    "fileName": "生成结果"
+  },
+  "task": {
+    "status": {
+      "expired": "生成超时",
+      "failed": "生成失败",
+      "canceled": "已取消"
+    },
+    "emptyResult": "生成结果为空，请重试",
+    "stale": "任务状态已失效，请重新生成"
+  },
+  "send": {
+    "waitUpload": "等待参考上传完成",
+    "uploadFailed": "有参考上传失败，重试或移除后再发送",
+    "insufficient": "余额不足（需 {{need}}，可用 {{available}}）",
+    "modelRejects": "当前模型不支持{{kind}}参考，请移除或换个模型",
+    "currentOp": "当前方式",
+    "opRejects": "「{{op}}」不接收{{kind}}参考，请切换生成方式或移除"
+  },
+  "pending": {
+    "queued": "排队中",
+    "queuedDetail": "前面的任务处理完后会自动开始",
+    "running": "生成中",
+    "syncing": "正在同步任务状态…",
+    "elapsed": "已耗时 {{duration}}",
+    "finalizing": "即将完成",
+    "saving": {
+      "image": "正在保存图片",
+      "video": "正在保存视频",
+      "audio": "正在保存音频"
+    }
+  },
+  "submitError": {
+    "credits": "积分不足，无法生成",
+    "limit": "排队任务已达上限，请等前面的任务完成后再试",
+    "unavailable": "该模型暂不可用，换一个模型试试",
+    "invalidWithDetail": "参数不合法：{{detail}}",
+    "invalid": "参数不合法，请检查后重试",
+    "asset": "所选素材不存在或已失效，请重新选择",
+    "network": "网络异常，提交没有成功，请重试",
+    "unknown": "提交失败，请稍后重试"
+  },
+  "price": {
+    "token": "按 Token",
+    "perUnit_one": "{{count}} 积分",
+    "perUnit_other": "{{count}} 积分",
+    "perSecond_one": "{{count}} 积分/秒",
+    "perSecond_other": "{{count}} 积分/秒",
+    "perUnitFrom_one": "{{count}} 积分起",
+    "perUnitFrom_other": "{{count}} 积分起",
+    "perSecondFrom_one": "{{count}} 积分/秒起",
+    "perSecondFrom_other": "{{count}} 积分/秒起"
+  },
+  "taskNode": {
+    "blocked": {
+      "generating": "生成中",
+      "submitting": "正在提交",
+      "loadingModels": "正在加载模型清单",
+      "modelsFailed": "模型清单加载失败，请稍后重试",
+      "offline": "该模型已下线，请换一个模型",
+      "noModel": "暂无可用模型",
+      "audioInvalid": "参考音频已失效，请移除或重新选择"
+    },
+    "switchedOp": "已切换为{{op}}",
+    "priceSeconds": "{{rate}} 积分/秒 × {{duration}} 秒",
+    "priceUnit": "{{amount}} 积分",
+    "priceTokens": "按 Token 预估上限",
+    "priceCount": "{{unit}} × {{count}} 个"
+  },
+  "record": {
+    "refMediaCount_one": "参考素材 {{count}} 个",
+    "refMediaCount_other": "参考素材 {{count}} 个",
+    "refImageAlt": "参考图",
+    "offline": "已下线",
+    "refCount_one": "参考 {{count}} 个",
+    "refCount_other": "参考 {{count}} 个",
+    "creditsFrozenTitle": "已冻结，完成后按实际结算",
+    "creditsChargedTitle": "实际扣费，失败已退回",
+    "frozenSuffix": "（冻结）",
+    "collapse": "收起",
+    "expand": "展开",
+    "reEdit": "重新编辑",
+    "regenerateOffline": "原模型已下线，请重新编辑",
+    "regenerateTitle": "用同样的设置再生成一次，作为新记录追加",
+    "regenerate": "再次生成",
+    "cancel": "取消",
+    "more": "更多：复制、下载、发到画布、删除",
+    "promptCopied": "已复制提示词",
+    "copyPrompt": "复制提示词",
+    "downloadAll": "下载全部",
+    "sendToCanvas": "发到画布",
+    "delete": "删除记录",
+    "lightboxLabel": "本条记录",
+    "deleteTitle": "删除这条记录？",
+    "deleteActiveDesc": "其中进行中的生成会被取消，积分退回。已经生成的素材仍保留在资产里。",
+    "deleteDesc": "已经生成的素材仍保留在资产里。",
+    "deleteConfirm": "删除"
+  },
+  "cell": {
+    "retry": "重试",
+    "submitFailed": "提交失败：{{message}}",
+    "missing": "找不到这个任务",
+    "canceledRefunded": "已取消 · 积分已退回",
+    "canceledNoRefund": "已取消 · 积分不退回",
+    "playAudio": "播放音频",
+    "playVideo": "播放视频",
+    "viewImage": "查看大图",
+    "download": "下载",
+    "useAsRef": "用作参考",
+    "useAsRefTitle": "用作参考（图片、视频、音频都可以）",
+    "sendToCanvasSoon": "发到画布，即将上线",
+    "canvas": "画布"
+  },
+  "placeholder": {
+    "cancel": "取消",
+    "refunded": "积分已退回",
+    "retry": "重试"
+  },
+  "player": {
+    "play": "播放",
+    "pause": "暂停",
+    "progress": "播放进度",
+    "unmute": "取消静音",
+    "mute": "静音",
+    "cannotPlay": "视频无法播放",
+    "playVideo": "播放视频",
+    "loading": "视频加载中"
+  },
+  "taskId": {
+    "copyTitle": "点击复制任务 ID",
+    "ariaLabel": "任务 ID {{id}}，点击复制",
+    "label": "任务 ID：{{id}}",
+    "copied": "已复制任务 ID"
+  },
+  "parameterPanel": {
+    "trigger": "生成参数",
+    "settings": "参数",
+    "select": "请选择",
+    "on": "开启",
+    "off": "关闭",
+    "numericValue": "{{label}}（数值）",
+    "min": "最短 {{value}}",
+    "max": "最长 {{value}}",
+    "labels": {
+      "aspectRatio": "比例",
+      "resolution": "清晰度",
+      "count": "生成数量",
+      "duration": "时长",
+      "videoDuration": "视频时长",
+      "generateAudio": "生成音频"
+    },
+    "auto": "自动",
+    "images_one": "{{count}}张",
+    "images_other": "{{count}}张",
+    "outputs_one": "{{count}}个",
+    "outputs_other": "{{count}}个",
+    "seconds": "{{value}}秒",
+    "secondUnit": "秒"
+  },
+  "creditUsage": {
+    "canvasTitle": "本画布积分消耗",
+    "dramaTitle": "全剧积分消耗",
+    "canvasSummary": "本画布消耗",
+    "dramaSummary": "全剧消耗",
+    "personalTitle": "我在本画布的积分消耗",
+    "collabTitle": "画布总消耗",
+    "switchCanvas": "切换到画布总消耗",
+    "switchPersonal": "切换到我的消耗",
+    "summary": "{{title}} {{value}}",
+    "staleSummary": "{{summary}}（待刷新）",
+    "stale": "待刷新",
+    "unavailable": "暂不可用",
+    "unit_one": "积分",
+    "unit_other": "积分",
+    "amount_one": "{{value}} 积分",
+    "amount_other": "{{value}} 积分",
+    "loading": "正在加载积分消耗",
+    "partial": "已核实积分。历史归属可能不完整。",
+    "retry": "重试",
+    "empty": "暂无已结算的积分消耗",
+    "emptyVerified": "暂无可核实的已结算积分",
+    "image": "图片",
+    "video": "视频",
+    "text": "文本",
+    "audio": "音频",
+    "other": "其他",
+    "filter": "按消费类型筛选模型",
+    "all": "全部",
+    "modelUsage": "模型积分消耗",
+    "unknownModel": "模型未记录",
+    "emptyKind": "该类型暂无消耗"
+  }
+}

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Loader2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { DialogSession } from "@/components/dialog-session";
 import { Button } from "@/components/ui/button";
@@ -56,6 +57,7 @@ function RenameForm({
   onClose: () => void;
   onSubmit: (title: string) => Promise<void>;
 }) {
+  const { t } = useTranslation("home");
   const [value, setValue] = useState(initial);
   const [saving, setSaving] = useState(false);
   const trimmed = value.trim();
@@ -77,24 +79,24 @@ function RenameForm({
   return (
     <form onSubmit={handleSubmit} className="grid gap-4">
       <DialogHeader>
-        <DialogTitle>重命名对话</DialogTitle>
-        <DialogDescription>给这段对话起个好认的名字，最多 {MAX_TITLE} 个字。</DialogDescription>
+        <DialogTitle>{t("rename.title")}</DialogTitle>
+        <DialogDescription>{t("rename.description", { max: MAX_TITLE })}</DialogDescription>
       </DialogHeader>
       <Input
         autoFocus
         value={value}
         maxLength={MAX_TITLE}
-        aria-label="对话标题"
+        aria-label={t("rename.inputLabel")}
         onChange={(event) => setValue(event.target.value)}
         onFocus={(event) => event.currentTarget.select()}
       />
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
-          取消
+          {t("rename.cancel")}
         </Button>
         <Button type="submit" disabled={!trimmed || saving}>
           {saving && <Loader2 className="animate-spin" />}
-          保存
+          {t("rename.save")}
         </Button>
       </DialogFooter>
     </form>

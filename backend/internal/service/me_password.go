@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"errors"
-	"fmt"
 	"time"
 
 	"go.uber.org/zap"
@@ -30,7 +29,7 @@ func (s *MeService) ChangePassword(ctx context.Context, userID uint64, req *mode
 		return nil, err
 	}
 	if left > 0 {
-		return nil, errcode.ErrPasswordTooFrequent.WithMsg(fmt.Sprintf("尝试过于频繁，请 %d 分钟后再试", ceilMinutes(left)))
+		return nil, errcode.ErrPasswordTooFrequent.WithText("errors.password.tooFrequent", "尝试过于频繁，请 {{minutes}} 分钟后再试", map[string]any{"minutes": ceilMinutes(left)})
 	}
 
 	// 2. 读用户（统一规则要比对用户名，比对旧密码要哈希）
@@ -91,9 +90,9 @@ func (s *MeService) oldPasswordWrong(ctx context.Context, userID uint64) error {
 		return err
 	}
 	if left := pwChangeMaxFails - n; left > 0 {
-		return errcode.ErrOldPasswordWrong.WithMsg(fmt.Sprintf("当前密码错误，还可尝试 %d 次", left))
+		return errcode.ErrOldPasswordWrong.WithText("errors.password.wrongWithLeft", "当前密码错误，还可尝试 {{left}} 次", map[string]any{"left": left})
 	}
-	return errcode.ErrOldPasswordWrong.WithMsg(fmt.Sprintf("当前密码错误，尝试次数已用完，请 %d 分钟后再试", int(pwChangeWindow/time.Minute)))
+	return errcode.ErrOldPasswordWrong.WithText("errors.password.wrongLocked", "当前密码错误，尝试次数已用完，请 {{minutes}} 分钟后再试", map[string]any{"minutes": int(pwChangeWindow / time.Minute)})
 }
 
 // ceilMinutes 把剩余时长向上取整到分钟（至少 1 分钟），用于提示文案。

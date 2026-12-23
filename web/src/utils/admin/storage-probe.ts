@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import type { ProbeIssue, ProbeResult } from "@/api/admin/storage/type";
 
 /** 步骤的展示状态：通过、失败、按配置跳过、因前面失败没执行 */
@@ -57,10 +58,12 @@ export function probeSteps(result: ProbeResult | null | undefined): ProbeStepVie
  * @returns 语气与文案；未通过时指出第一个失败的步骤
  */
 export function probeSummary(result: ProbeResult): { tone: "success" | "danger"; text: string } {
-  if (result.ok) return { tone: "success", text: "全部通过" };
+  if (result.ok) return { tone: "success", text: i18n.t("admin:storage.allPassed") };
   const failed = (result.steps ?? []).find((step) => !step.ok && !step.skipped);
   return {
     tone: "danger",
-    text: failed ? `第 ${failed.index} 步「${failed.name}」未通过` : "未通过",
+    text: failed
+      ? i18n.t("admin:storage.probeStepFailed", { index: failed.index, name: failed.name })
+      : i18n.t("admin:storage.notPassed"),
   };
 }

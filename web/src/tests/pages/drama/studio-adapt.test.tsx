@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import i18n from "i18next";
+import { I18nextProvider } from "react-i18next";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type { Segment } from "@/api/drama/type";
@@ -114,6 +116,19 @@ describe("片场：提示词框撑满剩余高度", () => {
 });
 
 describe("片场：生成按钮的拦截原因", () => {
+  test("英文界面显示本地化的生成按钮和转写要求", async () => {
+    const instance = i18n.cloneInstance({ lng: "en-US" });
+    await instance.changeLanguage("en-US");
+    const html = render(
+      studio({ selected: seg(), promptView: "adapted" }),
+      <I18nextProvider i18n={instance}>
+        <GenerateControls />
+      </I18nextProvider>,
+    );
+    expect(html).toContain("Adapt the source prompt to H3 first");
+    expect(html).toContain("Generate now");
+  });
+
   test("选的是原稿：H3 模型还没转写也能生成（原稿直接生成，不要求先转写）", () => {
     const html = render(studio({ selected: seg(), promptView: "source" }), <GenerateControls />);
     expect(html).not.toContain("先把原稿转写为 H3");

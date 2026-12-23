@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import type { AnnouncementDto } from "@/api/announcement/type";
 import { DURATION, EASE_OUT } from "@/lib/motion";
@@ -27,6 +28,7 @@ export function AnnouncementBar({
   items: AnnouncementDto[];
   onClose: (item: AnnouncementDto) => void;
 }) {
+  const { t } = useTranslation("home");
   const reduced = useReducedMotion();
   const [currentId, setCurrentId] = useState<number | null>(null);
   /** 只有一条且要滚动时，用它触发「回到开头重新滚」 */
@@ -134,7 +136,7 @@ export function AnnouncementBar({
     <div
       ref={rowRef}
       role="region"
-      aria-label="公告"
+      aria-label={t("announcement.region")}
       aria-live="off"
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
@@ -177,7 +179,7 @@ export function AnnouncementBar({
           <span aria-hidden className="bg-chrome-border h-3.5 w-px shrink-0" />
           <button
             type="button"
-            aria-label="关闭这条公告"
+            aria-label={t("announcement.close")}
             onClick={close}
             className="text-muted-foreground hover:bg-chrome-hover hover:text-foreground focus-visible:ring-ring/50 grid size-6.5 shrink-0 place-items-center rounded-full outline-none transition-colors duration-150 focus-visible:ring-2"
           >

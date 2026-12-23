@@ -7,6 +7,7 @@ import (
 
 	"video-canvas/internal/imageproc"
 	"video-canvas/internal/model"
+	"video-canvas/internal/pkg/i18n"
 	"video-canvas/internal/pkg/response"
 	"video-canvas/internal/service"
 )
@@ -78,7 +79,12 @@ type processorPublishReq struct {
 
 // Presets 返回全部厂商预设（允许绑定的存储、可选格式、是否支持视频封面），表单据此渲染。
 func (h *AdminImageProcessorHandler) Presets(c *gin.Context) {
-	response.OK(c, h.svc.Presets())
+	presets := h.svc.Presets()
+	locale := i18n.FromRequest(c.Request)
+	for i := range presets {
+		presets[i].Name = i18n.T(locale, "processor.vendor."+presets[i].Vendor, presets[i].Name, nil)
+	}
+	response.OK(c, presets)
 }
 
 // List 按关键字和状态筛选并分页返回处理服务（GET /admin/image-processors?q=&status=&page=&page_size=）。

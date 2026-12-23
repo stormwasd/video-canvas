@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 import type {
   AngleOption,
   MarketingAngle,
@@ -13,72 +15,160 @@ import type {
 export const DEFAULT_PLATFORMS: PlatformOption[] = [
   {
     key: "douyin",
-    name: "抖音",
+    get name() {
+      return i18n.t("home:marketingPage.platformDouyin");
+    },
     aspectRatio: "9:16",
     language: "zh",
-    style: "前 3 秒强钩子，节奏快，口语化",
+    get style() {
+      return i18n.t("home:marketingPage.platformDouyinStyle");
+    },
   },
   {
     key: "xhs",
-    name: "小红书",
+    get name() {
+      return i18n.t("home:marketingPage.platformXhs");
+    },
     aspectRatio: "3:4",
     language: "zh",
-    style: "种草口吻、生活方式、质感",
+    get style() {
+      return i18n.t("home:marketingPage.platformXhsStyle");
+    },
   },
   {
     key: "tmall",
-    name: "淘宝天猫",
+    get name() {
+      return i18n.t("home:marketingPage.platformTmall");
+    },
     aspectRatio: "3:4",
     language: "zh",
-    style: "卖点直给，商品居中",
+    get style() {
+      return i18n.t("home:marketingPage.platformTmallStyle");
+    },
   },
   {
     key: "tiktok",
     name: "TikTok",
     aspectRatio: "9:16",
     language: "en",
-    style: "原生 UGC 感",
+    get style() {
+      return i18n.t("home:marketingPage.platformTiktokStyle");
+    },
   },
   {
     key: "reels",
     name: "Instagram Reels",
     aspectRatio: "9:16",
     language: "en",
-    style: "质感、氛围，旁白少",
+    get style() {
+      return i18n.t("home:marketingPage.platformReelsStyle");
+    },
   },
-  { key: "generic", name: "通用", aspectRatio: "9:16", language: "zh", style: "" },
+  {
+    key: "generic",
+    get name() {
+      return i18n.t("home:marketingPage.platformGeneric");
+    },
+    aspectRatio: "9:16",
+    language: "zh",
+    style: "",
+  },
 ];
 
 /** 内置创意角度的兜底，同上 */
 export const DEFAULT_ANGLES: AngleOption[] = [
-  { key: "pain", name: "痛点-解决", desc: "痛点钩子 → 商品解决 → 效果证明 → 促单" },
-  { key: "feature", name: "卖点拆解", desc: "特写逐个展示主卖点 + 2 个辅助卖点" },
-  { key: "lifestyle", name: "生活方式种草", desc: "真实使用场景，口吻像朋友推荐" },
-  { key: "compare", name: "前后对比", desc: "用之前 / 用之后对照，不点名竞品" },
-  { key: "unbox", name: "开箱体验", desc: "手持第一视角拆包、看细节、上手" },
-  { key: "mood", name: "质感大片", desc: "光影、材质、慢动作，旁白极少" },
+  {
+    key: "pain",
+    get name() {
+      return i18n.t("home:marketingPage.anglePain");
+    },
+    get desc() {
+      return i18n.t("home:marketingPage.anglePainDesc");
+    },
+  },
+  {
+    key: "feature",
+    get name() {
+      return i18n.t("home:marketingPage.angleFeature");
+    },
+    get desc() {
+      return i18n.t("home:marketingPage.angleFeatureDesc");
+    },
+  },
+  {
+    key: "lifestyle",
+    get name() {
+      return i18n.t("home:marketingPage.angleLifestyle");
+    },
+    get desc() {
+      return i18n.t("home:marketingPage.angleLifestyleDesc");
+    },
+  },
+  {
+    key: "compare",
+    get name() {
+      return i18n.t("home:marketingPage.angleCompare");
+    },
+    get desc() {
+      return i18n.t("home:marketingPage.angleCompareDesc");
+    },
+  },
+  {
+    key: "unbox",
+    get name() {
+      return i18n.t("home:marketingPage.angleUnbox");
+    },
+    get desc() {
+      return i18n.t("home:marketingPage.angleUnboxDesc");
+    },
+  },
+  {
+    key: "mood",
+    get name() {
+      return i18n.t("home:marketingPage.angleMood");
+    },
+    get desc() {
+      return i18n.t("home:marketingPage.angleMoodDesc");
+    },
+  },
 ];
 
 /** 角度的展示名；跟拍脚本的角度固定为 follow */
 export function angleName(key: MarketingAngle | "follow", angles: AngleOption[]): string {
-  if (key === "follow") return "跟拍";
+  if (key === "follow") return i18n.t("home:marketingPage.angleFollow");
   return angles.find((item) => item.key === key)?.name ?? key;
 }
 
 /** 环节的短名（环节进度条的小标签） */
 export const STEP_NAME: Record<MarketingStep, string> = {
-  facts: "事实卡",
-  reverse: "拆解",
-  follow: "跟拍",
-  create: "创意",
+  get facts() {
+    return i18n.t("home:marketingPage.stepFacts");
+  },
+  get reverse() {
+    return i18n.t("home:marketingPage.stepReverse");
+  },
+  get follow() {
+    return i18n.t("home:marketingPage.angleFollow");
+  },
+  get create() {
+    return i18n.t("home:marketingPage.stepCreate");
+  },
 };
 
 /** 商品出现方式的展示名 */
 export const PRODUCT_ROLE_NAME: Record<ProductRole, string> = {
-  none: "不出现",
-  dynamic: "动态出镜",
-  hero_real: "真实质感特写",
-  package_text: "包装文字清晰",
+  get none() {
+    return i18n.t("home:marketingPage.productNone");
+  },
+  get dynamic() {
+    return i18n.t("home:marketingPage.productDynamic");
+  },
+  get hero_real() {
+    return i18n.t("home:marketingPage.productHero");
+  },
+  get package_text() {
+    return i18n.t("home:marketingPage.productPackage");
+  },
 };
 
 /** 平台图标：用 lucide 图标名映射在组件里做，这里只放展示名 */

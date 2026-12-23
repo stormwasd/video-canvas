@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Reorder, useDragControls } from "motion/react";
 import { GripVertical, Pencil, Trash2 } from "lucide-react";
 
@@ -28,6 +29,7 @@ function AnnouncementRow({
   onEdit: () => void;
   onRemove: () => void;
 }) {
+  const { t } = useTranslation("admin");
   const controls = useDragControls();
   const meta = STATUS_META[item.status];
 
@@ -44,8 +46,8 @@ function AnnouncementRow({
     >
       <button
         type="button"
-        aria-label="拖动排序"
-        title="拖动排序"
+        aria-label={t("announcementRules.dragSort")}
+        title={t("announcementRules.dragSort")}
         onPointerDown={(event) => controls.start(event)}
         className="text-muted-foreground hover:bg-background hover:text-foreground focus-visible:ring-ring/50 grid h-8 w-5 shrink-0 cursor-grab touch-none place-items-center rounded-md outline-none focus-visible:ring-2 active:cursor-grabbing"
       >
@@ -63,19 +65,27 @@ function AnnouncementRow({
       <Switch
         checked={item.enabled}
         disabled={busy}
-        title={item.enabled ? "已启用" : "未启用"}
-        aria-label="启用"
+        title={
+          item.enabled ? t("announcementRules.enabledState") : t("announcementRules.disabledState")
+        }
+        aria-label={t("announcementRules.enable")}
         onCheckedChange={onToggle}
       />
       <div className="flex shrink-0 gap-0.5">
-        <Button variant="ghost" size="icon" aria-label="编辑" title="编辑" onClick={onEdit}>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={t("announcementRules.edit")}
+          title={t("announcementRules.edit")}
+          onClick={onEdit}
+        >
           <Pencil />
         </Button>
         <Button
           variant="ghost"
           size="icon"
-          aria-label="删除"
-          title="删除"
+          aria-label={t("announcementRules.delete")}
+          title={t("announcementRules.delete")}
           className="hover:text-destructive"
           onClick={onRemove}
         >

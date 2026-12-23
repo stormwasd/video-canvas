@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Music2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import type { AssetDto } from "@/api/asset/type";
 import { listOfficialVoices } from "@/api/official-voice";
@@ -38,17 +39,18 @@ export function OfficialVoiceMenuContent({
   loaded: boolean;
   onPick: (asset: AssetDto) => void;
 }) {
+  const { t } = useTranslation("canvas");
   return (
     <DropdownMenuGroup>
-      <DropdownMenuLabel>音色库</DropdownMenuLabel>
+      <DropdownMenuLabel>{t("officialVoicePicker.library")}</DropdownMenuLabel>
       {items.length === 0 && (
         <p className="text-muted-foreground px-1.5 py-2 text-xs">
-          {loaded ? "暂无音色" : "加载中…"}
+          {loaded ? t("officialVoicePicker.empty") : t("officialVoicePicker.loading")}
         </p>
       )}
       {items.map((asset) => (
         <DropdownMenuItem key={asset.id} onClick={() => onPick(asset)}>
-          <span className="truncate">{asset.fileName ?? "音色"}</span>
+          <span className="truncate">{asset.fileName ?? t("officialVoicePicker.voice")}</span>
         </DropdownMenuItem>
       ))}
     </DropdownMenuGroup>
@@ -66,6 +68,7 @@ export function OfficialVoicePicker({
   disabled?: boolean;
   onPick: (asset: AssetDto) => void;
 }) {
+  const { t } = useTranslation("canvas");
   const { items, loaded, load } = useOfficialVoices();
 
   return (
@@ -80,7 +83,7 @@ export function OfficialVoicePicker({
         className="border-border bg-background hover:bg-muted inline-flex h-7 items-center gap-1.5 rounded-[min(var(--radius-md),10px)] border px-2 text-xs font-medium disabled:opacity-50"
       >
         <Music2 className="size-3.5" />
-        音色库
+        {t("officialVoicePicker.library")}
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-60" align="start" sideOffset={6}>
         <OfficialVoiceMenuContent items={items} loaded={loaded} onPick={onPick} />

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Ban, CircleCheck, Diff, Gauge, Loader2, RotateCw, SearchX } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
@@ -108,16 +109,17 @@ function UserTable({
   onRetry: () => void;
   onClearFilters: () => void;
 }) {
+  const { t } = useTranslation("admin");
   const skeleton = useDelayedFlag(state === "loading", SKELETON_DELAY);
 
   if (state === "error") {
     return (
       <EmptyState className="m-4 mt-0">
-        <EmptyStateTitle>加载失败</EmptyStateTitle>
+        <EmptyStateTitle>{t("userManagement.loadFailed")}</EmptyStateTitle>
         <EmptyStateActions>
           <Button variant="outline" onClick={onRetry}>
             <RotateCw />
-            重试
+            {t("userManagement.retry")}
           </Button>
         </EmptyStateActions>
       </EmptyState>
@@ -131,12 +133,14 @@ function UserTable({
           <SearchX />
         </EmptyStateIcon>
         <EmptyStateTitle>
-          {filterText.trim() ? `没有匹配 “${filterText.trim()}” 的用户` : "没有匹配条件的用户"}
+          {filterText.trim()
+            ? t("userManagement.noMatchingQuery", { query: filterText.trim() })
+            : t("userManagement.noMatchingUsers")}
         </EmptyStateTitle>
         {filtering && (
           <EmptyStateActions>
             <Button variant="outline" onClick={onClearFilters}>
-              清除筛选
+              {t("userManagement.clearFilters")}
             </Button>
           </EmptyStateActions>
         )}
@@ -159,7 +163,7 @@ function UserTable({
           <TableRow className="hover:bg-transparent">
             <TableHead className="bg-muted/40 w-10 pl-3">
               <Checkbox
-                aria-label="全选当前页"
+                aria-label={t("userManagement.selectPage")}
                 disabled={loading}
                 checked={checkedCount > 0 && checkedCount === pageIds.length}
                 indeterminate={checkedCount > 0 && checkedCount < pageIds.length}
@@ -167,25 +171,27 @@ function UserTable({
               />
             </TableHead>
             <TableHead className="bg-muted/40 text-muted-foreground min-w-[200px] text-xs">
-              用户
+              {t("userManagement.user")}
             </TableHead>
-            <TableHead className="bg-muted/40 text-muted-foreground w-24 text-xs">角色</TableHead>
+            <TableHead className="bg-muted/40 text-muted-foreground w-24 text-xs">
+              {t("userManagement.role")}
+            </TableHead>
             <TableHead className="bg-muted/40 text-muted-foreground w-[88px] text-xs">
-              状态
+              {t("userManagement.status")}
             </TableHead>
             <TableHead className="bg-muted/40 text-muted-foreground w-[120px] text-right text-xs">
-              可用积分
+              {t("userManagement.availableCredits")}
             </TableHead>
             <TableHead className={cn("bg-muted/40 text-muted-foreground w-28 text-xs", WIDE_ONLY)}>
-              并发
+              {t("userManagement.concurrency")}
             </TableHead>
             <TableHead
               className={cn("bg-muted/40 text-muted-foreground w-[104px] text-xs", WIDE_ONLY)}
             >
-              最近活跃
+              {t("userManagement.lastActive")}
             </TableHead>
             <TableHead className="bg-muted/40 text-muted-foreground w-28 text-right text-xs">
-              操作
+              {t("userManagement.actions")}
             </TableHead>
           </TableRow>
         </TableHeader>
@@ -266,6 +272,7 @@ function UserRow({
   selection: UserSelection;
   onOpen: (id: number) => void;
 }) {
+  const { t } = useTranslation("admin");
   const [creditOpen, setCreditOpen] = useState(false);
   const [limitOpen, setLimitOpen] = useState(false);
   /** 记录按下勾选框那一刻 Shift 有没有按着：onCheckedChange 里拿不到修饰键 */
@@ -296,7 +303,7 @@ function UserRow({
       data-disabled={disabled || undefined}
       data-state={checked ? "selected" : undefined}
       tabIndex={0}
-      aria-label={`打开 ${user.username} 的详情`}
+      aria-label={t("userManagement.openDetail", { name: user.username })}
       className={cn(
         "group/row cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50",
         "data-[current=true]:bg-muted data-[disabled=true]:text-muted-foreground",
@@ -313,7 +320,7 @@ function UserRow({
           />
         )}
         <Checkbox
-          aria-label={`选择 ${user.username}`}
+          aria-label={t("userManagement.selectUser", { name: user.username })}
           checked={checked}
           onPointerDown={(event) => {
             shiftRef.current = event.shiftKey;
@@ -335,7 +342,9 @@ function UserRow({
             <div className="truncate font-medium">
               {user.username}
               {self && (
-                <span className="text-muted-foreground ml-1.5 text-xs font-normal">（你）</span>
+                <span className="text-muted-foreground ml-1.5 text-xs font-normal">
+                  {t("userManagement.you")}
+                </span>
               )}
             </div>
             <div className="text-muted-foreground truncate text-xs">{user.email || "—"}</div>
@@ -373,7 +382,11 @@ function UserRow({
               transition={SPRING}
             />
           </span>
-          {conc.custom && <span className="text-muted-foreground text-[11px]">自定</span>}
+          {conc.custom && (
+            <span className="text-muted-foreground text-[11px]">
+              {t("userManagement.customShort")}
+            </span>
+          )}
         </div>
       </TableCell>
       <TableCell className={cn("text-muted-foreground text-xs", WIDE_ONLY)}>
@@ -381,7 +394,7 @@ function UserRow({
       </TableCell>
       <TableCell className="w-28" {...stop}>
         <div className="flex items-center justify-end gap-0.5">
-          <RowHint label="调整并发上限" deny={limitDeny}>
+          <RowHint label={t("userManagement.adjustConcurrency")} deny={limitDeny}>
             <LimitPopover
               user={user}
               actions={actions}
@@ -393,20 +406,23 @@ function UserRow({
                   variant="ghost"
                   size="icon-sm"
                   disabled={!!limitDeny}
-                  aria-label={`调整 ${user.username} 的并发上限`}
+                  aria-label={t("userManagement.adjustUserLimit", { name: user.username })}
                 />
               }
             >
               <Gauge />
             </LimitPopover>
           </RowHint>
-          <RowHint label={disabled ? "启用" : "封禁"} deny={banDeny}>
+          <RowHint
+            label={disabled ? t("userManagement.enable") : t("userManagement.ban")}
+            deny={banDeny}
+          >
             <Button
               variant="ghost"
               size="icon-sm"
               disabled={!!banDeny || statusBusy}
               className={cn(!disabled && "text-destructive hover:text-destructive")}
-              aria-label={`${disabled ? "启用" : "封禁"} ${user.username}`}
+              aria-label={`${disabled ? t("userManagement.enable") : t("userManagement.ban")} ${user.username}`}
               onClick={() => void actions.setStatus(user, disabled ? "active" : "disabled")}
             >
               {statusBusy ? (
@@ -454,12 +470,13 @@ function StatusCell({ disabled }: { disabled: boolean }) {
 
 /** 积分格内容：主数字 + 有冻结时下方「冻结 N」，两个数字都会滚动 */
 function CreditValue({ user }: { user: UserListItem }) {
+  const { t } = useTranslation("admin");
   return (
     <>
       <AnimatedNumber value={user.available} className="font-mono font-medium" />
       {user.frozen > 0 && (
         <span className="text-muted-foreground text-xs tabular-nums">
-          冻结 <AnimatedNumber value={user.frozen} />
+          {t("userManagement.frozen")} <AnimatedNumber value={user.frozen} />
         </span>
       )}
     </>
@@ -483,6 +500,7 @@ function CreditCell({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const { t } = useTranslation("admin");
   if (deny) {
     return (
       <ReasonTooltip reason={deny}>
@@ -503,7 +521,7 @@ function CreditCell({
           type="button"
           whileTap={TAP}
           className={CREDIT_CELL}
-          aria-label={`调整 ${user.username} 的积分`}
+          aria-label={t("userManagement.adjustUserCredits", { name: user.username })}
         />
       }
     >

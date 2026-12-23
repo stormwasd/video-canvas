@@ -1,4 +1,5 @@
 import { useRef, useState, type CSSProperties } from "react";
+import { useTranslation } from "react-i18next";
 
 import { cn } from "@/lib/utils";
 
@@ -36,6 +37,7 @@ export function ResizeHandle({
   onReset: () => void;
   onNudge: (direction: -1 | 1) => void;
 }) {
+  const { t } = useTranslation("director");
   const vertical = orientation === "vertical";
   const [dragging, setDragging] = useState(false);
   const drag = useRef<{ origin: number; start: number } | null>(null);
@@ -48,7 +50,7 @@ export function ResizeHandle({
         role="separator"
         aria-orientation={vertical ? "vertical" : "horizontal"}
         aria-label={label}
-        title={`${label}：拖动调节，双击还原`}
+        title={t("resizeHandle.title", { label })}
         tabIndex={0}
         style={style}
         onPointerDown={(event) => {

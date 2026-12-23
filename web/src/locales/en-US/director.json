@@ -1,0 +1,195 @@
+{
+  "move": {
+    "tracks": "Keyframes",
+    "mode": "A→B move",
+    "from": "Start A",
+    "to": "End B",
+    "choose": "Select camera",
+    "swap": "Swap cameras",
+    "duration": "Move duration",
+    "play": "Play move",
+    "pause": "Pause move",
+    "reset": "Back to start",
+    "seek": "Move preview position",
+    "need": "Add a second camera in the preview to plan a move.",
+    "missing": "Select two different cameras.",
+    "hint": "Preview uses the starting aspect ratio. This move is temporary and keeps your keyframes.",
+    "invalid": "Waiting for cameras"
+  },
+  "cameraPresets": {
+    "fixed": {
+      "label": "Static",
+      "description": "Clear keyframes; the camera stays still the whole time"
+    },
+    "dollyIn": {
+      "label": "Dolly in",
+      "description": "Move toward the target along the line of sight; distance = distance to target × strength"
+    },
+    "dollyOut": {
+      "label": "Dolly out",
+      "description": "Move back along the line of sight; distance = distance to target × strength"
+    },
+    "panLeft": {
+      "label": "Pan left",
+      "description": "Camera stays put and turns left"
+    },
+    "panRight": {
+      "label": "Pan right",
+      "description": "Camera stays put and turns right"
+    },
+    "tiltUp": {
+      "label": "Tilt up",
+      "description": "Camera stays put and tilts up"
+    },
+    "tiltDown": {
+      "label": "Tilt down",
+      "description": "Camera stays put and tilts down"
+    },
+    "truckLeft": {
+      "label": "Truck left",
+      "description": "Camera slides left; facing stays the same"
+    },
+    "truckRight": {
+      "label": "Truck right",
+      "description": "Camera slides right; facing stays the same"
+    },
+    "craneUp": {
+      "label": "Crane up",
+      "description": "Rise vertically while keeping the target in view"
+    },
+    "craneDown": {
+      "label": "Crane down",
+      "description": "Lower vertically (no lower than 0.2 m) while keeping the target in view"
+    },
+    "orbit": {
+      "label": "Orbit",
+      "description": "Circle the target horizontally, baking a keyframe every 0.5 s"
+    },
+    "follow": {
+      "label": "Follow",
+      "description": "Keep the starting offset from the target character, following their blocking with a keyframe every 0.5 s"
+    },
+    "followNoTarget": "No character to follow. Set \"Look at\" in the camera properties.",
+    "followNoKeys": "\"{{name}}\" has no blocking keyframes yet, so Follow acts like a static camera. Add blocking keyframes to the character first."
+  },
+  "open": {
+    "noWebgl": "This browser does not support 3D (WebGL2). Open Director Studio in an up-to-date version of Chrome or Edge.",
+    "otherExporting": "Another Director Studio session is exporting. Wait for it to finish."
+  },
+  "sceneTooLarge": "Scene is too large ({{size}} KB). The limit is {{max}} KB.",
+  "export": {
+    "noEncodedData": "The encoder returned no data",
+    "cameraMissing": "Camera not found",
+    "canceled": "Export canceled",
+    "frameFailed": "Couldn't export the frame",
+    "unsupported": "This browser does not support H.264 encoding. Export in an up-to-date version of Chrome or Edge.",
+    "failed": "Export failed"
+  },
+  "x": "x",
+  "viewport": {
+    "unrecordedShort": "Not recorded · Press K",
+    "unrecorded": "Not recorded · Press K to set a keyframe"
+  },
+  "host": {
+    "loadFailed": "Couldn't load Director Studio. Check your connection and try again.",
+    "opening": "Opening Director Studio",
+    "stage": {
+      "engine": "Loading the 3D engine…",
+      "models": "Loading character models…",
+      "ready": "Opening Director Studio…"
+    }
+  },
+  "assets-width": "assets width",
+  "figureModel": {
+    "badSize": "Invalid character model dimensions",
+    "noSkinnedMesh": "The character model has no skinned mesh",
+    "requestFailed": "Couldn't load character model (HTTP {{status}})"
+  },
+  "props": {
+    "box": "Cube",
+    "cylinder": "Cylinder",
+    "sphere": "Sphere",
+    "plane": "Plane",
+    "table": "Table",
+    "chair": "Chair",
+    "sofa": "Sofa",
+    "bed": "Bed",
+    "cabinet": "Cabinet",
+    "door": "Door",
+    "wall": "Wall",
+    "stairs": "Stairs",
+    "car": "Car",
+    "tree": "Tree"
+  },
+  "propCategories": {
+    "geometry": "Geometry",
+    "object": "Objects"
+  },
+  "defaultNames": {
+    "prop": "{{name}} {{n}}",
+    "character": "Character {{letter}}",
+    "camera": "Camera {{n}}"
+  },
+  "title": "Director Studio",
+  "nodeBody": {
+    "intro": "Design characters, camera positions, and shots in 3D",
+    "enter": "Open Director Studio"
+  },
+  "sharedPreview": {
+    "loading": "Loading scene…",
+    "play": "Play",
+    "pause": "Pause",
+    "progress": "Playback progress",
+    "time": "{{time}} / {{duration}} s",
+    "viewCamera": "View camera"
+  },
+  "viewMode": {
+    "menu": "View angle",
+    "director": "Director view",
+    "addCameraFirst": "Add a camera first",
+    "switch": "Switch view",
+    "cameraWithName": "Camera view · {{name}}"
+  },
+  "limits": {
+    "character": "Up to {{max}} characters",
+    "prop": "Up to {{max}} props",
+    "camera": "Up to {{max}} cameras"
+  },
+  "preview": {
+    "newCamera": "Add camera",
+    "float": "Switch to floating window",
+    "split": "Switch to split view",
+    "noCameras": "No cameras yet",
+    "addCamera": "Add a camera"
+  },
+  "resizeHandle": {
+    "title": "{{label}}: Drag to resize, double-click to reset"
+  },
+  "poses": {
+    "stand": "Stand",
+    "walk": "Walk",
+    "run": "Run",
+    "sit": "Sit",
+    "crouch": "Crouch",
+    "point": "Point",
+    "armsCrossed": "Cross arms",
+    "wave": "Wave",
+    "talk": "Talk",
+    "raiseHand": "Raise hand",
+    "lookBack": "Look back",
+    "lying": "Lie down"
+  },
+  "figures": {
+    "male": "Male",
+    "female": "Female"
+  },
+  "panels": {
+    "assets": "Assets",
+    "sidebar": "Layers and properties",
+    "timeline": "Open timeline",
+    "collapse": "Collapse timeline",
+    "more": "More tools",
+    "preview": "Camera preview",
+    "failed": "3D view unavailable. Close the director and try again."
+  }
+}

@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { useCallback, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -49,14 +50,14 @@ export function useCanvasImport(onImported: () => void) {
         if (outcome.kind === "error") return;
         if (outcome.kind === "cancelled") {
           // 取消只是不再等待：请求可能恰好在提交后才到达，画布已经建好，所以要刷新列表让用户看到
-          toast.info("已取消导入");
+          toast.info(i18n.t("canvas:useCanvasImport.cancelled"));
           onImported();
           return;
         }
 
         onImported();
         if (outcome.kind === "opened") {
-          toast.success(`已导入「${outcome.title}」`);
+          toast.success(i18n.t("canvas:useCanvasImport.imported", { title: outcome.title }));
           navigate(`/canvas/${outcome.canvasId}`);
         } else {
           setPending(outcome);

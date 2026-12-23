@@ -9,6 +9,7 @@ import {
   Trash2,
   Video,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -45,6 +46,7 @@ export function ShotRowMenu({
   /** 这一行已经建过视频节点：菜单项叫「重新生成视频」 */
   hasVideoNode: boolean;
 }) {
+  const { t } = useTranslation("storyboard");
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const run = (fn: () => void) => () => {
@@ -65,7 +67,7 @@ export function ShotRowMenu({
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={`第 ${number} 镜的操作`}
+            aria-label={t("menu.label", { number })}
             className="nodrag text-muted-foreground opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100"
           />
         }
@@ -79,13 +81,13 @@ export function ShotRowMenu({
       >
         {confirming ? (
           <div className="flex flex-col gap-3 p-3">
-            <p className="text-sm font-medium">删除第 {number} 镜？</p>
+            <p className="text-sm font-medium">{t("menu.confirmRemove", { number })}</p>
             <div className="flex justify-end gap-2">
               <Button variant="ghost" size="sm" onClick={() => setConfirming(false)}>
-                取消
+                {t("actions.cancel")}
               </Button>
               <Button variant="destructive" size="sm" onClick={run(onRemove)}>
-                删除
+                {t("actions.delete")}
               </Button>
             </div>
           </div>
@@ -93,24 +95,24 @@ export function ShotRowMenu({
           <>
             <button type="button" className={ITEM_CLASS} onClick={run(onGenerateImage)}>
               {hasImageNode ? <RefreshCw /> : <Image />}
-              {hasImageNode ? "重新生成分镜图" : "生成分镜图"}
+              {hasImageNode ? t("menu.regenerateImage") : t("menu.generateImage")}
             </button>
             <button type="button" className={ITEM_CLASS} onClick={run(onGenerateVideo)}>
               <Video />
-              {hasVideoNode ? "重新生成视频" : "生成视频"}
+              {hasVideoNode ? t("menu.regenerateVideo") : t("menu.generateVideo")}
             </button>
             <div role="separator" className="bg-chrome-border mx-2 my-1 h-px" />
             <button type="button" className={ITEM_CLASS} onClick={run(() => onInsert("before"))}>
               <ArrowUpToLine />
-              在上方插入
+              {t("menu.insertAbove")}
             </button>
             <button type="button" className={ITEM_CLASS} onClick={run(() => onInsert("after"))}>
               <ArrowDownToLine />
-              在下方插入
+              {t("menu.insertBelow")}
             </button>
             <button type="button" className={ITEM_CLASS} onClick={run(onDuplicate)}>
               <Copy />
-              复制镜头
+              {t("menu.duplicate")}
             </button>
             <div role="separator" className="bg-chrome-border mx-2 my-1 h-px" />
             <button
@@ -119,7 +121,7 @@ export function ShotRowMenu({
               onClick={() => setConfirming(true)}
             >
               <Trash2 />
-              删除镜头
+              {t("menu.remove")}
             </button>
           </>
         )}

@@ -2,6 +2,7 @@ import type { CanvasVersion } from "@/utils/canvas/collaboration-version";
 
 import { useEffect, useRef, useState } from "react";
 import { AtSign } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import type { CanvasMention } from "@/api/canvas/collaboration";
 import type { CanvasMentionsAdapter } from "@/components/canvas-workbench/canvas-session";
@@ -29,6 +30,7 @@ export function CanvasMentionNotice({
   open: (id: string) => void;
   adapter: CanvasMentionsAdapter;
 }) {
+  const { t } = useTranslation("collab");
   const [key] = useState(() =>
     JSON.stringify(["canvas-mention", getCurrentUserId(), canvasId, epoch]),
   );
@@ -73,8 +75,8 @@ export function CanvasMentionNotice({
   const label = items.length === 20 ? "20+" : String(items.length);
   return (
     <ChromeButton
-      aria-label={`查看提及提醒（${label}）`}
-      title="查看提及提醒"
+      aria-label={t("workbench.mentionsCount", { label })}
+      title={t("workbench.mentions")}
       onClick={() => {
         cursor.current = first.id;
         setItems(items.slice(1));

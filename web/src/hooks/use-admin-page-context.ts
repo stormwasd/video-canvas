@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
 
 import type { AdminPageContext } from "@/api/agent/type";
@@ -25,6 +26,7 @@ export function useAdminPageContext(): {
   /** 移除一个标签 */
   remove: (id: string) => void;
 } {
+  useTranslation("admin");
   const { pathname } = useLocation();
   const hints = useAdminPageHints((s) => s.hints);
   const [removed, setRemoved] = useState<{ path: string; ids: ReadonlySet<ContextChipId> }>({
@@ -32,10 +34,7 @@ export function useAdminPageContext(): {
     ids: NO_CHIPS,
   });
   const dismissed = removed.path === pathname ? removed.ids : NO_CHIPS;
-  const chips = useMemo(
-    () => pageContextChips(pathname, hints).filter((c) => !dismissed.has(c.id)),
-    [pathname, hints, dismissed],
-  );
+  const chips = pageContextChips(pathname, hints).filter((c) => !dismissed.has(c.id));
   const context = useMemo(
     () => buildPageContext(pathname, hints, dismissed),
     [pathname, hints, dismissed],

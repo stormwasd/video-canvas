@@ -1,4 +1,5 @@
 import type { UpgradeInfo, UpgradeRunStatus, UpgradeState } from "@/api/admin/system/type.d";
+import i18n from "i18next";
 
 /** 手动升级的一步：说明 + 可复制的命令 */
 export interface ManualStep {
@@ -17,21 +18,24 @@ export interface ManualStep {
 export function manualUpgradeCommands(current: string, target: string): ManualStep[] {
   return [
     {
-      title: "备份数据库",
+      title: i18n.t("admin:upgrade.backupDatabase"),
       command: `docker compose exec -T postgres pg_dump -U postgres -Fc video_canvas > backup-${current}-$(date +%Y%m%d%H%M).dump`,
     },
-    { title: `把部署目录 .env 里的版本改为 ${target}`, command: `IMAGE_TAG=${target}` },
-    { title: "拉取镜像并重建", command: "docker compose pull && docker compose up -d" },
+    { title: i18n.t("admin:upgrade.changeImageTag", { target }), command: `IMAGE_TAG=${target}` },
+    {
+      title: i18n.t("admin:upgrade.pullAndRebuild"),
+      command: "docker compose pull && docker compose up -d",
+    },
   ];
 }
 
 /** 界面上的升级步骤，与 update.sh 的阶段一一对应 */
 export const UPGRADE_STEPS = [
-  "准备",
-  "拉取镜像",
-  "备份数据库",
-  "重建服务（新版本启动时自动迁移数据库）",
-  "等待新版本就绪",
+  "admin:upgrade.prepare",
+  "admin:upgrade.pullImage",
+  "admin:upgrade.backupDatabase",
+  "admin:upgrade.rebuild",
+  "admin:upgrade.waitReady",
 ] as const;
 
 /** update.sh 的阶段 → 界面第几步；rollback 发生在重建之后，停在最后一步 */
@@ -116,11 +120,11 @@ export function isRunFinished(info: UpgradeInfo, target: string, baseline: strin
  * @returns 原因文案或 null
  */
 export function upgradeBlockReason(info: UpgradeInfo | null, isSuperAdmin: boolean): string | null {
-  if (!isSuperAdmin) return "仅超级管理员可升级";
-  if (!info) return "正在读取升级状态";
-  if (!info.available) return info.unavailable_reason || "一键升级未启用";
-  if (info.uses_latest) return "部署使用 latest 镜像，无法确认版本也无法回退，不能一键升级";
-  if (info.running) return "已有升级在进行中";
+  if (!isSuperAdmin) return i18n.t("admin:upgrade.onlySuperAdmin");
+  if (!info) return i18n.t("admin:upgrade.readingStatus");
+  if (!info.available) return info.unavailable_reason || i18n.t("admin:upgrade.notEnabled");
+  if (info.uses_latest) return i18n.t("admin:upgrade.latestUnavailable");
+  if (info.running) return i18n.t("admin:upgrade.alreadyRunning");
   return null;
 }
 

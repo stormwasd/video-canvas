@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ArrowDown, ArrowUp, Star, Trash2, X } from "lucide-react";
 
 import type {
@@ -100,6 +101,7 @@ export function OpsEditor({
   ops: GenerationOp[];
   onChange: (next: GenerationOp[]) => void;
 }) {
+  const { t } = useTranslation("admin");
   const all = OPS_OF_KIND[kind] ?? [];
   const toggle = (op: GenerationOp) => {
     const next = all.filter((item) => (item === op ? !ops.includes(op) : ops.includes(item)));
@@ -107,7 +109,7 @@ export function OpsEditor({
   };
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="生成方式">
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t("ai.generationMode")}>
         {all.map((op) => (
           <ToggleChip key={op} pressed={ops.includes(op)} onClick={() => toggle(op)}>
             {OP_LABEL[op]}
@@ -122,7 +124,9 @@ export function OpsEditor({
               className={cn("border-b last:border-0", !ops.includes(op) && "opacity-40")}
             >
               <td className="w-24 py-1.5 font-medium">{OP_LABEL[op]}</td>
-              <td className="text-muted-foreground py-1.5">提示词 + {OP_REFS[op]}</td>
+              <td className="text-muted-foreground py-1.5">
+                {t("ai.promptPlus")} {OP_REFS[op]}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -139,15 +143,16 @@ export function ContextEditor({
   value: { window: number; output: number } | undefined;
   onChange: (next: { window: number; output: number }) => void;
 }) {
+  const { t } = useTranslation("admin");
   const window = value?.window ?? 0;
   const output = value?.output ?? 0;
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
       <label className="flex items-center gap-2">
-        上下文窗口
+        {t("ai.contextWindow")}
         <IntInput
           id="model-context-window"
-          label="上下文窗口"
+          label={t("ai.contextWindow")}
           value={window}
           range={LIMITS.contextWindow}
           className="w-32"
@@ -156,9 +161,9 @@ export function ContextEditor({
         <span className="text-muted-foreground text-xs">Token</span>
       </label>
       <label className="flex items-center gap-2">
-        最大输出
+        {t("ai.maxOutput")}
         <IntInput
-          label="最大输出"
+          label={t("ai.maxOutput")}
           value={output}
           range={LIMITS.contextOutput}
           className="w-28"
@@ -179,6 +184,7 @@ export function RefCardEditor({
   value: RefSpec;
   onChange: (next: RefSpec) => void;
 }) {
+  const { t } = useTranslation("admin");
   return (
     <div className={cn("rounded-lg border p-3", !value.on && "bg-muted/30")}>
       <div className="flex items-center gap-2">
@@ -195,7 +201,9 @@ export function RefCardEditor({
           }
         />
         <span className="text-sm font-medium">{REF_LABEL[kind]}</span>
-        <span className="text-muted-foreground ml-auto text-xs">用于：{REF_USED[kind]}</span>
+        <span className="text-muted-foreground ml-auto text-xs">
+          {t("ai.usedFor")} {REF_USED[kind]}
+        </span>
       </div>
       {value.on && (
         <div className="mt-3 space-y-2">
@@ -350,6 +358,7 @@ function NumberEditor({
   field: ParamField;
   onChange: (next: ParamField) => void;
 }) {
+  const { t } = useTranslation("admin");
   const min = field.min;
   const max = field.max;
   const def = typeof field.default === "number" ? field.default : undefined;
@@ -364,10 +373,10 @@ function NumberEditor({
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
         {(
           [
-            ["最小", "min", min],
-            ["最大", "max", max],
-            ["默认", "default", def],
-            ["步长", "step", step],
+            [t("ai.minimum"), "min", min],
+            [t("ai.maximum"), "max", max],
+            [t("ai.defaultValue"), "default", def],
+            [t("ai.step"), "step", step],
           ] as const
         ).map(([text, key, value]) => (
           <label key={key} className="flex items-center gap-1.5">
@@ -382,7 +391,7 @@ function NumberEditor({
           </label>
         ))}
         <label className="flex items-center gap-1.5">
-          单位
+          {t("ai.unit")}
           <Input
             aria-label={`${field.label}单位`}
             className="h-8 w-14 text-xs"
@@ -400,8 +409,8 @@ function NumberEditor({
           />
         </div>
         <div className="text-muted-foreground mt-1 flex justify-between text-[10px] tabular-nums">
-          <span>最短 {min ?? "?"}</span>
-          <span>最长 {max ?? "?"}</span>
+          <span>{t("ai.shortest", { value: min ?? "?" })}</span>
+          <span>{t("ai.longest", { value: max ?? "?" })}</span>
         </div>
       </div>
     </div>
@@ -428,6 +437,7 @@ export function ParamRowEditor({
   onMove: (direction: -1 | 1) => void;
   onRemove: () => void;
 }) {
+  const { t } = useTranslation("admin");
   const canSpec = field.type === "enum" || field.type === "boolean";
   return (
     <div className={cn("rounded-lg border p-3", error && "border-destructive/50")}>
@@ -439,11 +449,11 @@ export function ParamRowEditor({
           onChange={(event) => onChange({ ...field, label: event.target.value })}
         />
         <code className="text-muted-foreground bg-muted rounded px-1.5 py-0.5 text-xs">{name}</code>
-        <Tag>{{ enum: "枚举", number: "数字", boolean: "开关" }[field.type]}</Tag>
-        {field.fanout && <Tag tone="violet">拆成 N 个任务</Tag>}
-        {field.spec && <Tag tone="info">规格价格维度</Tag>}
+        <Tag>{t(`ai.paramType.${field.type}`)}</Tag>
+        {field.fanout && <Tag tone="violet">{t("ai.splitTasks")}</Tag>}
+        {field.spec && <Tag tone="info">{t("ai.priceDimension")}</Tag>}
         <label className="ml-auto flex items-center gap-1.5 text-xs">
-          开放给用户
+          {t("ai.openToUsers")}
           <Switch
             size="sm"
             checked={field.open}
@@ -478,7 +488,7 @@ export function ParamRowEditor({
         {field.type === "number" && <NumberEditor field={field} onChange={onChange} />}
         {field.type === "boolean" && (
           <label className="flex items-center gap-2 text-xs">
-            默认开启
+            {t("ai.defaultOn")}
             <Switch
               size="sm"
               checked={field.default === true}
@@ -492,7 +502,7 @@ export function ParamRowEditor({
         <div className="text-muted-foreground mt-3 flex flex-wrap items-center gap-x-4 text-xs">
           {canSpec && (
             <label className="flex items-center gap-1.5">
-              作为规格价格维度
+              {t("ai.priceDimension")}
               <Switch
                 size="sm"
                 checked={!!field.spec}
@@ -501,7 +511,7 @@ export function ParamRowEditor({
               />
             </label>
           )}
-          {!field.open && <span>不开放，按默认值发送</span>}
+          {!field.open && <span>{t("ai.closedUsesDefault")}</span>}
         </div>
       )}
       {error && <p className="text-destructive mt-2 text-xs">{error}</p>}

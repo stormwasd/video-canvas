@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import type { StoragePreset, StorageProvider, StorageView } from "@/api/admin/storage/type";
 import { formatShortTime } from "@/utils/time";
 
@@ -34,7 +35,7 @@ export function isFieldLocked(
  * @param assetCount 引用这套存储的素材数
  */
 export const lockReason = (assetCount: number) =>
-  `已有 ${formatCount(assetCount)} 个素材引用，修改会导致它们无法访问；如需换桶请新建存储`;
+  i18n.t("admin:storageRules.lockReason", { count: formatCount(assetCount) });
 
 /**
  * 不能设为默认的原因；可以设为默认时返回 null。
@@ -42,10 +43,10 @@ export const lockReason = (assetCount: number) =>
  * @param view 存储视图
  */
 export function defaultBlockReason(view: StorageView): string | null {
-  if (view.is_default) return "已是默认存储";
+  if (view.is_default) return i18n.t("admin:storageRules.alreadyDefault");
   if (view.builtin) return null;
-  if (!view.check) return "还没有测试通过，请先测试连接";
-  if (!view.check.ok) return "最近一次测试未通过，不能设为默认";
+  if (!view.check) return i18n.t("admin:storageRules.notTestedYet");
+  if (!view.check.ok) return i18n.t("admin:storageRules.testFailed");
   return null;
 }
 
@@ -55,17 +56,18 @@ export function defaultBlockReason(view: StorageView): string | null {
  * @param view 存储视图
  */
 export function deleteBlockReason(view: StorageView): string | null {
-  if (view.builtin) return "内置存储不可删除";
-  if (view.is_default) return "默认存储不可删除，请先把其他存储设为默认";
-  if (view.asset_count > 0) return `被 ${formatCount(view.asset_count)} 个素材引用，不可删除`;
+  if (view.builtin) return i18n.t("admin:storageRules.builtinCannotDelete");
+  if (view.is_default) return i18n.t("admin:storageRules.defaultCannotDelete");
+  if (view.asset_count > 0)
+    return i18n.t("admin:storageRules.assetCannotDelete", { count: formatCount(view.asset_count) });
   return null;
 }
 
 /** 签名有效期 → 文本，如 15 分钟、1 小时 */
 export function formatTtl(sec: number): string {
-  if (sec % 3600 === 0) return `${sec / 3600} 小时`;
-  if (sec % 60 === 0) return `${sec / 60} 分钟`;
-  return `${sec} 秒`;
+  if (sec % 3600 === 0) return i18n.t("admin:storageRules.hours", { count: sec / 3600 });
+  if (sec % 60 === 0) return i18n.t("admin:storageRules.minutes", { count: sec / 60 });
+  return i18n.t("admin:storageRules.seconds", { count: sec });
 }
 
 /** 签名有效期 → 列表里的短文本，如 15m、1h */
@@ -91,9 +93,9 @@ export function ttlOptions(current: number): { value: number; label: string }[] 
 
 /** 列表里“访问方式”列的文本 */
 export function accessLabel(view: StorageView): string {
-  if (view.provider === "local") return "/files 直出";
-  if (view.access === "public") return "公开 · CDN";
-  return `私有 · 签名 ${shortTtl(view.signed_ttl_sec)}`;
+  if (view.provider === "local") return i18n.t("admin:storageRules.localAccess");
+  if (view.access === "public") return i18n.t("admin:storageRules.publicCdn");
+  return i18n.t("admin:storageRules.privateSigned", { ttl: shortTtl(view.signed_ttl_sec) });
 }
 
 /**
@@ -118,7 +120,7 @@ export function storageLocation(
  * @param presets 预设列表
  */
 export function providerLabel(provider: StorageProvider, presets: StoragePreset[]): string {
-  if (provider === "local") return "本地磁盘";
+  if (provider === "local") return i18n.t("admin:storageRules.localDisk");
   return presets.find((item) => item.provider === provider)?.name ?? provider;
 }
 
@@ -141,10 +143,17 @@ export function checkStatus(view: StorageView): CheckStatus {
   if (!check) {
     return {
       tone: "neutral",
-      label: view.builtin ? "无需测试" : "未测试",
+      label: view.builtin
+        ? i18n.t("admin:storageRules.noTest")
+        : i18n.t("admin:storageRules.untested"),
       detail: "",
     };
   }
-  if (check.ok) return { tone: "success", label: "正常", detail: formatShortTime(check.at) };
-  return { tone: "danger", label: "失败", detail: check.error };
+  if (check.ok)
+    return {
+      tone: "success",
+      label: i18n.t("admin:storageRules.healthy"),
+      detail: formatShortTime(check.at),
+    };
+  return { tone: "danger", label: i18n.t("admin:storageRules.failed"), detail: check.error };
 }

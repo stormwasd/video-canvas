@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { MotionConfig, motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
@@ -26,6 +27,7 @@ const TAB_ORDER: readonly AssetsTab[] = ["history", "library", "official", "huma
  * 各范围自己管内容和下面那条半透明工具条（筛选、搜索、新建）；分段控件放在标题旁不随范围重新挂载，滑块动画是连续的。
  */
 export default function AssetsPage() {
+  const { t } = useTranslation("editor");
   const [params, setParams] = useSearchParams();
   const parsed = parseAssetsParams(params);
   const humansHidden = useFilingUnconfigured();
@@ -53,18 +55,20 @@ export default function AssetsPage() {
   return (
     <div className="mx-auto w-full max-w-320 px-4 pb-24 md:px-10">
       <div className="flex flex-wrap items-center gap-5 pt-3 md:pt-5">
-        <h1 className="text-[28px] font-semibold tracking-[-0.025em] md:text-[34px]">资产</h1>
+        <h1 className="text-[28px] font-semibold tracking-[-0.025em] md:text-[34px]">
+          {t("assetsUi.title")}
+        </h1>
         <Segmented<AssetsTab>
           variant="track"
           size="md"
-          label="资产范围"
+          label={t("assetsUi.scope")}
           value={route.tab}
           onChange={(tab) => go({ tab, folder: null })}
           options={[
-            { value: "history", label: "生成历史" },
-            { value: "library", label: "个人资产库" },
-            { value: "official", label: "音色库" },
-            ...(humansHidden ? [] : [{ value: "humans" as const, label: "真人库" }]),
+            { value: "history", label: t("assetsUi.history") },
+            { value: "library", label: t("assetsUi.library") },
+            { value: "official", label: t("assetsUi.official") },
+            ...(humansHidden ? [] : [{ value: "humans" as const, label: t("assetsUi.humans") }]),
           ]}
         />
       </div>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { useTrimStore } from "@/store/trim";
 import { formatMediaDuration } from "@/utils/canvas/media-lod";
@@ -24,6 +25,7 @@ export function TrimStage({
   aspect: number;
   poster?: string;
 }) {
+  const { t } = useTranslation("canvas");
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [paused, setPaused] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -121,13 +123,13 @@ export function TrimStage({
         />
         {failed && (
           <div className="absolute inset-0 grid place-items-center bg-black/70 text-sm text-white/80">
-            读不出视频画面
+            {t("trimStage.unreadable")}
           </div>
         )}
         <div className="nodrag nowheel absolute inset-x-0 bottom-0 flex items-center gap-3 bg-gradient-to-t from-black/50 to-transparent px-4 pt-10 pb-3 text-white">
           <button
             type="button"
-            aria-label={paused ? "播放" : "暂停"}
+            aria-label={paused ? t("trimStage.play") : t("trimStage.pause")}
             disabled={locked}
             onClick={toggle}
             className="grid size-6 shrink-0 place-items-center disabled:opacity-40"
@@ -156,7 +158,7 @@ export function TrimStage({
           </span>
           <button
             type="button"
-            aria-label={muted ? "预览开声音" : "预览静音"}
+            aria-label={muted ? t("trimStage.unmute") : t("trimStage.mute")}
             aria-pressed={muted}
             onClick={() => setMuted((value) => !value)}
             className="grid size-6 shrink-0 place-items-center"

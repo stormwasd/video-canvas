@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -43,6 +44,7 @@ export function SmtpPasswordDialog({
 }
 
 function PasswordBody({ onClose, onReplaced }: { onClose: () => void; onReplaced: () => void }) {
+  const { t } = useTranslation("admin");
   const aliveRef = useAliveRef();
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -56,7 +58,7 @@ function PasswordBody({ onClose, onReplaced }: { onClose: () => void; onReplaced
     try {
       await replaceSmtpPassword(body);
       if (!aliveRef.current) return;
-      toast.success("SMTP 密码已替换");
+      toast.success(t("email.passwordReplaced"));
       onReplaced();
       onClose();
     } catch {
@@ -75,9 +77,9 @@ function PasswordBody({ onClose, onReplaced }: { onClose: () => void; onReplaced
       }}
     >
       <DialogHeader>
-        <DialogTitle>替换密码</DialogTitle>
+        <DialogTitle>{t("email.replacePassword")}</DialogTitle>
       </DialogHeader>
-      <FormField label="SMTP 密码" htmlFor="smtp-new-password" required>
+      <FormField label={t("email.smtpPassword")} htmlFor="smtp-new-password" required>
         <Input
           id="smtp-new-password"
           type="password"
@@ -92,11 +94,11 @@ function PasswordBody({ onClose, onReplaced }: { onClose: () => void; onReplaced
       </FormField>
       <DialogFooter>
         <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
-          取消
+          {t("shell.cancel")}
         </Button>
         <Button type="submit" disabled={!ready || busy}>
           {busy && <Loader2 className="animate-spin" />}
-          替换
+          {t("email.replace")}
         </Button>
       </DialogFooter>
     </form>

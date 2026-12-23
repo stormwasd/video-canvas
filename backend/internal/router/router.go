@@ -86,6 +86,7 @@ func New(mode, jwtSecret string, h Handlers) *gin.Engine {
 	r := gin.New()
 	r.Use(
 		middleware.RequestID(),
+		middleware.Locale(),
 		middleware.Logger(),
 		middleware.Recovery(),
 		middleware.CORS(),

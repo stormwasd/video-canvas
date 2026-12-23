@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import type { EpisodeSummary } from "@/api/drama/type";
 
 /** 卡片状态徽标的色调 */
@@ -38,19 +39,27 @@ export function episodeCardView(
       return {
         badge: {
           tone: all ? "success" : "running",
-          text: `${episode.doneSegmentCount}/${episode.segmentCount} 片段已出视频`,
+          text: i18n.t("home:marketingPage.segmentsDone", {
+            done: episode.doneSegmentCount,
+            total: episode.segmentCount,
+          }),
         },
-        action: { kind: "enter", label: "进入制作", showCredits: false, disabledReason: null },
+        action: {
+          kind: "enter",
+          label: i18n.t("home:marketingPage.enterProduction"),
+          showCredits: false,
+          disabledReason: null,
+        },
       };
     }
     case "generating":
       return {
-        badge: { tone: "running", text: "生成脚本中" },
+        badge: { tone: "running", text: i18n.t("home:marketingPage.generatingScript") },
         action: {
           kind: "generating",
-          label: "生成中…",
+          label: i18n.t("presets:studioArea.generating"),
           showCredits: false,
-          disabledReason: "分镜脚本生成中",
+          disabledReason: i18n.t("home:marketingPage.storyboardGenerating"),
         },
       };
     default:
@@ -58,18 +67,25 @@ export function episodeCardView(
   }
   if (!episode.locked) {
     return {
-      badge: { tone: "warning", text: "需先资产拆解" },
-      action: { kind: "breakdown", label: "去拆解", showCredits: false, disabledReason: null },
+      badge: { tone: "warning", text: i18n.t("home:marketingPage.needsBreakdown") },
+      action: {
+        kind: "breakdown",
+        label: i18n.t("home:marketingPage.breakdown"),
+        showCredits: false,
+        disabledReason: null,
+      },
     };
   }
   const failed = episode.storyboardStatus === "failed";
   return {
     badge: failed
-      ? { tone: "destructive", text: "脚本生成失败" }
-      : { tone: "muted", text: "待生成脚本" },
+      ? { tone: "destructive", text: i18n.t("presets:studioArea.scriptGenerationFailed") }
+      : { tone: "muted", text: i18n.t("home:marketingPage.pendingScript") },
     action: {
       kind: "storyboard",
-      label: failed ? "重新生成脚本" : "生成脚本",
+      label: failed
+        ? i18n.t("home:marketingPage.generateAgain")
+        : i18n.t("home:marketingPage.generateScript"),
       showCredits: true,
       disabledReason: context.busyReason,
     },

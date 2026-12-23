@@ -15,6 +15,7 @@ import (
 	"video-canvas/internal/model"
 	"video-canvas/internal/payment"
 	"video-canvas/internal/pkg/errcode"
+	"video-canvas/internal/pkg/i18n"
 	"video-canvas/internal/pkg/logger"
 	"video-canvas/internal/repository"
 )
@@ -33,24 +34,24 @@ func newOrderNo(now time.Time) (string, error) {
 func (s *PaymentService) methodRoute(ctx context.Context, st *paymentSettings, method string) (key, reason string, err error) {
 	key = st.Methods[method]
 	if key == "" {
-		return "", "未配置承接渠道", nil
+		return "", i18n.T(i18n.FromContext(ctx), "payment.routeMissing", "未配置承接渠道", nil), nil
 	}
 	p, ok := s.registry.Get(key)
 	if !ok {
-		return "", "承接渠道不存在", nil
+		return "", i18n.T(i18n.FromContext(ctx), "payment.routeUnknown", "承接渠道不存在", nil), nil
 	}
 	ch, err := s.channels.GetChannel(ctx, key)
 	if errors.Is(err, repository.ErrNotFound) {
-		return "", "承接渠道尚未配置", nil
+		return "", i18n.T(i18n.FromContext(ctx), "payment.routeNotConfigured", "承接渠道尚未配置", nil), nil
 	}
 	if err != nil {
 		return "", "", err
 	}
 	if !ch.Enabled {
-		return "", "承接渠道已停用", nil
+		return "", i18n.T(i18n.FromContext(ctx), "payment.routeDisabled", "承接渠道已停用", nil), nil
 	}
 	if !slices.Contains(p.Capabilities().Methods, method) {
-		return "", "承接渠道不支持该支付方式", nil
+		return "", i18n.T(i18n.FromContext(ctx), "payment.routeUnsupported", "承接渠道不支持该支付方式", nil), nil
 	}
 	return key, "", nil
 }
@@ -144,7 +145,7 @@ func (s *PaymentService) prepareOrder(ctx context.Context, userID uint64, req *m
 		return nil, err
 	}
 	if reason != "" {
-		return nil, errcode.ErrPayMethodUnavail.WithMsg("该支付方式暂不可用：" + reason)
+		return nil, errcode.ErrPayMethodUnavail.WithText("errors.payment.methodUnavailable", "该支付方式暂不可用：{{reason}}", map[string]any{"reason": reason})
 	}
 	// 回调地址和跳回地址都要用公网地址拼；没配就下不了单，比下一笔回调永远到不了的订单好
 	if st.BaseURL == "" {
@@ -202,7 +203,7 @@ func (s *PaymentService) insertOrder(ctx context.Context, userID uint64, req *mo
 			return nil, nil, err
 		}
 	}
-	return nil, nil, errcode.ErrInternal.WithMsg("生成订单号失败，请重试")
+	return nil, nil, errcode.ErrInternal.WithText("errors.payment.orderNoFailed", "生成订单号失败，请重试", nil)
 }
 
 // submitUpstream 向渠道下单并把订单推进到 pending（成功）或 create_failed（失败）。

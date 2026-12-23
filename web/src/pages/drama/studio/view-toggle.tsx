@@ -1,4 +1,5 @@
 import { Clapperboard } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { ViewToggle } from "../workspace/assets-area";
 import { useStudio } from "./use-studio";
@@ -8,11 +9,12 @@ import { useStudio } from "./use-studio";
  * 两面都不卸载，点了只是换看哪一面（交叉淡入）。
  */
 export function StudioViewToggle() {
+  const { t } = useTranslation("presets");
   const { canvasEntry, showCanvas, showList } = useStudio();
   return (
     <ViewToggle
       view={canvasEntry.view}
-      listLabel="片场"
+      listLabel={t("studio.studio")}
       listIcon={Clapperboard}
       onChange={(next) => (next === "canvas" ? showCanvas() : showList())}
     />

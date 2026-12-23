@@ -1,5 +1,6 @@
 import { ReactFlowProvider } from "@xyflow/react";
 import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { Navigate, useParams } from "react-router";
 import { useCanvasLock } from "@/hooks/use-canvas-lock";
 import { useCanvasOpening } from "@/hooks/use-canvas-opening";
@@ -12,6 +13,7 @@ import { prefetchPetAssets } from "./pet/use-pet-assets";
 
 export default function Canvas() {
   const { id } = useParams();
+  const { t } = useTranslation("collab");
 
   /**
    * 同一张画布只让一个标签页编辑：
@@ -33,7 +35,7 @@ export default function Canvas() {
   if (!id) return null;
   if (current?.canvas.collaborationActive)
     return <Navigate to={`/canvas/${id}/collaboration`} replace />;
-  if (error) return <div className="grid min-h-svh place-items-center">画布不存在或无法加载</div>;
+  if (error) return <div className="grid min-h-svh place-items-center">{t("page.loadFailed")}</div>;
   return (
     <CanvasEntrance key={id} title={current?.canvas.title ?? getCanvasTitle(id)} ready={!!current}>
       {current && (

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   AlertTriangle,
   CircleX,
@@ -73,6 +74,7 @@ function Mini({ children, className }: { children?: React.ReactNode; className?:
 
 /** 一份脚本的状态角标：已出片绿点（多条 ×N）、待出片灰点、旁白有问题黄三角、出片中百分比、重写中转圈、失败红叉 */
 function ScriptStatus({ script }: { script: Script }) {
+  const { t } = useTranslation("home");
   const progress = useRenderProgress(script);
   const takes = playableTakes(script).length;
   switch (script.status) {
@@ -80,7 +82,7 @@ function ScriptStatus({ script }: { script: Script }) {
       return (
         <span
           className="text-muted-foreground inline-flex items-center gap-1 text-[11.5px] tabular-nums"
-          title="已出片"
+          title={t("marketingPage.scriptDone")}
         >
           <i className="bg-status-success size-1.75 rounded-full" />
           {takes > 1 && `×${takes}`}
@@ -88,19 +90,38 @@ function ScriptStatus({ script }: { script: Script }) {
       );
     case "rendering":
       return (
-        <span className="text-status-running font-mono text-[11.5px] tabular-nums" title="出片中">
+        <span
+          className="text-status-running font-mono text-[11.5px] tabular-nums"
+          title={t("marketingPage.rendering")}
+        >
           {Math.round(progress ?? 0)}%
         </span>
       );
     case "rewriting":
-      return <Loader2 className="text-status-running size-3.5 animate-spin" aria-label="重写中" />;
+      return (
+        <Loader2
+          className="text-status-running size-3.5 animate-spin"
+          aria-label={t("marketingPage.rewriting")}
+        />
+      );
     case "failed":
-      return <CircleX className="text-destructive size-3.5" aria-label="出片失败" />;
+      return (
+        <CircleX
+          className="text-destructive size-3.5"
+          aria-label={t("marketingPage.renderFailed")}
+        />
+      );
     default:
       return script.flags.length > 0 ? (
-        <AlertTriangle className="text-status-warning size-3.5" aria-label="旁白需修改" />
+        <AlertTriangle
+          className="text-status-warning size-3.5"
+          aria-label={t("marketingPage.narrationNeedsEdit")}
+        />
       ) : (
-        <i className="bg-muted-foreground size-1.75 rounded-full" title="待出片" />
+        <i
+          className="bg-muted-foreground size-1.75 rounded-full"
+          title={t("marketingPage.scriptDraft")}
+        />
       );
   }
 }
@@ -120,6 +141,7 @@ export function AssetList({
   actions: MarketingActions;
   onEditFacts: () => void;
 }) {
+  const { t } = useTranslation("home");
   const { angles } = useMarketingOptions();
   const selection = useWorkbenchStore((state) => state.selection);
   const select = useWorkbenchStore((state) => state.select);
@@ -140,7 +162,9 @@ export function AssetList({
       <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto [scrollbar-gutter:stable]">
         <div className="text-muted-foreground flex items-center gap-1.5 px-4 pt-3.5 pb-2 text-xs">
           <Film className="size-3.5" />
-          {round ? `第 ${round.no} 轮 · 素材与成片` : "素材与成片"}
+          {round
+            ? t("marketingPage.roundAssets", { number: round.no })
+            : t("marketingPage.assetsAndVideos")}
         </div>
         {round && round.warnings.length > 0 && (
           <p className="text-status-warning mx-4 mb-2 flex items-start gap-1.5 text-xs leading-snug">
@@ -163,23 +187,30 @@ export function AssetList({
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1 text-[13px] font-semibold">
                   <Clapperboard className="size-3.5" />
-                  原片
+                  {t("marketingPage.sourceVideo")}
                 </span>
                 <span className="text-muted-foreground block truncate text-xs">
-                  参考拆解
-                  {round.reverse && ` · ${round.reverse.shots.length} 个镜头`} ·{" "}
-                  {formatSeconds(round.refVideo.duration)}
+                  {t("marketingPage.referenceBreakdown")}
+                  {round.reverse &&
+                    ` · ${t("marketingPage.shotCount", { count: round.reverse.shots.length })}`}{" "}
+                  · {formatSeconds(round.refVideo.duration)}
                 </span>
               </span>
               {reverseStep?.status === "running" || reverseStep?.status === "queued" ? (
                 <Loader2
                   className="text-status-running size-3.5 animate-spin"
-                  aria-label="拆解中"
+                  aria-label={t("marketingPage.breakingDown")}
                 />
               ) : reverseStep?.status === "failed" ? (
-                <CircleX className="text-destructive size-3.5" aria-label="拆解失败" />
+                <CircleX
+                  className="text-destructive size-3.5"
+                  aria-label={t("marketingPage.breakdownFailed")}
+                />
               ) : round.reverseDirty ? (
-                <i className="bg-beam size-1.75 rounded-full" title="拆解有改动" />
+                <i
+                  className="bg-beam size-1.75 rounded-full"
+                  title={t("marketingPage.breakdownChanged")}
+                />
               ) : null}
             </Item>
           )}
@@ -249,16 +280,18 @@ export function AssetList({
               </Mini>
               <span className="min-w-0 flex-1">
                 <span className="block text-[13px] font-semibold">
-                  {step.step === "follow" ? "跟拍版" : "改编版"}没写出来
+                  {step.step === "follow"
+                    ? t("marketingPage.followVersionFailed")
+                    : t("marketingPage.adaptVersionFailed")}
                 </span>
                 <span className="text-muted-foreground block truncate text-xs" title={step.error}>
-                  {step.error || "原因未知"}
+                  {step.error || t("marketingPage.unknownReason")}
                 </span>
               </span>
               <button
                 type="button"
-                aria-label="重试"
-                title="重试"
+                aria-label={t("marketingPage.retry")}
+                title={t("marketingPage.retry")}
                 disabled={actions.busy[`step:${step.id}`]}
                 onClick={() => void actions.retryStep(step.id)}
                 className="hover:bg-chrome-hover text-muted-foreground hover:text-foreground grid size-8 place-items-center rounded-full disabled:opacity-40"

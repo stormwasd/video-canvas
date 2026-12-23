@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -11,23 +12,6 @@ import {
   AlertDialogTrigger,
 } from "@/components/admin-ui/alert-dialog";
 
-const exitCopy = {
-  collaboration: {
-    title: "退出这张画布的协作？",
-    description:
-      "退出后，你将失去编辑和查看权限，画布也会从「共享给我」移除。已同步的修改会保留，未同步的本地草稿会清除。需要再次加入时，请联系所有者重新邀请。",
-    confirm: "确认退出协作",
-    busy: "正在处理…",
-  },
-  sharing: {
-    title: "退出这张画布的共享？",
-    description:
-      "退出后，这张画布将从你的「共享给我」列表中移除，你也将失去查看权限。原画布会保留在分享者的作品中。如需再次查看，请联系分享者重新共享。",
-    confirm: "确认退出共享",
-    busy: "正在退出…",
-  },
-};
-
 export function CanvasExitDialog({
   kind,
   open,
@@ -35,15 +19,17 @@ export function CanvasExitDialog({
   onConfirm,
   trigger,
 }: {
-  kind: keyof typeof exitCopy;
+  /** 退出协作还是退出共享，文案在 editor:exit.<kind> */
+  kind: "collaboration" | "sharing";
   open: boolean;
   setOpen: (open: boolean) => void;
   onConfirm: () => Promise<void>;
   trigger?: ReactElement;
 }) {
-  const copy = exitCopy[kind];
+  const { t } = useTranslation("editor");
   const pending = useRef(false);
   const [busy, setBusy] = useState(false);
+  // null 没有错误；"" 表示没有具体原因，显示兜底文案
   const [error, setError] = useState<string | null>(null);
   const confirm = async () => {
     if (pending.current) return;
@@ -54,7 +40,7 @@ export function CanvasExitDialog({
       await onConfirm();
       setOpen(false);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "操作未完成");
+      setError(failure instanceof Error ? failure.message : "");
     } finally {
       pending.current = false;
       setBusy(false);
@@ -73,18 +59,18 @@ export function CanvasExitDialog({
       {trigger && <AlertDialogTrigger render={trigger} />}
       <AlertDialogContent surface="glass" className="rounded-2xl [corner-shape:squircle]">
         <AlertDialogHeader>
-          <AlertDialogTitle>{copy.title}</AlertDialogTitle>
-          <AlertDialogDescription>{copy.description}</AlertDialogDescription>
+          <AlertDialogTitle>{t(`exit.${kind}.title`)}</AlertDialogTitle>
+          <AlertDialogDescription>{t(`exit.${kind}.description`)}</AlertDialogDescription>
         </AlertDialogHeader>
-        {error && (
+        {error !== null && (
           <p role="alert" className="text-destructive text-sm">
-            {error}
+            {error || t("exit.failed")}
           </p>
         )}
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={busy}>取消</AlertDialogCancel>
+          <AlertDialogCancel disabled={busy}>{t("exit.cancel")}</AlertDialogCancel>
           <AlertDialogAction variant="destructive" disabled={busy} onClick={() => void confirm()}>
-            {busy ? copy.busy : copy.confirm}
+            {busy ? t(`exit.${kind}.busy`) : t(`exit.${kind}.confirm`)}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

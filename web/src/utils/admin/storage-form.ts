@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import type {
   CloudProvider,
   StorageAccess,
@@ -260,9 +261,9 @@ const PREFIX_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
 export function bucketError(provider: CloudProvider, bucket: string): string {
   const value = bucket.trim();
   if (!value) return "";
-  if (!BUCKET_RE.test(value)) return "桶名只能包含小写字母、数字、- 和 .，长度 3–63";
+  if (!BUCKET_RE.test(value)) return i18n.t("admin:storage.bucketFormat");
   if (provider === "tencent_cos" && !COS_BUCKET_RE.test(value)) {
-    return "COS 桶名需要带 APPID 后缀，例如 canvas-1250000000";
+    return i18n.t("admin:storage.cosBucketFormat");
   }
   return "";
 }
@@ -274,7 +275,7 @@ export function bucketError(provider: CloudProvider, bucket: string): string {
 export function accountIdError(accountId: string): string {
   const value = accountId.trim();
   if (!value) return "";
-  return ACCOUNT_ID_RE.test(value) ? "" : "Account ID 应为 32 位小写十六进制";
+  return ACCOUNT_ID_RE.test(value) ? "" : i18n.t("admin:storage.accountFormat");
 }
 
 /** 公开域名是否是 http(s) 地址 */
@@ -313,48 +314,44 @@ export function validateStorageForm(
   };
 
   const name = form.name.trim();
-  if (!name) check("name", "请填写名称");
+  if (!name) check("name", i18n.t("admin:storage.nameRequired"));
   else if ([...name].length > STORAGE_NAME_MAX) {
-    check("name", `名称不能超过 ${STORAGE_NAME_MAX} 个字符`);
+    check("name", i18n.t("admin:storage.nameTooLong", { max: STORAGE_NAME_MAX }));
   }
 
-  if (!form.bucket.trim()) check("bucket", "请填写 Bucket");
+  if (!form.bucket.trim()) check("bucket", i18n.t("admin:storage.bucketRequired"));
   else check("bucket", bucketError(form.provider, form.bucket));
 
   if (form.provider === "r2") {
     check(
       "accountId",
-      form.accountId.trim() ? accountIdError(form.accountId) : "请填写 Account ID",
+      form.accountId.trim()
+        ? accountIdError(form.accountId)
+        : i18n.t("admin:storage.accountRequired"),
     );
   } else if (!form.region.trim() && !(form.provider === "s3" && form.endpoint.trim())) {
-    check("region", "请选择地域");
+    check("region", i18n.t("admin:storage.regionRequired"));
   }
 
-  check(
-    "pathPrefix",
-    isValidPrefix(form.pathPrefix)
-      ? ""
-      : "路径前缀只能包含字母、数字、. _ - 和 /，且路径段不能以 . 开头",
-  );
+  check("pathPrefix", isValidPrefix(form.pathPrefix) ? "" : i18n.t("admin:storage.prefixFormat"));
 
   if (
     !Number.isInteger(form.signedTtlSec) ||
     form.signedTtlSec < STORAGE_TTL_MIN ||
     form.signedTtlSec > STORAGE_TTL_MAX
   ) {
-    check("signedTtlSec", "签名有效期需要在 1 分钟到 7 天之间");
+    check("signedTtlSec", i18n.t("admin:storage.ttlRange"));
   }
 
   if (form.access === "public") {
     const url = form.publicBaseUrl.trim();
-    if (!url) check("publicBaseUrl", "请填写公开访问域名");
-    else if (!isHttpUrl(url))
-      check("publicBaseUrl", "公开访问域名必须是 http:// 或 https:// 开头的地址");
+    if (!url) check("publicBaseUrl", i18n.t("admin:storage.domainRequired"));
+    else if (!isHttpUrl(url)) check("publicBaseUrl", i18n.t("admin:storage.domainFormat"));
   }
 
   if (!opts.editing) {
-    if (!form.accessKeyId.trim()) check("accessKeyId", "请填写 AccessKey ID");
-    if (!form.secretKey.trim()) check("secretKey", "请填写 Secret");
+    if (!form.accessKeyId.trim()) check("accessKeyId", i18n.t("admin:storage.accessKeyRequired"));
+    if (!form.secretKey.trim()) check("secretKey", i18n.t("admin:storage.secretRequired"));
   }
   return errors;
 }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { NodeToolbar, Position, useReactFlow, useStore, type ReactFlowState } from "@xyflow/react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { DoodleStage } from "@/components/canvas/doodle-stage";
@@ -28,9 +29,6 @@ const TITLE_ROW_HEIGHT = 28;
 /** 工具栏离标题行的间隙（屏幕像素） */
 const TOOLBAR_GAP = 16;
 
-/** 没有任何标注就点保存时的提示 */
-const EMPTY_TEXT = "还没有标注内容";
-
 /**
  * 涂鸦模式（设计稿 5）：图片上叠一块 Fabric 画布，顶部是标注工具栏。
  * 点保存才建新的图片节点（上传型，源节点右侧，从源节点连线）；× 关闭、取消选中、多选都直接退出，
@@ -39,6 +37,7 @@ const EMPTY_TEXT = "还没有标注内容";
  * @param data 节点数据，src 是要标注的图
  */
 export function DoodleOverlay({ id, data }: { id: string; data: CanvasNodeData }) {
+  const { t } = useTranslation("canvas");
   const { getNode, getNodes, setNodes, setEdges, updateNodeData } = useReactFlow<
     CanvasNode,
     CanvasEdge
@@ -92,7 +91,8 @@ export function DoodleOverlay({ id, data }: { id: string; data: CanvasNodeData }
     // 先结束正在编辑的文字，它才会算进内容里
     engine.commit();
     if (!engine.hasContent()) {
-      toast(EMPTY_TEXT);
+      // 没有任何标注就点保存时的提示
+      toast(t("doodleOverlay.empty"));
       return;
     }
     const source = getNode(id);
@@ -129,10 +129,10 @@ export function DoodleOverlay({ id, data }: { id: string; data: CanvasNodeData }
         const outcome = await uploadRunner.start(node.id, file, (nodeId, patch) =>
           updateNodeData(nodeId, patch),
         );
-        if (outcome === "failed") toast.error("涂鸦图上传失败，可以在节点上重试");
+        if (outcome === "failed") toast.error(t("doodleOverlay.uploadFailed"));
       } catch (error) {
         discard(node.id);
-        toast.error(error instanceof Error ? error.message : "保存失败，请稍后重试");
+        toast.error(error instanceof Error ? error.message : t("doodleOverlay.saveFailed"));
       }
     })();
   };

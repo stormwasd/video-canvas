@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Check, X } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { toast } from "sonner";
@@ -136,6 +137,7 @@ export function UpgradeProgressCard({
   current: string;
   onDismiss: () => void;
 }) {
+  const { t } = useTranslation("admin");
   const reduceMotion = useReducedMotion();
   const last = info?.last;
   /** 还没轮询到这次运行的记录时，停在第一步 */
@@ -187,7 +189,7 @@ export function UpgradeProgressCard({
                   )}
                 >
                   <StepIcon done={done} active={active} failed={failed} />
-                  <span>{name}</span>
+                  <span>{t(name)}</span>
                   {i === 2 && done && last?.backup && (
                     <span className="text-muted-foreground ml-auto truncate font-mono text-xs">
                       {last.backup}
@@ -340,11 +342,12 @@ export function UpgradeHistoryCard({
   rollbackBlock: string | null;
   onRollback: () => void;
 }) {
+  const { t } = useTranslation("admin");
   const last = info.last;
   return (
     <Card className={GLASS_PANEL}>
       <CardHeader>
-        <CardTitle>升级记录与备份</CardTitle>
+        <CardTitle>{t("upgrade.history")}</CardTitle>
         {info.rollback_target && (
           <CardAction>
             <Button
@@ -355,7 +358,7 @@ export function UpgradeHistoryCard({
               title={rollbackBlock ?? undefined}
               onClick={onRollback}
             >
-              回退到 v{info.rollback_target}
+              {t("upgrade.rollbackTo", { version: info.rollback_target })}
             </Button>
           </CardAction>
         )}
@@ -371,9 +374,9 @@ export function UpgradeHistoryCard({
             <table className="w-full text-xs">
               <thead className="text-muted-foreground">
                 <tr className="border-b">
-                  <th className="py-2 text-left font-medium">数据库备份</th>
-                  <th className="py-2 text-right font-medium">大小</th>
-                  <th className="py-2 text-right font-medium">时间</th>
+                  <th className="py-2 text-left font-medium">{t("upgrade.backup")}</th>
+                  <th className="py-2 text-right font-medium">{t("upgrade.size")}</th>
+                  <th className="py-2 text-right font-medium">{t("upgrade.time")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -392,7 +395,7 @@ export function UpgradeHistoryCard({
             </table>
           </div>
         ) : (
-          <p className="text-muted-foreground">暂无备份</p>
+          <p className="text-muted-foreground">{t("upgrade.noBackups")}</p>
         )}
       </CardContent>
     </Card>

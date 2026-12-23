@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 /** 验证码重发冷却（秒）：与后端同邮箱 60 秒限频一致 */
 export const CODE_COOLDOWN_SECONDS = 60;
 
@@ -27,8 +29,8 @@ export type RegisterErrors = Partial<Record<keyof RegisterValues, string>>;
  */
 export function validateEmail(value: string): string | null {
   const email = value.trim();
-  if (!email) return "请输入邮箱";
-  return EMAIL_PATTERN.test(email) ? null : "邮箱格式不正确";
+  if (!email) return i18n.t("auth:rules.emailRequired");
+  return EMAIL_PATTERN.test(email) ? null : i18n.t("auth:rules.emailInvalid");
 }
 
 /**
@@ -38,9 +40,9 @@ export function validateEmail(value: string): string | null {
  */
 export function validateUsername(value: string): string | null {
   const length = [...value.trim()].length;
-  if (length === 0) return "请输入用户名";
-  if (length < 3) return "用户名至少 3 个字符";
-  if (length > 64) return "用户名最多 64 个字符";
+  if (length === 0) return i18n.t("auth:rules.usernameRequired");
+  if (length < 3) return i18n.t("auth:rules.usernameTooShort");
+  if (length > 64) return i18n.t("auth:rules.usernameTooLong");
   return null;
 }
 
@@ -66,12 +68,12 @@ export function passwordBytes(value: string): number {
  * @returns 错误文案；通过返回 null
  */
 export function validatePassword(value: string, username: string): string | null {
-  if (!value) return "请输入密码";
+  if (!value) return i18n.t("auth:rules.passwordRequired");
   const bytes = passwordBytes(value);
-  if (bytes < PASSWORD_MIN_BYTES) return "密码至少 8 位";
-  if (bytes > PASSWORD_MAX_BYTES) return "密码最多 72 字节（约 24 个汉字或 72 个英文字符）";
+  if (bytes < PASSWORD_MIN_BYTES) return i18n.t("auth:rules.passwordTooShort");
+  if (bytes > PASSWORD_MAX_BYTES) return i18n.t("auth:rules.passwordTooLong");
   const name = username.trim();
-  if (name && value === name) return "密码不能与用户名相同";
+  if (name && value === name) return i18n.t("auth:rules.passwordSameAsUsername");
   return null;
 }
 
@@ -82,8 +84,8 @@ export function validatePassword(value: string, username: string): string | null
  * @returns 错误文案；通过返回 null
  */
 export function validateConfirm(password: string, confirm: string): string | null {
-  if (!confirm) return "请再次输入密码";
-  return password === confirm ? null : "两次输入的密码不一致";
+  if (!confirm) return i18n.t("auth:rules.confirmRequired");
+  return password === confirm ? null : i18n.t("auth:rules.confirmMismatch");
 }
 
 /**
@@ -98,7 +100,8 @@ export function validateRegisterForm(values: RegisterValues, needCode: boolean):
   if (username) errors.username = username;
   const email = validateEmail(values.email);
   if (email) errors.email = email;
-  if (needCode && !/^\d{6}$/.test(values.code.trim())) errors.code = "请输入 6 位数字验证码";
+  if (needCode && !/^\d{6}$/.test(values.code.trim()))
+    errors.code = i18n.t("auth:rules.codeInvalid");
   const password = validatePassword(values.password, values.username);
   if (password) errors.password = password;
   const confirm = validateConfirm(values.password, values.confirm);
@@ -133,9 +136,10 @@ export function codeButtonState(input: {
   sending: boolean;
   emailValid: boolean;
 }): { disabled: boolean; label: string } {
-  if (input.sending) return { disabled: true, label: "发送中..." };
-  if (input.remaining > 0) return { disabled: true, label: `${input.remaining} 秒后重发` };
-  return { disabled: !input.emailValid, label: "发送验证码" };
+  if (input.sending) return { disabled: true, label: i18n.t("auth:code.sending") };
+  if (input.remaining > 0)
+    return { disabled: true, label: i18n.t("auth:code.resendIn", { seconds: input.remaining }) };
+  return { disabled: !input.emailValid, label: i18n.t("auth:code.send") };
 }
 
 /** 登录 / 注册业务错误的就地提示：field 为 form 表示表单级 */
@@ -159,17 +163,17 @@ export const WEAK_PASSWORD_CODE = 55003;
 export function mapAuthError(code: unknown, message?: string): AuthErrorHint | null {
   switch (code) {
     case 20002:
-      return { field: "username", message: "用户名已被占用" };
+      return { field: "username", message: i18n.t("auth:errors.usernameTaken") };
     case 53001:
-      return { field: "form", message: "暂未开放注册" };
+      return { field: "form", message: i18n.t("auth:errors.registerClosed") };
     case 53002:
-      return { field: "email", message: "该邮箱已注册" };
+      return { field: "email", message: i18n.t("auth:errors.emailTaken") };
     case 53003:
-      return { field: "code", message: "验证码错误或已过期" };
+      return { field: "code", message: i18n.t("auth:errors.codeInvalid") };
     case 53004:
-      return { field: "form", message: "账号已被停用，请联系管理员" };
+      return { field: "form", message: i18n.t("auth:errors.accountDisabled") };
     case WEAK_PASSWORD_CODE:
-      return { field: "password", message: message || "这个密码过于常见，请换一个" };
+      return { field: "password", message: message || i18n.t("auth:errors.weakPassword") };
     default:
       return null;
   }

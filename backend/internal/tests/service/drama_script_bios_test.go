@@ -106,6 +106,48 @@ func TestDramaScript_BiosKeepExistingNoteAndMatchAlias(t *testing.T) {
 	}
 }
 
+// 研读的人物传记里「别称」写成占位值时，几个人物不能因为共用这个占位别名被并成一个人：
+// 人物表要按人分开，写分集剧本时模型看到的也必须是三个人。
+func TestDramaScript_BiosPlaceholderAliasDoesNotMerge(t *testing.T) {
+	r := newDramaMemory()
+	r.project.CharactersMD = "### 大壮\n- **正式名称**：大壮\n- **别称**：无\n- **身份**：四年级学生。\n" +
+		"### 嘟嘟\n- **正式名称**：嘟嘟\n- **别称**：无\n- **身份**：五年级学生。\n" +
+		"### 朵朵\n- **正式名称**：朵朵\n- **别称**：暂无\n- **身份**：美术课代表。\n"
+	dramaAddEpisode(r, 1, "")
+	e := &dramaTextStreamer{outputs: []string{"第1集\n\n1-1 日/外 · 桥头\n△ 风。"}}
+	s, _ := dramaTestService(r, e, nil)
+	ctx := context.Background()
+	j, err := s.CreateJob(ctx, 7, 1, &model.DramaJobReq{Step: "scripts"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = s.HandleDrama(ctx, 7, 1, uint64(j.ID)); err != nil {
+		t.Fatal(err)
+	}
+	people, err := s.ListScriptEntities(ctx, 7, 1, "character")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(people) != 3 {
+		t.Fatalf("三个人物不能被并成 %d 个：%+v", len(people), people)
+	}
+	for _, name := range []string{"大壮", "嘟嘟", "朵朵"} {
+		got := entityByName(people, name)
+		if got == nil || len(got.Aliases) != 0 {
+			t.Fatalf("%s 应是独立人物且没有别名：%+v", name, got)
+		}
+	}
+	got := promptCharacters(t, e.prompts[0])
+	for _, name := range []string{"大壮", "嘟嘟", "朵朵"} {
+		if !strings.Contains(got, "- **"+name+"**") {
+			t.Fatalf("写剧本的人物设定应各占一行，缺 %s：%q", name, got)
+		}
+	}
+	if strings.Contains(got, "／无") || strings.Contains(got, "／暂无") {
+		t.Fatalf("占位值不该被渲染成别名：%q", got)
+	}
+}
+
 func TestDramaScript_AnalyzeResetsBiosImported(t *testing.T) {
 	r := newDramaMemory()
 	seedDramaDraft(r, "第1章 开始\n正文。")

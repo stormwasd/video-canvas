@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import i18n from "i18next";
 
 import type {
   QueueChannel,
@@ -21,7 +22,6 @@ import {
   isQueueIdle,
   lostInstances,
   pendingTotal,
-  PAUSE_CONFIRM_TEXT,
   queueWriteDenyReason,
   riverUiDenyReason,
   saveFailedText,
@@ -98,9 +98,10 @@ describe("保存与暂停的文案", () => {
     expect(saveFailedText("并发范围 1 到 64", 8)).toBe("保存失败：并发范围 1 到 64，已还原为 8");
   });
   test("暂停确认提示：任务保留、排队时间继续累计、超时过期并退款", () => {
-    expect(PAUSE_CONFIRM_TEXT).toContain("已入队任务保留");
-    expect(PAUSE_CONFIRM_TEXT).toContain("排队时间继续累计");
-    expect(PAUSE_CONFIRM_TEXT).toContain("过期并退款");
+    const description = i18n.t("admin:queue.pauseDescription");
+    expect(description).toContain("已入队任务保留");
+    expect(description).toContain("排队时间继续累计");
+    expect(description).toContain("过期并退款");
   });
 });
 

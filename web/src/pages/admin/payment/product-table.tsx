@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
 
 import type { PaymentProduct } from "@/api/admin/payment/type.d";
@@ -59,13 +60,16 @@ export function ProductTable({
   onRetry: () => void;
   actions: ProductRowActions;
 }) {
+  const { t } = useTranslation("admin");
   if (status === "error") {
     return (
       <EmptyState className="border-0">
-        <EmptyStateTitle className="text-destructive">商品加载失败</EmptyStateTitle>
+        <EmptyStateTitle className="text-destructive">
+          {t("payment.ui.productsFailed")}
+        </EmptyStateTitle>
         <EmptyStateActions>
           <Button variant="outline" size="sm" onClick={onRetry}>
-            重试
+            {t("payment.ui.retry")}
           </Button>
         </EmptyStateActions>
       </EmptyState>
@@ -74,11 +78,11 @@ export function ProductTable({
   if (status === "ready" && products.length === 0) {
     return (
       <EmptyState className="border-0">
-        <EmptyStateTitle>还没有充值商品</EmptyStateTitle>
+        <EmptyStateTitle>{t("payment.ui.noProducts")}</EmptyStateTitle>
         <EmptyStateActions>
           <Button size="sm" onClick={actions.onCreate}>
             <Plus />
-            新建商品
+            {t("payment.ui.createProduct")}
           </Button>
         </EmptyStateActions>
       </EmptyState>
@@ -89,16 +93,16 @@ export function ProductTable({
     <Table data-slot="payment-product-table">
       <TableHeader>
         <TableRow className="bg-muted/40 hover:bg-muted/40">
-          <TableHead className="w-20 px-4">排序</TableHead>
-          <TableHead>名称</TableHead>
-          <TableHead className="text-right">售价</TableHead>
-          <TableHead className="text-right">基础积分</TableHead>
-          <TableHead className="text-right">赠送</TableHead>
-          <TableHead className="text-right">到账合计</TableHead>
-          <TableHead>角标</TableHead>
-          <TableHead>上架</TableHead>
-          <TableHead className="text-right">已售笔数</TableHead>
-          <TableHead className="px-4 text-right">操作</TableHead>
+          <TableHead className="w-20 px-4">{t("payment.ui.sort")}</TableHead>
+          <TableHead>{t("payment.ui.name")}</TableHead>
+          <TableHead className="text-right">{t("payment.ui.price")}</TableHead>
+          <TableHead className="text-right">{t("payment.ui.baseCredits")}</TableHead>
+          <TableHead className="text-right">{t("payment.ui.bonus")}</TableHead>
+          <TableHead className="text-right">{t("payment.ui.totalCredits")}</TableHead>
+          <TableHead>{t("payment.ui.badge")}</TableHead>
+          <TableHead>{t("payment.ui.publish")}</TableHead>
+          <TableHead className="text-right">{t("payment.ui.soldCount")}</TableHead>
+          <TableHead className="px-4 text-right">{t("payment.ui.actions")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -112,17 +116,17 @@ export function ProductTable({
                 <TableCell className="px-4 py-2">
                   <div className="flex gap-0.5">
                     <RowIconAction
-                      label="上移"
+                      label={t("payment.ui.moveUp")}
                       target={product.name}
-                      deny={busy ? "正在保存，请稍候" : up ? null : "已经是第一个"}
+                      deny={busy ? t("payment.ui.savingWait") : up ? null : t("payment.ui.first")}
                       onClick={() => up && actions.onMove(up)}
                     >
                       <ArrowUp />
                     </RowIconAction>
                     <RowIconAction
-                      label="下移"
+                      label={t("payment.ui.moveDown")}
                       target={product.name}
-                      deny={busy ? "正在保存，请稍候" : down ? null : "已经是最后一个"}
+                      deny={busy ? t("payment.ui.savingWait") : down ? null : t("payment.ui.last")}
                       onClick={() => down && actions.onMove(down)}
                     >
                       <ArrowDown />
@@ -149,26 +153,28 @@ export function ProductTable({
                   <Switch
                     checked={product.on_sale}
                     disabled={busy}
-                    aria-label={`${product.on_sale ? "下架" : "上架"} ${product.name}`}
+                    aria-label={`${product.on_sale ? t("payment.ui.unpublish") : t("payment.ui.publish")} ${product.name}`}
                     onCheckedChange={() => actions.onToggleSale(product)}
                   />
-                  {togglingId === product.id && <span className="sr-only">保存中</span>}
+                  {togglingId === product.id && (
+                    <span className="sr-only">{t("payment.ui.saving")}</span>
+                  )}
                 </TableCell>
                 <TableCell className="py-2 text-right tabular-nums">{product.sold_count}</TableCell>
                 <TableCell className="px-4 py-2">
                   <div className="flex justify-end gap-0.5">
                     <RowIconAction
-                      label="编辑"
+                      label={t("payment.ui.edit")}
                       target={product.name}
                       onClick={() => actions.onEdit(product)}
                     >
                       <Pencil />
                     </RowIconAction>
                     <RowIconAction
-                      label="删除"
+                      label={t("payment.ui.delete")}
                       target={product.name}
                       destructive
-                      deny={product.sold_count > 0 ? "已有订单，只能下架不能删除" : null}
+                      deny={product.sold_count > 0 ? t("payment.ui.cannotDeleteSold") : null}
                       onClick={() => actions.onDelete(product)}
                     >
                       <Trash2 />

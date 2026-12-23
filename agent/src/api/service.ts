@@ -67,6 +67,7 @@ export interface StartRunRequest {
   budget_credits?: number | null;
   collaboration_epoch?: CollaborationEpoch;
   agent_model_key?: string;
+  locale?: "zh-CN" | "en-US";
   /** 图片附件：只带素材 id，归属、格式、大小由 Go 校验 */
   attachments?: Array<{ asset_id: string }>;
 }
@@ -324,6 +325,7 @@ export class AgentApiService {
       budgetCredits: req.budget_credits ?? 0,
       collaborationEpoch: req.collaboration_epoch,
       pageContext: sess.mode === "admin" ? req.page_context : undefined,
+      locale: req.locale,
     });
     return runView(this.#o.codec, run);
   }

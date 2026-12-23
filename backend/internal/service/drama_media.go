@@ -29,7 +29,7 @@ func (s *AssetService) PrepareDramaVideo(ctx context.Context, userID uint64, pat
 		limit = defaultMaxResult
 	}
 	if info.Size() == 0 || info.Size() > limit {
-		return nil, errcode.ErrAssetInvalid.WithMsg("成片为空或超过大小限制")
+		return nil, errcode.ErrAssetInvalid.WithText("errors.drama.finalVideoSize", "成片为空或超过大小限制", nil)
 	}
 	meta := probeAssetMeta("video/mp4", f, info.Size())
 	hash := sha256.New()

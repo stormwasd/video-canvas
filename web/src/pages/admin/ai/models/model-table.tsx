@@ -1,9 +1,9 @@
 import type { ModelListItem } from "@/api/admin/ai/type.d";
+import { useTranslation } from "react-i18next";
 import { DataPanelBody, DataPanelPagination } from "@/components/admin-ui/data-panel";
 import { ListSearch } from "@/components/admin-ui/list-search";
 import { OptionSelect } from "@/components/admin-ui/option-select";
-import { MODEL_STATUS_LABEL } from "@/utils/admin/health";
-import { MODEL_KIND_LABEL } from "@/utils/admin/model-body";
+
 import { PENDING_FILTER } from "@/utils/admin/model-list";
 
 import type { useAdminList } from "../../use-admin-list";
@@ -11,19 +11,8 @@ import { KIND_ORDER } from "../kind";
 import { ModelRows } from "./model-rows";
 
 /** 能力筛选：全部 / 各能力 / 待配置（还没选能力或协议） */
-const KIND_OPTIONS = [
-  { value: "", label: "全部能力" },
-  ...KIND_ORDER.map((kind) => ({ value: kind, label: MODEL_KIND_LABEL[kind] ?? kind })),
-  { value: PENDING_FILTER, label: "待配置" },
-];
 
 /** 状态筛选：在线 / 不可用 / 未上线（待配置在能力筛选里） */
-const STATUS_OPTIONS = [
-  { value: "", label: "全部状态" },
-  { value: "online", label: MODEL_STATUS_LABEL.online },
-  { value: "broken", label: MODEL_STATUS_LABEL.broken },
-  { value: "offline", label: MODEL_STATUS_LABEL.offline },
-];
 
 /**
  * 渠道下的模型表格：工具栏（搜索、能力、状态筛选、计数）+ 表格 + 分页。
@@ -53,17 +42,29 @@ export function ModelTable({
   onToggleEnabled: (key: string, enabled: boolean) => void;
   onDelete: (item: ModelListItem) => void;
 }) {
+  const { t } = useTranslation("admin");
+  const STATUS_OPTIONS = [
+    { value: "", label: t("screens.allStatus") },
+    { value: "online", label: t("screens.online") },
+    { value: "broken", label: t("screens.broken") },
+    { value: "offline", label: t("screens.offline") },
+  ];
+  const KIND_OPTIONS = [
+    { value: "", label: t("screens.allCapabilities") },
+    ...KIND_ORDER.map((kind) => ({ value: kind, label: t(`screens.${kind}`) })),
+    { value: PENDING_FILTER, label: t("screens.needsConfig") },
+  ];
   return (
     <div className="bg-chrome ring-chrome-border ring-1 shadow-lg backdrop-blur-xl backdrop-saturate-150 flex min-h-64 flex-1 flex-col overflow-hidden rounded-3xl">
       <div className="flex flex-wrap items-center gap-2 p-4">
         <ListSearch
           value={list.q}
           onCommit={list.setQ}
-          placeholder="搜索模型标识或显示名称"
+          placeholder={t("ai.searchModel")}
           className="[&_input]:h-8"
         />
         <OptionSelect
-          aria-label="按能力筛选"
+          aria-label={t("ai.filterByCapability")}
           size="sm"
           className="w-auto text-xs"
           value={list.filters.kind ?? ""}
@@ -71,7 +72,7 @@ export function ModelTable({
           options={KIND_OPTIONS}
         />
         <OptionSelect
-          aria-label="按状态筛选"
+          aria-label={t("ai.filterByStatus")}
           size="sm"
           className="w-auto text-xs"
           value={list.filters.status ?? ""}
@@ -92,7 +93,7 @@ export function ModelTable({
           onSelectedChange={onSelectedChange}
           busyKey={busyKey}
           onReorder={onReorder}
-          empty={list.filtering ? "没有匹配的模型" : "这个渠道下还没有模型"}
+          empty={list.filtering ? t("ai.noMatchingModels") : t("ai.noModelsInChannel")}
           onEdit={onEdit}
           onTest={onTest}
           onToggleEnabled={onToggleEnabled}

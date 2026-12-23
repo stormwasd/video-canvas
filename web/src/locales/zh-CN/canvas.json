@@ -1,0 +1,565 @@
+{
+  "characterUi": {
+    "namedPlayPause": "{{label}}（点击试听 / 暂停）",
+    "pauseNamed": "暂停试听：{{label}}",
+    "pauseVoice": "暂停试听",
+    "playNamed": "试听声音：{{label}}",
+    "playVoice": "试听声音",
+    "addExtraCount": "添加补充图（{{count}}/{{max}}）",
+    "episodeRange": "第 {{episodes}} 集",
+    "episodeSource": "来源短剧 · {{source}}",
+    "listSeparator": "、",
+    "noAppearanceYet": "暂无形象",
+    "viewCharacter": "查看角色",
+    "withVoice": "含音色",
+    "detailsAndVoice": "角色详情与音色",
+    "playPause": "点击试听 / 暂停",
+    "generateAppearanceHint": "选中后输入提示词生成形象",
+    "directGenerationHint": "或选中后在下方直接生成",
+    "openVoiceDetails": "声音：打开详情设置",
+    "addExtra": "添加补充图",
+    "editCharacter": "编辑角色卡",
+    "editCharacterHint": "编辑角色卡（双击节点也可以）",
+    "episodesLabel": "出现集数：",
+    "uncategorized": "未分类",
+    "allEpisodes": "全集",
+    "notRecorded": "未记录",
+    "canvasEpisodes": "本画布使用集数",
+    "extraLabel": "{{name}} 补充图 {{number}}",
+    "extraLimit": "补充图最多 {{max}} 张",
+    "previewExtra": "放大预览补充图 {{number}}",
+    "cancelProgress": "{{progress}}% · 取消",
+    "generationProgress": "生成中 {{progress}}%",
+    "upload": "上传",
+    "generateAI": "AI 生成",
+    "library": "素材库",
+    "voiceUnavailable": "音色引用已失效",
+    "unavailableSuffix": "· 已失效",
+    "pause": "暂停",
+    "play": "试听",
+    "audio": "音频",
+    "voice": "音色",
+    "extra": "补充图",
+    "detail": "角色卡详情",
+    "detailDescription": "修改角色名称、形象名称、补充图和音色",
+    "previewMain": "放大预览形象图",
+    "preview": "放大预览",
+    "uploadingEllipsis": "上传中…",
+    "noAppearance": "还没有形象",
+    "replaceUpload": "上传替换",
+    "replaceLibrary": "素材库替换",
+    "history": "历史",
+    "humans": "真人库",
+    "importHuman": "从真人库引入",
+    "importHumanHint": "从真人库引入（替换主图和补充图）",
+    "selectExtra": "从素材库选补充图",
+    "mainFirst": "先放一张主图",
+    "selectLibrary": "从素材库选",
+    "removeExtra": "移除补充图",
+    "uploadExtra": "上传补充图",
+    "characterName": "角色名称",
+    "appearanceName": "形象名称",
+    "episodes": "出现集数",
+    "sound": "声音",
+    "uploading": "上传中",
+    "bindExisting": "绑定已有",
+    "noVoice": "还没有声音",
+    "deleteVoice": "删除音色",
+    "voicePrompt": "音色描述加一句试音台词，例如：年轻女声，偏低，语速慢，句尾轻：“我回来了。”",
+    "loading": "加载中…",
+    "noAudioModel": "没有音频模型",
+    "cancel": "取消",
+    "voiceAfterImage": "出图后会接着生成音色",
+    "retry": "重试",
+    "regenerate": "重新生成",
+    "generateVoice": "生成声音",
+    "appearance": "形象图",
+    "pickMain": "选择形象主图",
+    "pickExtra": "选择补充图",
+    "pickVoice": "选择音色音频",
+    "alreadyMain": "已是主图",
+    "alreadyAdded": "已添加",
+    "confirm": "确定",
+    "generating": "生成中",
+    "canceled": "已取消",
+    "current": "当前",
+    "useVoice": "设为音色",
+    "versions": "历史版本"
+  },
+  "cutNode": {
+    "coverUnavailable": "封面不可用",
+    "cover": "剪辑封面",
+    "output": "成片输出",
+    "audioOnly": "纯音频",
+    "noVisual": "无可见画面",
+    "empty": "时间线为空",
+    "summary_one": "{{count}} 个片段 · {{duration}}",
+    "summary_other": "{{count}} 个片段 · {{duration}}",
+    "exporting": "正在导出",
+    "openEditor": "进入剪辑台"
+  },
+  "selectionFan": {
+    "label": "引用选中的节点生成",
+    "hint": "拖出去或点击，引用选中的节点生成"
+  },
+  "groupToolbar": {
+    "red": "红",
+    "orange": "橙",
+    "yellow": "黄",
+    "green": "绿",
+    "cyan": "青",
+    "blue": "蓝",
+    "purple": "紫",
+    "pink": "粉",
+    "none": "无",
+    "color": "颜色",
+    "background": "背景颜色",
+    "labelColor": "标签颜色",
+    "arrange": "整理布局",
+    "ungroup": "解组",
+    "ungroupHint": "解散这个组，节点原地保留",
+    "delete": "删除组",
+    "deleteHint": "删除组和组内节点",
+    "swatchLabel": "{{label}}：{{color}}"
+  },
+  "addNodeMenu": {
+    "items": {
+      "image": {
+        "title": "图片生成",
+        "description": "生成图片"
+      },
+      "video": {
+        "title": "视频生成",
+        "description": "生成视频"
+      },
+      "script": {
+        "title": "文本",
+        "description": "编写提示词"
+      },
+      "audio": {
+        "title": "音频",
+        "description": "生成音频"
+      },
+      "director": {
+        "title": "导演台",
+        "description": "设计场景和镜头"
+      },
+      "character": {
+        "title": "角色卡",
+        "description": "创建角色"
+      },
+      "storyboard": {
+        "title": "分镜表",
+        "description": "管理分镜"
+      },
+      "cut": {
+        "title": "剪辑",
+        "description": "修剪视频"
+      }
+    }
+  },
+  "paste": {
+    "pastedImage": "粘贴图片"
+  },
+  "importedRelations": {
+    "outsideScope": "另一端未纳入导入范围",
+    "incompatible": "原连线与画布规则不兼容",
+    "promptOutsideScope": "提示词引用的节点未导入",
+    "referenceOutsideScope": "引用的节点未导入",
+    "legacy": "原关系记录",
+    "unknownNode": "未知节点",
+    "copied": "已复制关系记录",
+    "copyFailed": "复制失败",
+    "title": "导入详情",
+    "summary": "保留的原关系 · {{count}}",
+    "copy": "复制记录"
+  },
+  "cutEditor": {
+    "saving": "正在保存",
+    "saved": "已保存",
+    "loading": "加载中",
+    "error": "保存失败 · 重试",
+    "conflict": "存在冲突",
+    "ended": "会话已结束",
+    "backToCanvas": "返回画布",
+    "exporting": "正在导出…",
+    "export": "导出到画布",
+    "opening": "正在打开剪辑台…"
+  },
+  "selectionToolbar": {
+    "activeDescription": "已有渠道通过",
+    "unknown": "未知",
+    "retryQuery": "状态未知，重试查询",
+    "checking": "检查中",
+    "filingChecking": "备案状态检查中",
+    "unfiled": "待备",
+    "batchLimit": "单批最多备案 {{limit}} 张，请缩小选区",
+    "batchFile": "批量备案 {{count}} 张",
+    "attention": "需处理",
+    "handleIssues": "处理问题",
+    "inProgress": "处理中",
+    "viewProgress": "查看进度",
+    "active": "已备",
+    "viewFiling": "查看备案",
+    "generating": "生成中",
+    "noResult": "待出图",
+    "noFilingImage": "没有可备案图片",
+    "arrangeRow": "横向排列",
+    "arrangeColumn": "纵向排列",
+    "arrangeGrid": "网格排列",
+    "countUnit": "张",
+    "noDownload": "选中的节点里还没有可下载的素材",
+    "deleted": "已删除 {{count}} 个节点",
+    "undo": "{{shortcut}} 可以恢复",
+    "nodeCount": "{{count}} 个节点",
+    "group": "打组",
+    "arrange": "整理布局",
+    "copy": "复制",
+    "copySelected": "复制选中节点",
+    "delete": "删除",
+    "deleteSelected": "删除选中节点"
+  },
+  "audioPlayer": {
+    "progress": "播放进度",
+    "loading": "加载中",
+    "pause": "暂停",
+    "play": "播放"
+  },
+  "doodleOverlay": {
+    "empty": "还没有标注内容",
+    "uploadFailed": "涂鸦图上传失败，可以在节点上重试",
+    "saveFailed": "保存失败，请稍后重试"
+  },
+  "doodleStage": {
+    "loadFailed": "涂鸦组件加载失败，请检查网络后重试",
+    "loading": "涂鸦画布加载中"
+  },
+  "doodleToolbar": {
+    "tools": {
+      "pen": "画笔",
+      "rect": "框选",
+      "text": "文字"
+    },
+    "undo": "撤销",
+    "nothingToUndo": "没有可撤销的操作",
+    "redo": "重做",
+    "nothingToRedo": "没有可重做的操作",
+    "toolbar": "图片标注工具栏",
+    "close": "关闭标注",
+    "closeHint": "关闭标注（不保存）",
+    "title": "标注",
+    "color": "颜色",
+    "colorOption": "颜色 {{color}}",
+    "width": "粗细",
+    "save": "保存",
+    "saveHint": "保存为新的图片节点"
+  },
+  "lightboxVideo": {
+    "play": "播放（空格）",
+    "pause": "暂停（空格）",
+    "progress": "播放进度",
+    "speed": "倍速",
+    "loop": "循环播放",
+    "unmute": "取消静音（M）",
+    "mute": "静音（M）"
+  },
+  "mediaLightbox": {
+    "imageFailed": "原图加载失败",
+    "retry": "重试",
+    "videoFailed": "视频无法播放",
+    "loadingVideo": "加载视频…",
+    "loadingImage": "加载原图…",
+    "title": "媒体预览",
+    "download": "下载原文件",
+    "closeHint": "关闭（Esc）",
+    "close": "关闭",
+    "prevHint": "上一个（←）",
+    "prev": "上一个",
+    "nextHint": "下一个（→）",
+    "next": "下一个",
+    "countLabel": "相邻节点",
+    "switch": "切换",
+    "locate": "定位到节点"
+  },
+  "mediaPreview": {
+    "imageFailed": "图片加载失败"
+  },
+  "nodeImage": {
+    "unavailable": "素材不可用"
+  },
+  "nodeVideoBody": {
+    "processing": "处理中",
+    "uploading": "上传中",
+    "saving": "文件已传完，正在保存"
+  },
+  "officialVoicePicker": {
+    "library": "音色库",
+    "empty": "暂无音色",
+    "loading": "加载中…",
+    "voice": "音色"
+  },
+  "textEditorDialog": {
+    "toolbar": {
+      "heading1": "一级标题",
+      "heading2": "二级标题",
+      "heading3": "三级标题",
+      "bold": "加粗",
+      "italic": "斜体",
+      "strike": "删除线",
+      "code": "行内代码",
+      "bulletList": "无序列表",
+      "orderedList": "有序列表",
+      "blockquote": "引用",
+      "divider": "分隔线",
+      "undo": "撤销",
+      "redo": "重做"
+    },
+    "contentLabel": "文本内容",
+    "clipped_one": "文字太长，只保存了前 {{count}} 个字",
+    "clipped_other": "文字太长，只保存了前 {{count}} 个字"
+  },
+  "trimOverlay": {
+    "uploadFailed": "剪辑上传失败，可以在节点上重试",
+    "confirmAbort": "中止编码？已编码的部分不会保留。"
+  },
+  "trimPanel": {
+    "inPoint": "入点",
+    "outPoint": "出点",
+    "title": "视频修剪",
+    "abortEncoding": "中止编码",
+    "close": "关闭",
+    "closeTrim": "关闭修剪",
+    "loading": "加载中…",
+    "keepAudio": "保留声音",
+    "removeAudio": "去掉声音",
+    "noAudio": "该视频没有声音",
+    "muteTrack": "去音轨",
+    "confirm": "确认修剪",
+    "encoding": "编码中 {{progress}}%"
+  },
+  "trimStage": {
+    "unreadable": "读不出视频画面",
+    "play": "播放",
+    "pause": "暂停",
+    "unmute": "预览开声音",
+    "mute": "预览静音"
+  },
+  "useCanvasExport": {
+    "cancelled": "已取消导出"
+  },
+  "useCanvasImport": {
+    "cancelled": "已取消导入",
+    "imported": "已导入「{{title}}」"
+  },
+  "useFillUpload": {
+    "onlyEmptyNode": "只有空节点能上传",
+    "kindMismatch": "素材种类和节点对不上",
+    "imageBusy": "这张图正在生成或上传，完成后再换",
+    "imageOnly": "节点只收图片",
+    "someRejected_one": "{{count}} 个文件没收下：{{reason}}",
+    "someRejected_other": "{{count}} 个文件没收下：{{reason}}",
+    "someRejected": "someRejected"
+  },
+  "useFrameNodes": {
+    "uploadFailedOne": "帧图上传失败，可以在节点上重试",
+    "uploadFailedMany_one": "{{count}} 张帧图上传失败，可以在节点上重试",
+    "uploadFailedMany_other": "{{count}} 张帧图上传失败，可以在节点上重试",
+    "busy": "正在截取，请稍候",
+    "failed": "截取失败，请稍后重试",
+    "uploadFailedMany": "uploadFailedMany"
+  },
+  "useGridSplitNodes": {
+    "busy": "正在切分，请稍候",
+    "failedOne": "有 1 个宫格处理失败，可以在节点上重试",
+    "failedMany_one": "有 {{count}} 个宫格处理失败，可以在节点上重试",
+    "failedMany_other": "有 {{count}} 个宫格处理失败，可以在节点上重试",
+    "failedMany": "failedMany"
+  },
+  "cutExport": {
+    "label": "{{label}} · 成片"
+  },
+  "cutTimeline": {
+    "broken": "素材已失效",
+    "noAdopted": "暂无采用版本",
+    "canvasMedia": "画布素材"
+  },
+  "directorExport": {
+    "firstFrameSuffix": "·首帧"
+  },
+  "doodleExport": {
+    "noCanvas": "涂鸦图导出失败：浏览器不支持画布",
+    "failed": "涂鸦图导出失败"
+  },
+  "doodleNode": {
+    "label": "{{label}} 标注"
+  },
+  "exportFlow": {
+    "unsaved": "还有内容没保存上，请保存成功后再导出",
+    "exported": "已导出「{{title}}」",
+    "skippedAssets_one": "有 {{count}} 个素材文件读不到，已跳过，对应节点导入后素材位置为空",
+    "skippedAssets_other": "有 {{count}} 个素材文件读不到，已跳过，对应节点导入后素材位置为空",
+    "skippedAssets": "skippedAssets"
+  },
+  "gridPicker": {
+    "title": "自定义宫格",
+    "disabled": "至少 2 格，1×1 不可选"
+  },
+  "trimRun": {
+    "busy": "同一时间只能修剪一个视频",
+    "failed": "修剪失败，请重试",
+    "errors": {
+      "unsupported": "不支持修剪这种视频",
+      "no-video": "视频没有画面",
+      "undecodable": "视频格式不支持修剪",
+      "cors": "视频无法读取，可能是跨域或网络问题",
+      "too-large": "预计产物超过 200MB，无法上传"
+    }
+  },
+  "transferStages": {
+    "export": {
+      "build": "生成文件",
+      "save": "保存最新内容",
+      "collect": "整理素材"
+    },
+    "import": {
+      "copy": "复制素材",
+      "create": "创建新画布",
+      "check": "检查文件"
+    }
+  },
+  "trim": {
+    "confirm": "确认修剪",
+    "nodeLabel": "剪辑",
+    "minGap": "选区至少 {{seconds}} 秒",
+    "dragHint": "拖动两端选择要保留的片段",
+    "fileName": "{{name}}-剪辑.{{ext}}"
+  },
+  "7:c2": "7:c2",
+  "7:c1": "7:c1",
+  "shared-refresh-seconds": "shared refresh seconds",
+  "historyDialog": {
+    "failed": "生成失败",
+    "zoomLabel": "{{name}} · 版本{{n}}",
+    "generating": "生成中",
+    "runningHint": "生成中，出第一张后可切换"
+  },
+  "1f": "1f",
+  "fillUpload": {
+    "noFiles": "请选择文件",
+    "onlyAccepts": "这个节点只收{{media}}",
+    "media": {
+      "image": "图片",
+      "video": "视频",
+      "audio": "音频"
+    }
+  },
+  "c1": "c1",
+  "outpaintCompose": {
+    "badStatus": "读取原图失败（HTTP {{status}}）",
+    "noCanvas": "noCanvas",
+    "undecodable": "图片解码失败",
+    "blocked": "读取原图失败，可能是跨域限制",
+    "exportFailed": "合成图导出失败"
+  },
+  "gridSplit": {
+    "noCanvas": "切图失败：无法创建画布",
+    "exportFailed": "切图失败：导出图片失败"
+  },
+  "transferFile": {
+    "newerVersion": "文件来自更新版本，请升级后再导入",
+    "invalidJson": "不是有效的 JSON 文件",
+    "untitled": "未命名画布",
+    "notCanvasFile": "不是本系统导出的画布文件",
+    "tooLarge": "文件过大，上限 10 MB"
+  },
+  "outpaintRun": {
+    "uploadFailed": "合成图上传失败，请重试",
+    "composeFailed": "合成图失败，请重试",
+    "unsyncedEdits": "画布还有未保存的改动，请先保存",
+    "tooLarge": "合成图超过模型参考图大小上限（{{maxMb}} MB）"
+  },
+  "frame": {
+    "nodeLabel": "帧图",
+    "last": "尾帧",
+    "first": "首帧"
+  },
+  "importFlow": {
+    "readFailed": "读取文件失败"
+  },
+  "7:c1:takeover": "7:c1:takeover",
+  "c2": "c2",
+  "media": {
+    "unsupportedType": "只收图片、视频和音频，换个文件试试",
+    "tooLarge": "文件超过 {{size}}MB，换个小点的"
+  },
+  "uploadRunner": {
+    "prepareFailed": "准备上传失败，请重试",
+    "failed": "上传失败，请重试"
+  },
+  "gridSplitRun": {
+    "unreadable": "unreadable",
+    "failed": "failed"
+  },
+  "frameRun": {
+    "failed": "截取失败，请稍后重试",
+    "decodePrefix": "读不出视频：{{message}}"
+  },
+  "shared-auto-refresh": "shared auto refresh",
+  "versions": {
+    "timedOut": "生成超时"
+  },
+  "outpaintNode": {
+    "labelSuffix": "-扩图"
+  },
+  "nodeLibrary": {
+    "script": {
+      "label": "文本"
+    },
+    "image": {
+      "label": "图片",
+      "placeholder": "描述你想生成的图片。"
+    },
+    "video": {
+      "label": "视频",
+      "placeholder": "描述你想生成的视频。"
+    },
+    "audio": {
+      "label": "音频",
+      "placeholder": "描述你想生成的音频。"
+    },
+    "director": {
+      "label": "导演台"
+    },
+    "character": {
+      "label": "角色卡",
+      "placeholder": "描述你想生成的角色形象。"
+    },
+    "storyboard": {
+      "label": "分镜表"
+    },
+    "cut": {
+      "label": "剪辑"
+    }
+  },
+  "mediaNode": {
+    "upload": "上传",
+    "assetLibrary": "素材库",
+    "empty": {
+      "image": "选中后输入提示词生成图片",
+      "video": "选中后输入提示词生成视频",
+      "audio": "选中后输入提示词生成音频"
+    },
+    "sharedEmpty": {
+      "image": "暂无图片",
+      "video": "暂无视频",
+      "audio": "暂无音频"
+    },
+    "promptMention": "{{prompt}}输入 @ 引用画布里的素材。",
+    "upstreamPrompt": "上游「{{name}}」的文字会自动并入，输入 @ 引用素材。",
+    "promptFallback": "写下你想要的内容。",
+    "generate": "开始生成",
+    "expandPrompt": "放大编辑提示词",
+    "editPrompt": "编辑提示词",
+    "noPermission": "可编辑提示词与参数，发起生成需画布所有者授权"
+  }
+}

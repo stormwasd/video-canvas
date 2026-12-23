@@ -51,9 +51,9 @@ func (s *CanvasCollaborationService) CopyToLibrary(ctx context.Context, actor, c
 func canvasLibraryError(err error) error {
 	switch {
 	case errors.Is(err, repository.ErrCanvasLibraryPermission):
-		return errcode.ErrForbidden.WithMsg("加入资产库需画布所有者授权")
+		return errcode.ErrForbidden.WithText("errors.canvas.ownerLibraryPermission", "加入资产库需画布所有者授权", nil)
 	case errors.Is(err, repository.ErrCanvasLibraryAsset):
-		return errcode.ErrAssetNotFound.WithMsg("画布中已找不到这份素材，请刷新后重试")
+		return errcode.ErrAssetNotFound.WithText("errors.canvas.mediaMissingRefresh", "画布中已找不到这份素材，请刷新后重试", nil)
 	case errors.Is(err, repository.ErrCanvasLibraryFolder):
 		return errcode.ErrAssetFolderNotFound
 	default:

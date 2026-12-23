@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 import type { RecordDto } from "@/api/conversation/type";
 import type { TaskOutput, TaskView } from "@/api/generation-task/type";
 import { derivePendingPhase } from "@/utils/tasks/node-view";
@@ -67,20 +69,24 @@ export function deriveCell(
       const output = task.outputs?.[0];
       return output
         ? { kind: "done", output }
-        : { kind: "failed", message: "没有生成出结果", taskRef: task.task_ref ?? null };
+        : {
+            kind: "failed",
+            message: i18n.t("generation:result.empty"),
+            taskRef: task.task_ref ?? null,
+          };
     }
     case "canceled":
       return { kind: "canceled", refunded: canceledRefunded(task) };
     case "expired":
       return {
         kind: "failed",
-        message: task.error_message || "生成超时",
+        message: task.error_message || i18n.t("generation:task.status.expired"),
         taskRef: task.task_ref ?? null,
       };
     default:
       return {
         kind: "failed",
-        message: task.error_message || "生成失败",
+        message: task.error_message || i18n.t("generation:task.status.failed"),
         taskRef: task.task_ref ?? null,
       };
   }

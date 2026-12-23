@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { FlaskConical, Pause, Trash2, Undo2 } from "lucide-react";
 
 import type { ProcessorPreset, ProcessorView } from "@/api/admin/image-processor/type.d";
@@ -54,17 +55,20 @@ export function ProcessorTable({
   loading?: boolean;
   actions: ProcessorRowActions;
 }) {
+  const { t } = useTranslation("admin");
   return (
     <div data-slot="processor-table" className="overflow-hidden">
       <Table>
         <TableHeader>
           <TableRow className="bg-muted/40 hover:bg-muted/40">
-            <TableHead className="px-4">名称</TableHead>
-            <TableHead>厂商</TableHead>
-            <TableHead>绑定存储</TableHead>
-            <TableHead>状态</TableHead>
-            <TableHead>最近试跑</TableHead>
-            {canWrite && <TableHead className="px-4 text-right">操作</TableHead>}
+            <TableHead className="px-4">{t("imageProcessor.name")}</TableHead>
+            <TableHead>{t("imageProcessor.vendor")}</TableHead>
+            <TableHead>{t("imageProcessor.boundStorage")}</TableHead>
+            <TableHead>{t("imageProcessor.status")}</TableHead>
+            <TableHead>{t("imageProcessor.recentTrial")}</TableHead>
+            {canWrite && (
+              <TableHead className="px-4 text-right">{t("imageProcessor.actions")}</TableHead>
+            )}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -97,6 +101,7 @@ function ProcessorRow({
   canWrite: boolean;
   actions: ProcessorRowActions;
 }) {
+  const { t, i18n } = useTranslation("admin");
   const can = processorActions(processor, canWrite);
   const trial = trialSummary(processor.check);
   /** 操作列里的点击不该打开弹窗；浮层 portal 出去的事件也会沿 React 树冒泡到这里 */
@@ -107,7 +112,7 @@ function ProcessorRow({
     <TableRow
       data-processor-id={processor.id}
       tabIndex={0}
-      aria-label={`${canWrite ? "编辑" : "查看"} ${processor.name}`}
+      aria-label={`${canWrite ? t("imageProcessor.edit") : t("imageProcessor.view")} ${processor.name}`}
       className={cn(
         "cursor-pointer align-top",
         "focus-visible:ring-ring/50 outline-none focus-visible:ring-2 focus-visible:ring-inset",
@@ -122,12 +127,14 @@ function ProcessorRow({
         <div className="font-medium">{processor.name}</div>
         <div className="text-muted-foreground text-xs tabular-nums">
           {processor.published_version > 0 && `v${processor.published_version} · `}
-          {new Date(processor.updated_at).toLocaleString("zh-CN")}
+          {new Date(processor.updated_at).toLocaleString(i18n.resolvedLanguage)}
         </div>
       </TableCell>
       <TableCell className="py-3 whitespace-normal">
         <div>{vendorName}</div>
-        {isOwnStorageVendor(processor.vendor) && <Tag tone="warning">必须使用自家存储</Tag>}
+        {isOwnStorageVendor(processor.vendor) && (
+          <Tag tone="warning">{t("imageProcessor.ownStorage")}</Tag>
+        )}
       </TableCell>
       <TableCell className="py-3 whitespace-normal">{processor.storage_name}</TableCell>
       <TableCell className="py-3">
@@ -136,11 +143,19 @@ function ProcessorRow({
       <TableCell className="py-3 whitespace-normal">
         {processor.check ? (
           <div className="font-mono text-xs tabular-nums">
-            <div>{trial.image ?? <span className="text-muted-foreground">图片：无素材</span>}</div>
-            <div>{trial.video ?? <span className="text-muted-foreground">视频：无封面</span>}</div>
+            <div>
+              {trial.image ?? (
+                <span className="text-muted-foreground">{t("imageProcessor.noImage")}</span>
+              )}
+            </div>
+            <div>
+              {trial.video ?? (
+                <span className="text-muted-foreground">{t("imageProcessor.noPoster")}</span>
+              )}
+            </div>
           </div>
         ) : (
-          <span className="text-muted-foreground">未试跑</span>
+          <span className="text-muted-foreground">{t("imageProcessor.notRun")}</span>
         )}
       </TableCell>
       {canWrite && (
@@ -150,33 +165,33 @@ function ProcessorRow({
               <Button
                 variant="ghost"
                 size="xs"
-                aria-label={`校验或发布 ${processor.name}`}
+                aria-label={t("imageProcessor.verifyNamed", { name: processor.name })}
                 onClick={() => actions.onVerify(processor)}
               >
                 <FlaskConical />
-                校验 / 发布
+                {t("imageProcessor.verifyPublish")}
               </Button>
             )}
             {can.rollback && (
               <Button
                 variant="ghost"
                 size="xs"
-                aria-label={`回滚 ${processor.name}`}
+                aria-label={t("imageProcessor.rollbackNamed", { name: processor.name })}
                 onClick={() => actions.onRollback(processor)}
               >
                 <Undo2 />
-                回滚
+                {t("imageProcessor.rollback")}
               </Button>
             )}
             {can.disable && (
               <Button
                 variant="ghost"
                 size="xs"
-                aria-label={`停用 ${processor.name}`}
+                aria-label={t("imageProcessor.disableNamed", { name: processor.name })}
                 onClick={() => actions.onDisable(processor)}
               >
                 <Pause />
-                停用
+                {t("imageProcessor.disable")}
               </Button>
             )}
             {can.remove && (
@@ -184,7 +199,7 @@ function ProcessorRow({
                 variant="ghost"
                 size="icon-xs"
                 className="text-destructive hover:text-destructive"
-                aria-label={`删除 ${processor.name}`}
+                aria-label={t("imageProcessor.deleteNamed", { name: processor.name })}
                 onClick={() => actions.onDelete(processor)}
               >
                 <Trash2 />

@@ -1,0 +1,162 @@
+{
+  "actions": {
+    "addShot": "添加镜头",
+    "cancel": "取消",
+    "close": "关闭",
+    "delete": "删除",
+    "retry": "重试",
+    "undo": "撤销",
+    "locate": "定位",
+    "locateTitle": "在画布中定位"
+  },
+  "columns": {
+    "number": "镜号",
+    "image": "分镜图",
+    "scene": "画面描述",
+    "shot": "景别",
+    "camera": "运镜",
+    "action": "动作/走位",
+    "dialogue": "对白",
+    "duration": "时长",
+    "video": "视频"
+  },
+  "shotSize": {
+    "extremeLong": "大远景",
+    "long": "远景",
+    "full": "全景",
+    "medium": "中景",
+    "mediumCloseUp": "中近景",
+    "closeUp": "近景",
+    "bigCloseUp": "特写",
+    "extremeCloseUp": "大特写"
+  },
+  "cameraMove": {
+    "static": "固定",
+    "pushIn": "推",
+    "pullOut": "拉",
+    "pan": "摇",
+    "truck": "移",
+    "follow": "跟",
+    "craneUp": "升",
+    "craneDown": "降",
+    "orbit": "环绕",
+    "zoom": "变焦",
+    "whipPan": "甩镜",
+    "handheld": "手持",
+    "aerial": "航拍"
+  },
+  "dialog": {
+    "countLabel": "本分镜表"
+  },
+  "empty": {
+    "title": "还没有镜头"
+  },
+  "stats": {
+    "totalSeconds": "共 {{seconds}} 秒",
+    "summary_one": "{{count}} 镜 · {{duration}}",
+    "summary_other": "{{count}} 镜 · {{duration}}"
+  },
+  "row": {
+    "currentContent": "当前内容：{{value}}",
+    "empty": "（空）",
+    "keepCurrent": "保留当前内容",
+    "useDraft": "使用我的草稿",
+    "dragToReorder": "拖动第 {{number}} 镜排序",
+    "sceneLabel": "第 {{number}} 镜的画面描述",
+    "required": "必填",
+    "actionLabel": "第 {{number}} 镜的动作和走位",
+    "actionPlaceholder": "角色动作、走位、朝向",
+    "dialogueLabel": "第 {{number}} 镜的对白",
+    "dialoguePlaceholder": "台词或旁白"
+  },
+  "menu": {
+    "label": "第 {{number}} 镜的操作",
+    "confirmRemove": "删除第 {{number}} 镜？",
+    "generateImage": "生成分镜图",
+    "regenerateImage": "重新生成分镜图",
+    "generateVideo": "生成视频",
+    "regenerateVideo": "重新生成视频",
+    "insertAbove": "在上方插入",
+    "insertBelow": "在下方插入",
+    "duplicate": "复制镜头",
+    "remove": "删除镜头"
+  },
+  "status": {
+    "failed": "生成失败",
+    "queued": "排队中",
+    "generating": "生成中",
+    "generatingProgress": "生成中 {{progress}}%"
+  },
+  "image": {
+    "alt": "第 {{number}} 镜分镜图",
+    "uploading": "上传中 {{progress}}%",
+    "generate": "生成",
+    "generateTitle": "生成分镜图",
+    "regenerate": "重新生成",
+    "upload": "上传",
+    "uploadTitle": "上传分镜图",
+    "replace": "替换",
+    "preview": "查看",
+    "previewTitle": "查看大图",
+    "remove": "移除"
+  },
+  "video": {
+    "generate": "生成视频",
+    "idle": "未生成 ·",
+    "goGenerate": "去生成",
+    "done": "已完成",
+    "failed": "失败 ·",
+    "goFix": "去处理"
+  },
+  "duration": {
+    "actual": "实际 {{seconds}}s",
+    "range": "时长范围 {{min}}–{{max}} 秒",
+    "label": "时长（秒）",
+    "modelSupports": "所选视频模型只支持 {{durations}}",
+    "mismatch": "视频时长和这一行的时长不一样"
+  },
+  "batch": {
+    "button": "批量生成分镜图",
+    "missingSceneOnly_one": "还有 {{count}} 镜没写画面描述，写好再生成",
+    "missingSceneOnly_other": "还有 {{count}} 镜没写画面描述，写好再生成",
+    "allDone": "每一镜都有分镜图了",
+    "confirmTitle_one": "生成 {{count}} 张分镜图？",
+    "confirmTitle_other": "生成 {{count}} 张分镜图？",
+    "confirmDescription": "给还没有分镜图的镜头生成，已有图和正在生成的不动，会消耗积分。",
+    "skipMissingScene_one": "另有 {{count}} 镜没写画面描述，这次先跳过。",
+    "skipMissingScene_other": "另有 {{count}} 镜没写画面描述，这次先跳过。",
+    "start": "开始生成"
+  },
+  "split": {
+    "splitting": "拆分中",
+    "inProgress": "正在拆分镜",
+    "fromScript": "从剧本拆分镜",
+    "failed": "拆分镜失败：{{reason}}",
+    "failedFallback": "拆分镜失败",
+    "notSynced": "画布修改尚未同步，请稍后重试",
+    "networkError": "网络异常，请稍后重试",
+    "noPermission": "没有协作生成权限",
+    "overwriteTitle_one": "分镜表里已有 {{count}} 个镜头",
+    "overwriteTitle_other": "分镜表里已有 {{count}} 个镜头",
+    "append": "追加到末尾",
+    "replace": "覆盖",
+    "replaced_one": "已覆盖为 {{count}} 个镜头",
+    "replaced_other": "已覆盖为 {{count}} 个镜头",
+    "replaced": "replaced"
+  },
+  "generation": {
+    "missingScene": "先写第 {{number}} 镜的画面描述",
+    "startFailed": "第 {{number}} 镜没能开始生成：{{reason}}",
+    "startFailedMany_one": "{{count}} 镜没能开始生成：{{reason}}",
+    "startFailedMany_other": "{{count}} 镜没能开始生成：{{reason}}",
+    "startFailedMany": "startFailedMany"
+  },
+  "upload": {
+    "notImage": "分镜图只能上传图片",
+    "generating": "这一镜的分镜图正在生成，生成完再上传"
+  },
+  "nodeLabel": {
+    "shot": "镜头 {{number}}",
+    "shotVideo": "镜头 {{number}} 视频"
+  }
+}

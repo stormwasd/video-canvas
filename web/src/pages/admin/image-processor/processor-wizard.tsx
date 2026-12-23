@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { FlaskConical, Loader2, Rocket } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -43,7 +44,7 @@ import { StepVendor } from "./step-vendor";
 /** 向导步骤：1 选厂商，2 绑定存储，3 参数，4 校验与发布 */
 export type WizardStep = 1 | 2 | 3 | 4;
 
-const STEP_LABELS = ["选厂商", "绑定存储", "参数", "校验与发布"] as const;
+const STEP_LABELS = ["pickVendor", "boundStorage", "params", "checkPublish"] as const;
 
 /** 向导里正在编辑的内容；vendor / storageId 在创建后不可改 */
 type Draft = {
@@ -118,6 +119,7 @@ export function ProcessorWizard({
   onDirtyChange: (dirty: boolean) => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation("admin");
   const aliveRef = useAliveRef();
   const readOnly = !canWrite;
   const [proc, setProc] = useState<ProcessorView | null>(initial);
@@ -158,7 +160,7 @@ export function ProcessorWizard({
     preset && draft.config
       ? validateProcessorForm(preset, { name: draft.name, config: draft.config })
       : {};
-  const publishReason = proc ? publishBlockReason(proc) : "请先保存并校验";
+  const publishReason = proc ? publishBlockReason(proc) : t("imageProcessor.saveCheckFirst");
 
   const pickVendor = (vendor: ProcessorVendor) => {
     if (vendor === draft.vendor) return;
@@ -195,7 +197,7 @@ export function ProcessorWizard({
       setSavedKey(draftKey(presets.find((item) => item.vendor === fresh.vendor) ?? null, next));
       setStep(3);
       onChanged(fresh);
-      toast.warning("该处理服务刚被其他人修改，已刷新为最新内容，请确认后重新保存");
+      toast.warning(t("imageProcessor.conflict"));
     } catch {
       // 全局 toast 已弹；保留当前表单
     }
@@ -270,11 +272,11 @@ export function ProcessorWizard({
     const target = proc;
     const note = preset ? evaluateStorage(preset, storage, processors, target.id).note : null;
     void confirm({
-      title: `发布「${target.name}」？`,
-      confirmLabel: "发布",
+      title: t("imageProcessor.publishTitle", { name: target.name }),
+      confirmLabel: t("imageProcessor.publish"),
       description: (
         <>
-          「{target.storage_name}」的素材将改用处理 URL
+          {t("imageProcessor.publishDescription", { storage: target.storage_name })}
           {note && <b className="text-foreground block">{note}。</b>}
         </>
       ),
@@ -285,14 +287,18 @@ export function ProcessorWizard({
           if (isProcessorVersionConflict(error)) await resync();
           throw error;
         }
-        toast.success("已发布");
+        toast.success(t("imageProcessor.published"));
         onDirtyChange(false);
         onPublished();
       },
     });
   };
 
-  const title = readOnly ? "查看处理服务" : proc ? "编辑处理服务" : "新建处理服务";
+  const title = readOnly
+    ? t("imageProcessor.viewService")
+    : proc
+      ? t("imageProcessor.editService")
+      : t("imageProcessor.create");
   const canNext = step === 1 ? !!draft.vendor : step === 2 ? !!draft.storageId : true;
   const working = busy !== null;
 
@@ -300,21 +306,23 @@ export function ProcessorWizard({
     <>
       <DialogHeader className="gap-0.5 border-b p-4 pr-12">
         <DialogTitle>{title}</DialogTitle>
-        <Stepper className="mt-2" aria-label="向导步骤">
+        <Stepper className="mt-2" aria-label={t("imageProcessor.wizardSteps")}>
           {STEP_LABELS.map((label, index) => (
             <StepperItem
               key={label}
               index={index + 1}
               state={step === index + 1 ? "current" : step > index + 1 ? "done" : "todo"}
             >
-              {label}
+              {t("imageProcessor." + label)}
             </StepperItem>
           ))}
         </Stepper>
       </DialogHeader>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4">
-        {readOnly && <ReadOnlyNotice what="新建、编辑、校验、发布处理服务" className="mb-4" />}
+        {readOnly && (
+          <ReadOnlyNotice what={t("imageProcessor.wizardPermission")} className="mb-4" />
+        )}
 
         {step === 1 && (
           <StepVendor
@@ -362,17 +370,17 @@ export function ProcessorWizard({
             disabled={working}
             onClick={() => setStep((step - 1) as WizardStep)}
           >
-            上一步
+            {t("imageProcessor.previous")}
           </Button>
         )}
         <div className="ml-auto flex items-center gap-2">
           <Button type="button" variant="outline" onClick={onClose}>
-            {readOnly ? "关闭" : "取消"}
+            {readOnly ? t("imageProcessor.close") : t("imageProcessor.cancel")}
           </Button>
           {step < 4 && (
             <Button type="button" disabled={!canNext || working} onClick={next}>
               {working && <Loader2 className="animate-spin" />}
-              {step === 3 && !readOnly ? "保存并校验" : "下一步"}
+              {step === 3 && !readOnly ? t("imageProcessor.saveCheck") : t("imageProcessor.next")}
             </Button>
           )}
           {step === 4 && !readOnly && (
@@ -384,12 +392,12 @@ export function ProcessorWizard({
                 onClick={() => void retryCheck()}
               >
                 {busy === "check" ? <Loader2 className="animate-spin" /> : <FlaskConical />}
-                {proc?.check ? "重新校验" : "运行校验"}
+                {proc?.check ? t("imageProcessor.recheck") : t("imageProcessor.runCheck")}
               </Button>
               <ReasonTooltip reason={publishReason}>
                 <Button type="button" disabled={!!publishReason || working} onClick={publish}>
                   <Rocket />
-                  发布
+                  {t("imageProcessor.publish")}
                 </Button>
               </ReasonTooltip>
             </>

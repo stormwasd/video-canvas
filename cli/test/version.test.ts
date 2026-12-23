@@ -41,3 +41,14 @@ test("--help 里写明 beta 与关闭升级检查的开关", () => {
   assert.match(help, /--no-update-check/);
   assert.match(help, /VC_NO_UPDATE_CHECK/);
 });
+
+test("English help keeps command and option names and has no Chinese text", () => {
+  const help = execFileSync(process.execPath, [bin, "--help"], {
+    encoding: "utf8",
+    env: { ...process.env, VC_NO_UPDATE_CHECK: "1", VC_LOCALE: "en-US" },
+  });
+  assert.match(help, /Usage:/);
+  assert.match(help, /canvas media outpaint-submit/);
+  assert.match(help, /VC_LOCALE/);
+  assert.doesNotMatch(help, /\p{Script=Han}/u);
+});

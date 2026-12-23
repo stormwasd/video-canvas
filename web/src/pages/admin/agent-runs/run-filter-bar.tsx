@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { RotateCcw } from "lucide-react";
 import { useState } from "react";
 
@@ -41,6 +42,7 @@ export function UserIdInput({
   value: string;
   onCommit: (value: string) => void;
 }) {
+  const { t } = useTranslation("admin");
   const [text, setText] = useState(value);
   const [seen, setSeen] = useState(value);
   // 已生效的值被外面改了（比如重置筛选），输入框跟着变；在渲染期间同步，免得先闪一下旧值
@@ -58,8 +60,8 @@ export function UserIdInput({
       data-slot="run-user-filter"
       inputMode="numeric"
       autoComplete="off"
-      aria-label="用户 ID"
-      placeholder="用户 ID"
+      aria-label={t("agentRuns.userId")}
+      placeholder={t("agentRuns.userId")}
       value={text}
       className="h-8 w-28 text-xs"
       onChange={(event) => setText(event.target.value)}
@@ -94,45 +96,46 @@ export function RunFilterBar({
   onChange: (patch: Partial<RunFilters>) => void;
   onReset: () => void;
 }) {
+  const { t } = useTranslation("admin");
   return (
-    <TableToolbar data-slot="run-filter-bar" role="search" aria-label="筛选运行记录">
+    <TableToolbar data-slot="run-filter-bar" role="search" aria-label={t("agentRuns.filter")}>
       <FilterSelect
-        aria-label="场景"
+        aria-label={t("agentRuns.scene")}
         value={filters.scene === "canvas" ? "" : filters.scene}
-        options={RUN_SCENE_OPTIONS.map(([v, l]) => [v === "canvas" ? "" : v, l] as const)}
+        options={RUN_SCENE_OPTIONS().map(([v, l]) => [v === "canvas" ? "" : v, l] as const)}
         onValueChange={(v) => onChange({ scene: (v || "canvas") as RunScene })}
       />
       <FilterSelect
-        aria-label="时间范围"
+        aria-label={t("agentRuns.range")}
         value={toSelect(filters.range)}
-        options={toOptions(RUN_RANGE_OPTIONS)}
+        options={toOptions(RUN_RANGE_OPTIONS())}
         onValueChange={(v) => onChange({ range: (v || ALL) as RunRange })}
       />
       <FilterSelect
-        aria-label="状态"
+        aria-label={t("agentRuns.status")}
         value={toSelect(filters.status)}
-        options={toOptions(RUN_STATUS_OPTIONS)}
+        options={toOptions(RUN_STATUS_OPTIONS())}
         onValueChange={(v) => onChange({ status: (v || ALL) as RunStatusGroup })}
       />
       <FilterSelect
-        aria-label="反馈"
+        aria-label={t("agentRuns.feedback")}
         value={toSelect(filters.feedback)}
-        options={toOptions(RUN_FEEDBACK_OPTIONS)}
+        options={toOptions(RUN_FEEDBACK_OPTIONS())}
         onValueChange={(v) => onChange({ feedback: (v || ALL) as RunFeedbackChoice })}
       />
       <FilterSelect
-        aria-label="Harness 版本"
+        aria-label={t("agentRuns.harnessVersion")}
         value={filters.harnessKey}
         options={harnessOptions(harness, filters.harnessKey).map(
-          ([v, l]) => [v, v ? l : "全部 Harness"] as const,
+          ([v, l]) => [v, v ? l : t("agentRuns.allHarness")] as const,
         )}
         onValueChange={(v) => onChange({ harnessKey: v })}
       />
       <FilterSelect
-        aria-label="模型"
+        aria-label={t("agentRuns.model")}
         value={filters.modelKey}
         options={modelOptions(models, filters.modelKey).map(
-          ([v, l]) => [v, v ? l : "全部模型"] as const,
+          ([v, l]) => [v, v ? l : t("agentRuns.allModels")] as const,
         )}
         onValueChange={(v) => onChange({ modelKey: v })}
       />
@@ -141,14 +144,14 @@ export function RunFilterBar({
         <Switch
           size="sm"
           checked={filters.undone}
-          aria-label="仅看被撤销"
+          aria-label={t("agentRuns.onlyUndone")}
           onCheckedChange={(undone) => onChange({ undone })}
         />
-        仅看被撤销
+        {t("agentRuns.onlyUndone")}
       </label>
       <Button variant="ghost" size="sm" className="ml-auto" disabled={!active} onClick={onReset}>
         <RotateCcw />
-        重置筛选
+        {t("agentRuns.resetFilters")}
       </Button>
     </TableToolbar>
   );

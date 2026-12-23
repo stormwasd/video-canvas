@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         提交前请先搜索已有 Issue。**不要在这里贴 API Key、令牌、`.env` 或数据库连接串。**
-        安全漏洞请不要公开提交，见 [贡献指南](https://github.com/zaylora/video-canvas/blob/master/CONTRIBUTING.md)。
+        安全漏洞请不要公开提交，见 [贡献指南](https://github.com/zaylora/video-canvas/blob/master/CONTRIBUTING.zh-CN.md)。
   - type: textarea
     id: summary
     attributes:

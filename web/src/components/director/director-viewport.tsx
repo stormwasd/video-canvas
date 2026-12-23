@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import {
   useEffect,
   useImperativeHandle,
@@ -180,6 +181,7 @@ function StageContent({
       return v.z < 1 ? [((v.x + 1) / 2) * size.width, ((1 - v.y) / 2) * size.height] : null;
     };
     let html = "";
+    const unrecorded = i18n.t("director:viewport.unrecordedShort");
     const tag = (text: string, at: number[] | null, pending = false) => {
       if (!at) return;
       html += `<span class="${
@@ -199,13 +201,13 @@ function StageContent({
       if (state.labels) {
         tag(escape(character.name), project(pose.x, FIGURE_TOP * (character.scale || 1), pose.z));
       }
-      if (state.pending[character.id]) tag("未记录 · 按 K", project(pose.x, 0, pose.z), true);
+      if (state.pending[character.id]) tag(unrecorded, project(pose.x, 0, pose.z), true);
     }
     for (const item of scene.cameras) {
       const pose = (state.poseOf(item.id) ?? item) as CameraPose;
       const at = project(pose.x, pose.y + 0.3, pose.z);
       if (state.labels) tag(escape(item.name), at);
-      if (state.pending[item.id]) tag("未记录 · 按 K", at, true);
+      if (state.pending[item.id]) tag(unrecorded, at, true);
     }
     if (html !== labelHtml.current) {
       labelHtml.current = html;

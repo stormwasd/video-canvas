@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import type { ModelInfo } from "@/api/model/type";
 import { ModelLogo } from "@/components/model-logo";
 import { OptionRow } from "@/components/option-menu";
@@ -53,7 +54,11 @@ export function ModelMenu({
   const shown = model ?? fallback;
   const name =
     shown?.label ??
-    (defaultLabel && !loading ? defaultLabel : loading ? "加载模型…" : `没有可用的${kindName}模型`);
+    (defaultLabel && !loading
+      ? defaultLabel
+      : loading
+        ? i18n.t("home:marketingPage.loadingModel")
+        : i18n.t("home:marketingPage.noModel", { kind: kindName }));
   return (
     <ChipPopover
       variant={variant}
@@ -83,7 +88,9 @@ export function ModelMenu({
           )}
           {models.length === 0 && (
             <div className="text-muted-foreground px-2 py-3 text-sm">
-              {loading ? "加载中…" : `暂无可用的${kindName}模型`}
+              {loading
+                ? i18n.t("home:marketingPage.loading")
+                : i18n.t("home:marketingPage.noModel", { kind: kindName })}
             </div>
           )}
           {models.map((info) => {
@@ -150,12 +157,12 @@ export function VideoModelMenu({
       onPick={onPick}
       support={videoModelSupport}
       summary={modelSummary}
-      kindName="视频"
+      kindName={i18n.t("home:marketingPage.video")}
       variant={variant}
       size={variant === "bar" ? "lg" : undefined}
       defaultLabel={defaultLabel}
       fallback={fallback}
-      title={variant === "bar" ? "生成片段视频用的模型" : undefined}
+      title={variant === "bar" ? i18n.t("home:marketingPage.videoModelTitle") : undefined}
     />
   );
 }

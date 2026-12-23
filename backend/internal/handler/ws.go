@@ -10,6 +10,7 @@ import (
 	"go.uber.org/zap"
 
 	"video-canvas/internal/pkg/errcode"
+	"video-canvas/internal/pkg/i18n"
 	"video-canvas/internal/pkg/logger"
 	"video-canvas/internal/pkg/response"
 	"video-canvas/internal/pkg/ws"
@@ -19,6 +20,10 @@ import (
 type wsHub interface {
 	// Serve 接管已 Upgrade 的连接，连接结束才返回。
 	Serve(ws *websocket.Conn, userID uint64)
+}
+
+type localizedWSHub interface {
+	ServeLocale(ws *websocket.Conn, userID uint64, locale string)
 }
 
 // WSHandler 提供用户级 WebSocket 的两个入口：签发 ticket 与建立连接。
@@ -94,6 +99,9 @@ func (h *WSHandler) IssueTicket(c *gin.Context) {
 
 // Connect 用 ticket 建立 WebSocket 连接（不走 JWT，身份由 ticket 决定）。
 func (h *WSHandler) Connect(c *gin.Context) {
+	if lang := c.Query("lang"); lang != "" {
+		c.Request = c.Request.WithContext(i18n.WithLocale(c.Request.Context(), i18n.ResolveLocale(lang)))
+	}
 	// 1. 校验并消费 ticket：无效、过期、已用过统一返回 401
 	userID, ok := h.tickets.Consume(c.Request.Context(), c.Query("ticket"))
 	if !ok {
@@ -109,5 +117,9 @@ func (h *WSHandler) Connect(c *gin.Context) {
 	}
 
 	// 3. 连接已被接管，之后不能再用 gin 的 response 写入；Serve 会一直阻塞到连接结束
-	h.hub.Serve(ws, userID)
+	if localized, ok := h.hub.(localizedWSHub); ok {
+		localized.ServeLocale(ws, userID, i18n.FromRequest(c.Request))
+	} else {
+		h.hub.Serve(ws, userID)
+	}
 }

@@ -1,3 +1,6 @@
+import { formatNumber } from "@/i18n/format";
+import { SOURCE_LOCALE, toLocale } from "@/i18n/locale";
+import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDropzone } from "react-dropzone";
 import { useNavigate } from "react-router";
@@ -70,6 +73,8 @@ function ProgressRing({ ratio }: { ratio: number }) {
  * 内容为空、格式不对、超长（67002 / 67003）都就地提示在卡片里，不弹全局错误。
  */
 export function UploadCard() {
+  const { t, i18n } = useTranslation("home");
+  const locale = toLocale(i18n.resolvedLanguage) ?? SOURCE_LOCALE;
   const navigate = useNavigate();
   const [tab, setTab] = useState<Tab>("file");
   const [file, setFile] = useState<File | null>(null);
@@ -135,7 +140,7 @@ export function UploadCard() {
       if (isDramaError(e, DRAMA_ERR.sourceInvalid) || isDramaError(e, DRAMA_ERR.sourceTooLong)) {
         setError(dramaErrorMessage(e));
       } else {
-        toast.error(dramaErrorMessage(e, "预检失败，请稍后重试"));
+        toast.error(dramaErrorMessage(e, t("dramaHome.preflightFailed")));
       }
     } finally {
       setSubmitting(false);
@@ -171,17 +176,17 @@ export function UploadCard() {
     >
       <Segmented<Tab>
         variant="chrome"
-        label="剧本来源"
+        label={t("dramaHome.source")}
         value={tab}
         onChange={setTab}
         options={[
           {
             value: "file",
-            label: "上传剧本 / 小说",
+            label: t("dramaHome.upload"),
           },
           {
             value: "paste",
-            label: "粘贴正文",
+            label: t("dramaHome.paste"),
           },
         ]}
       />
@@ -194,7 +199,7 @@ export function UploadCard() {
           inert={upload.inert}
           role="button"
           tabIndex={0}
-          aria-label="选择剧本文件"
+          aria-label={t("dramaHome.chooseScript")}
           onClick={open}
           onKeyDown={(event) => {
             if (event.key === "Enter" || event.key === " ") {
@@ -221,7 +226,7 @@ export function UploadCard() {
               <div className="text-muted-foreground flex items-center gap-1 text-[13px] tabular-nums">
                 {formatSize(file.size)}
                 <span className="hover:bg-chrome-hover hover:text-foreground rounded-full px-2 py-0.5 transition-colors">
-                  更换
+                  {t("dramaHome.replace")}
                 </span>
                 <button
                   type="button"
@@ -234,16 +239,16 @@ export function UploadCard() {
                   }}
                   className="hover:bg-chrome-hover hover:text-foreground focus-visible:ring-ring/50 rounded-full px-2 py-0.5 transition-colors outline-none focus-visible:ring-2"
                 >
-                  移除
+                  {t("dramaHome.remove")}
                 </button>
               </div>
             </motion.div>
           ) : (
             <>
               <div className="flex items-center gap-2.5 text-[15.5px]">
-                拖入剧本文件，或
+                {t("dramaHome.drop")}
                 <span className="bg-chrome-hover ring-chrome-border group-hover/drop:text-foreground inline-flex h-9 items-center rounded-full px-4 text-sm ring-1 transition-colors">
-                  选择文件
+                  {t("dramaHome.chooseFile")}
                 </span>
               </div>
             </>
@@ -264,8 +269,8 @@ export function UploadCard() {
               setPre(null);
               setError(null);
             }}
-            placeholder="粘贴剧本或小说正文"
-            aria-label="剧本或小说正文"
+            placeholder={t("dramaHome.placeholder")}
+            aria-label={t("dramaHome.input")}
             className="h-full resize-none border-0 bg-transparent px-5 pt-4 pb-9 text-[15.5px] leading-relaxed shadow-none focus-visible:ring-0 dark:bg-transparent"
           />
           {text.length > 0 && (
@@ -275,7 +280,10 @@ export function UploadCard() {
                 text.length > SOURCE_MAX_CHARS && "text-destructive",
               )}
             >
-              {text.length.toLocaleString()} / {SOURCE_MAX_CHARS.toLocaleString()} 字
+              {t("dramaHome.characters", {
+                used: formatNumber(text.length, locale),
+                max: formatNumber(SOURCE_MAX_CHARS, locale),
+              })}
             </div>
           )}
         </div>
@@ -289,15 +297,21 @@ export function UploadCard() {
 
       <div className="flex items-center gap-2 px-0.5 pt-2.5">
         <span className="text-muted-foreground pl-2.5 text-[13px] tracking-wide">
-          txt · md · docx　500 万字以内
+          txt · md · docx　
+          {t("dramaHome.limit", {
+            limit: formatNumber(
+              locale === "zh-CN" ? SOURCE_MAX_CHARS / 10_000 : SOURCE_MAX_CHARS,
+              locale,
+            ),
+          })}
         </span>
         <motion.button
           type="button"
           whileTap={TAP}
           disabled={!canSend}
           onClick={() => void preflight()}
-          aria-label="开始"
-          title={canSend ? "预检原文并设置开拍" : "先上传文件或粘贴文本"}
+          aria-label={t("dramaHome.start")}
+          title={canSend ? t("dramaHome.preflight") : t("dramaHome.needSource")}
           className="bg-foreground text-background focus-visible:ring-ring/50 disabled:bg-chrome-hover disabled:text-muted-foreground relative ml-auto grid size-11 place-items-center rounded-full transition-colors duration-200 outline-none focus-visible:ring-3"
         >
           {submitting ? (

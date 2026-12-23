@@ -10,6 +10,7 @@ import { versionFlag } from "./collaboration-version.ts";
 import { downloadAsset } from "./asset-download.ts";
 import { annotationOptions, renderAnnotation } from "./collaboration-media-annotate.ts";
 import { canvasMediaDraft } from "./collaboration-media-draft.ts";
+import { canvasMediaInspect } from "./media-inspect.ts";
 import { gridOptions, renderGrid } from "./collaboration-media-grid.ts";
 import { outpaintPadding, outpaintSubmit, renderOutpaint } from "./collaboration-media-outpaint.ts";
 import { separateVoice } from "./collaboration-media-vocal.ts";
@@ -153,6 +154,9 @@ async function encode(
 
 export async function canvasMedia(ctx: Ctx, args: Args): Promise<void> {
   const [action, code, node] = args.positional;
+  if (action === "inspect") {
+    return canvasMediaInspect(ctx, { positional: args.positional.slice(1), flags: args.flags });
+  }
   if (action === "stage" || action === "attach") return canvasMediaDraft(ctx, args, action);
   if (action === "outpaint-submit") return outpaintSubmit(ctx, args);
   if (action === "separate-voice") return separateVoice(ctx, args);

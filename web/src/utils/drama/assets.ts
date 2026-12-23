@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import type { CanvasNodeData, FlowNode, NodeDrama } from "@/types";
 import { activeOutputIdOf, readOutputs } from "@/utils/canvas/outputs";
 import { characterImageUploaded } from "@/utils/characters/node-character";
@@ -8,13 +9,48 @@ import { isBoardNode } from "./board";
 export type AssetType = "character" | "scene" | "prop" | "text" | "image" | "video" | "audio";
 
 export const ASSET_TYPES: { key: AssetType; label: string }[] = [
-  { key: "character", label: "角色" },
-  { key: "scene", label: "场景" },
-  { key: "prop", label: "道具" },
-  { key: "text", label: "文本" },
-  { key: "image", label: "图片" },
-  { key: "video", label: "视频" },
-  { key: "audio", label: "音频" },
+  {
+    key: "character",
+    get label() {
+      return i18n.t("home:marketingPage.assetCharacter");
+    },
+  },
+  {
+    key: "scene",
+    get label() {
+      return i18n.t("home:marketingPage.assetScene");
+    },
+  },
+  {
+    key: "prop",
+    get label() {
+      return i18n.t("home:marketingPage.assetProp");
+    },
+  },
+  {
+    key: "text",
+    get label() {
+      return i18n.t("home:marketingPage.assetText");
+    },
+  },
+  {
+    key: "image",
+    get label() {
+      return i18n.t("home:marketingPage.assetImage");
+    },
+  },
+  {
+    key: "video",
+    get label() {
+      return i18n.t("home:marketingPage.assetVideo");
+    },
+  },
+  {
+    key: "audio",
+    get label() {
+      return i18n.t("home:marketingPage.assetAudio");
+    },
+  },
 ];
 
 /** 拆解产物（会批量生成图片的三类） */
@@ -244,8 +280,8 @@ export function defaultDramaForNew(data: CanvasNodeData): NodeDrama {
 
 /** 出现集数的展示：未分类 / 全集 / 把连续的集号合并成「第 1–3、5 集」 */
 export function episodesLabel(episodes: readonly number[] | null): string {
-  if (episodes === null) return "未分类";
-  if (episodes.length === 0) return "全集";
+  if (episodes === null) return i18n.t("home:marketingPage.uncategorized");
+  if (episodes.length === 0) return i18n.t("home:marketingPage.allEpisodes");
   const sorted = [...new Set(episodes)].sort((a, b) => a - b);
   const parts: string[] = [];
   let start = sorted[0];
@@ -260,7 +296,7 @@ export function episodesLabel(episodes: readonly number[] | null): string {
     start = prev = no;
   }
   flush();
-  return `第 ${parts.join("、")} 集`;
+  return i18n.t("home:marketingPage.episodeLabel", { parts: parts.join("、") });
 }
 
 /** 类型 tab 里「新建」对应的画布节点种类：角色是空的角色卡节点，场景 / 道具 / 图片都是图片节点 */

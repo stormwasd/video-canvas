@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { useCallback, useEffect, useReducer, useState } from "react";
 import { toast } from "sonner";
 
@@ -62,8 +63,8 @@ export function useRunActions(rid: string | null, detail: AgentRunDetail | null)
         exportMarkdown: exportAgentRunMarkdown,
         copy: copyToClipboard,
       });
-      if (result === "copied") toast.success("已复制 Markdown，与导出内容一致");
-      else toast.error("浏览器不允许写入剪贴板，请改用「下载 JSON」");
+      if (result === "copied") toast.success(i18n.t("admin:agentRuns.copiedMarkdown"));
+      else toast.error(i18n.t("admin:agentRuns.clipboardError"));
     } catch {
       // 导出失败：全局提示已经弹了，这里只恢复按钮
     } finally {
@@ -74,7 +75,7 @@ export function useRunActions(rid: string | null, detail: AgentRunDetail | null)
   const download = useCallback(() => {
     if (!rid || !detail) return;
     saveTextFile(downloadFileName(rid), runDetailJson(detail));
-    toast.success("已下载，工具参数和结果为完整内容");
+    toast.success(i18n.t("admin:agentRuns.downloaded"));
   }, [rid, detail]);
 
   return { copying, copyMarkdown, download };

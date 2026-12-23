@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 import type {
   CameraPose,
   DirectorCamera,
@@ -27,21 +29,39 @@ export const MAX_SCENE_BYTES = 256 * 1024;
 /** 运镜预设、默认机位看向人物的高度（胸口） */
 export const TARGET_HEIGHT = 1.3;
 
-/** 姿势预设的中文名，顺序就是下拉里的顺序 */
-export const POSE_LABELS: Record<PoseId, string> = {
-  stand: "站立",
-  walk: "行走",
-  run: "奔跑",
-  sit: "坐",
-  crouch: "蹲",
-  point: "单手指向",
-  armsCrossed: "双手抱胸",
-  wave: "挥手",
-  talk: "对话",
-  raiseHand: "举手",
-  lookBack: "回头",
-  lying: "倒地",
-};
+/**
+ * 按 id 列出界面名字：每个属性是 getter，读取时按当前界面语言翻译，key 的顺序就是 ids 的顺序
+ * @param ids 全部 id
+ * @param label 取某个 id 的名字
+ */
+function labelsOf<K extends string>(
+  ids: readonly K[],
+  label: (id: K) => string,
+): Record<K, string> {
+  const labels = {} as Record<K, string>;
+  for (const id of ids)
+    Object.defineProperty(labels, id, { enumerable: true, get: () => label(id) });
+  return labels;
+}
+
+/** 姿势预设的界面名，顺序就是下拉里的顺序 */
+export const POSE_LABELS: Record<PoseId, string> = labelsOf(
+  [
+    "stand",
+    "walk",
+    "run",
+    "sit",
+    "crouch",
+    "point",
+    "armsCrossed",
+    "wave",
+    "talk",
+    "raiseHand",
+    "lookBack",
+    "lying",
+  ],
+  (id) => i18n.t(`director:poses.${id}`),
+);
 
 /** 人物灰模的着色，按添加顺序取第一个没用过的 */
 export const CHARACTER_COLORS = [
@@ -77,12 +97,28 @@ export const canAdd = (scene: DirectorScene, kind: AddKind) =>
 
 /** 到上限时的提示 */
 export const limitMessage = (kind: AddKind) =>
-  `最多 ${LIMIT_OF[kind]} 个${kind === "character" ? "人物" : kind === "prop" ? "道具" : "机位"}`;
+  i18n.t(`director:limits.${kind}`, { max: LIMIT_OF[kind] });
+
+/** 第 n 台机位的默认名：机位1、机位2… */
+const cameraName = (n: number) => i18n.t("director:defaultNames.camera", { n });
 
 /** 取第一个没被占用的序号名：机位1、机位2… */
-const nextNumbered = (prefix: string, names: string[]) => {
-  for (let n = 1; ; n++) if (!names.includes(`${prefix}${n}`)) return `${prefix}${n}`;
+const nextNumbered = (format: (n: number) => string, names: string[]) => {
+  for (let n = 1; n <= names.length + 1; n++) {
+    const name = format(n);
+    if (!names.includes(name)) return name;
+  }
+  // 翻译缺少序号占位符时，仍然要能继续添加。
+  const base = format(1);
+  for (let n = 1; ; n++) {
+    const name = `${base} ${n}`;
+    if (!names.includes(name)) return name;
+  }
 };
+
+/** 人物的默认名：角色A、角色B… */
+const characterName = (letter: string | number) =>
+  i18n.t("director:defaultNames.character", { letter });
 
 /** 从 from 看向原点处人物胸口的机位 */
 const cameraLookingAtOrigin = (x: number, y: number, z: number): CameraPose => ({
@@ -104,7 +140,7 @@ export function createDefaultScene(newId: NewId = () => crypto.randomUUID()): Di
     characters: [
       {
         id: characterId,
-        name: "角色A",
+        name: characterName("A"),
         color: CHARACTER_COLORS[0],
         model: "male",
         pose: "stand",
@@ -119,7 +155,7 @@ export function createDefaultScene(newId: NewId = () => crypto.randomUUID()): Di
     cameras: [
       {
         id: cameraId,
-        name: "机位1",
+        name: cameraName(1),
         aspect: "16:9",
         ...cameraLookingAtOrigin(0, 1.6, 4),
         lookAt: characterId,
@@ -133,8 +169,10 @@ const assertCanAdd = (scene: DirectorScene, kind: AddKind) => {
   if (!canAdd(scene, kind)) throw new Error(limitMessage(kind));
 };
 
-/** 人物灰模的中文名 */
-export const FIGURE_LABELS: Record<FigureModel, string> = { male: "男性", female: "女性" };
+/** 人物灰模的界面名 */
+export const FIGURE_LABELS: Record<FigureModel, string> = labelsOf(["male", "female"], (model) =>
+  i18n.t(`director:figures.${model}`),
+);
 
 /** 加一个人物：名字取第一个没用过的字母，左右交替排开 */
 export function addCharacter(
@@ -144,13 +182,15 @@ export function addCharacter(
 ): { scene: DirectorScene; id: string } {
   assertCanAdd(scene, "character");
   const names = scene.characters.map((c) => c.name);
-  const letter = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").find((l) => !names.includes(`角色${l}`));
+  const letter = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    .split("")
+    .find((l) => !names.includes(characterName(l)));
   const used = scene.characters.map((c) => c.color);
   const n = scene.characters.length;
   const id = newId();
   const character: DirectorCharacter = {
     id,
-    name: `角色${letter ?? n + 1}`,
+    name: characterName(letter ?? n + 1),
     color: CHARACTER_COLORS.find((c) => !used.includes(c)) ?? CHARACTER_COLORS[0],
     model,
     pose: "stand",
@@ -181,7 +221,7 @@ export function addProp(
   const prop: DirectorProp = {
     id,
     name: nextNumbered(
-      propLabel(shape),
+      (n) => i18n.t("director:defaultNames.prop", { name: propLabel(shape), n }),
       scene.props.map((p) => p.name),
     ),
     shape,
@@ -205,7 +245,7 @@ export function addCamera(
   const camera: DirectorCamera = {
     id,
     name: nextNumbered(
-      "机位",
+      cameraName,
       scene.cameras.map((c) => c.name),
     ),
     aspect: "16:9",
@@ -282,7 +322,10 @@ export function cloneScene(scene: DirectorScene, newId: NewId): DirectorScene {
 export function sceneSizeError(scene: DirectorScene): string | null {
   const bytes = new TextEncoder().encode(JSON.stringify(scene)).length;
   if (bytes <= MAX_SCENE_BYTES) return null;
-  return `场景数据过大（${Math.ceil(bytes / 1024)}KB，上限 ${MAX_SCENE_BYTES / 1024}KB），请删减关键帧或对象`;
+  return i18n.t("director:sceneTooLarge", {
+    size: Math.ceil(bytes / 1024),
+    max: MAX_SCENE_BYTES / 1024,
+  });
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { motion } from "motion/react";
 import { AudioLines, Box, GripVertical, Image as ImageIcon, User } from "lucide-react";
@@ -57,13 +58,14 @@ export function hasVoice(asset: RefAsset): boolean {
 }
 
 function Item({ asset, fade }: { asset: RefAsset; fade: boolean }) {
+  const { t } = useTranslation(["presets", "home"]);
   const Icon = TYPE_ICON[asset.type];
   const noImage = !assetHasImage(asset);
   const invalidVoice = hasInvalidVoice(asset);
   return (
     <div
       draggable
-      title="拖到提示词里"
+      title={t("studio.dragToPrompt")}
       onDragStart={(event) => {
         event.dataTransfer.setData(
           ASSET_DRAG_TYPE,
@@ -88,17 +90,17 @@ function Item({ asset, fade }: { asset: RefAsset; fade: boolean }) {
       <span className="min-w-0 flex-1 truncate">{asset.label}</span>
       {hasVoice(asset) && !invalidVoice && (
         <StatusPill tone="muted" className="h-4 max-w-24 truncate text-[10px]">
-          {asset.character?.voice?.name?.trim() || "音色"}
+          {asset.character?.voice?.name?.trim() || t("studio.voice")}
         </StatusPill>
       )}
       {(invalidVoice || asset.audioUnavailable) && (
         <StatusPill tone="destructive" className="h-4 max-w-24 truncate text-[10px]">
-          {asset.audioUnavailable ? "音频已失效" : "音色已失效"}
+          {asset.audioUnavailable ? t("studio.audioUnavailable") : t("studio.voiceUnavailable")}
         </StatusPill>
       )}
       {noImage && !asset.audioUnavailable && (
         <StatusPill tone="warning" className="h-4 text-[10px]">
-          {asset.type === "audio" ? "无音频" : "无图"}
+          {asset.type === "audio" ? t("studio.noAudio") : t("studio.noImage")}
         </StatusPill>
       )}
       <GripVertical className="text-muted-foreground size-3.5 shrink-0" />
@@ -108,12 +110,17 @@ function Item({ asset, fade }: { asset: RefAsset; fade: boolean }) {
 
 /** 本集 / 全集切换：滑块用 layoutId 在两项之间滑动 */
 function Scope({ all, onChange }: { all: boolean; onChange: (all: boolean) => void }) {
+  const { t } = useTranslation(["presets", "home"]);
   return (
-    <div role="group" aria-label="资产范围" className="bg-muted relative flex rounded-lg p-0.5">
+    <div
+      role="group"
+      aria-label={t("studio.scope")}
+      className="bg-muted relative flex rounded-lg p-0.5"
+    >
       {(
         [
-          [false, "本集"],
-          [true, "全集"],
+          [false, t("studio.thisEpisode")],
+          [true, t("studio.allEpisodes")],
         ] as const
       ).map(([value, label]) => (
         <button
@@ -142,6 +149,7 @@ function Scope({ all, onChange }: { all: boolean; onChange: (all: boolean) => vo
 
 /** 左资产库：本集 / 全集，按角色 / 场景 / 道具分组，无图资产标出；可拖进提示词 */
 export function Library() {
+  const { t } = useTranslation(["presets", "home"]);
   const { assets, assetsStatus, no } = useStudio();
   const [all, setAll] = useState(false);
   const shown = all ? assets : splitByEpisode(assets, no).here;
@@ -152,9 +160,9 @@ export function Library() {
   // 第一批随外壳整块淡入（Phased），只有之后追加的项才各自淡入，不然进入时会叠着闪两下
   const [first] = useState(() => new Set(groups.flatMap((g) => g.items.map((a) => a.id))));
   return (
-    <aside aria-label="资产库" className="flex h-full w-full flex-col">
+    <aside aria-label={t("studio.assetLibrary")} className="flex h-full w-full flex-col">
       <div className="flex items-center px-3 pt-3 pb-2">
-        <b className="text-sm">资产库</b>
+        <b className="text-sm">{t("studio.assetLibrary")}</b>
         <span className="flex-1" />
         <Scope all={all} onChange={setAll} />
       </div>
@@ -165,7 +173,7 @@ export function Library() {
             <div key={group.type}>
               <div className="text-muted-foreground flex items-center gap-1.5 px-3 pt-2 pb-1 text-[11px] [&_svg]:size-3.5">
                 <Icon />
-                {group.label}
+                {t(`home:dramaWorkspace.${group.type}`)}
                 <span className="tabular-nums">{group.total}</span>
               </div>
               {group.items.map((asset) => (
@@ -177,12 +185,12 @@ export function Library() {
         {groups.length === 0 && (
           <p className="text-muted-foreground px-3 py-8 text-center text-xs">
             {assetsStatus === "loading"
-              ? "加载中…"
+              ? t("studio.loading")
               : assetsStatus === "error"
-                ? "资产读取失败，切到别的标签再回来会重试"
+                ? t("studio.assetLoadFailed")
                 : all
-                  ? "还没有资产，先在资产页做拆解"
-                  : "这一集还没有资产，可以切到「全集」看看"}
+                  ? t("studio.noAssets")
+                  : t("studio.noEpisodeAssets")}
           </p>
         )}
       </div>

@@ -6,21 +6,28 @@ import instance from "@/utils/requests/request";
 import { filterSkills, skillMenuNotice, type AgentSkillOption } from "@/utils/agent/skills";
 
 const originalAdapter = instance.defaults.adapter;
+let originalStorage: PropertyDescriptor | undefined;
 
 /** bun 测试环境没有 DOM，请求拦截器读 token 要用到 localStorage，用内存实现顶替 */
 beforeEach(() => {
-  (globalThis as { localStorage?: Storage }).localStorage = {
-    getItem: () => null,
-    setItem: () => {},
-    removeItem: () => {},
-    clear: () => {},
-    key: () => null,
-    length: 0,
-  } as Storage;
+  originalStorage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", {
+    value: {
+      getItem: () => null,
+      setItem: () => {},
+      removeItem: () => {},
+      clear: () => {},
+      key: () => null,
+      length: 0,
+    } as Storage,
+    configurable: true,
+  });
 });
 
 afterEach(() => {
   instance.defaults.adapter = originalAdapter;
+  if (originalStorage) Object.defineProperty(globalThis, "localStorage", originalStorage);
+  else Reflect.deleteProperty(globalThis, "localStorage");
 });
 
 /** 让真实的请求实例直接返回给定的后端响应体，并记下发出的请求 */

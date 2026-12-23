@@ -209,7 +209,7 @@ func (s *ImageProcessorService) Create(ctx context.Context, actorID uint64, in P
 		return nil, err
 	}
 	if _, ok := imageproc.PresetOf(in.Vendor); !ok {
-		return nil, errcode.ErrProcessorInvalid.WithMsg(fmt.Sprintf("不支持的处理服务厂商 %q", in.Vendor))
+		return nil, errcode.ErrProcessorInvalid.WithText("errors.processor.vendor", "不支持的处理服务厂商 {{vendor}}", map[string]any{"vendor": fmt.Sprintf("%q", in.Vendor)})
 	}
 
 	// 2. 存储必须存在，并且与厂商匹配（腾讯云只能绑 COS、阿里云只能绑 OSS、Cloudflare 只能绑有公开域名的 R2）
@@ -227,7 +227,7 @@ func (s *ImageProcessorService) Create(ctx context.Context, actorID uint64, in P
 	// 3. 配置补默认值并校验，错误原因直接给管理员看
 	cfg, err := imageproc.Normalize(in.Vendor, in.Config)
 	if err != nil {
-		return nil, errcode.ErrProcessorInvalid.WithMsg(err.Error())
+		return nil, processorValidationError(err)
 	}
 	raw, err := json.Marshal(cfg)
 	if err != nil {
@@ -263,7 +263,7 @@ func (s *ImageProcessorService) Update(ctx context.Context, actorID, id uint64, 
 	}
 	cfg, err := imageproc.Normalize(p.Vendor, in.Config)
 	if err != nil {
-		return nil, errcode.ErrProcessorInvalid.WithMsg(err.Error())
+		return nil, processorValidationError(err)
 	}
 	raw, err := json.Marshal(cfg)
 	if err != nil {
@@ -395,7 +395,7 @@ func mapProcessorErr(err error) error {
 func processorName(raw string) (string, error) {
 	name := strings.TrimSpace(raw)
 	if name == "" || utf8.RuneCountInString(name) > processorNameMaxRunes {
-		return "", errcode.ErrProcessorInvalid.WithMsg("名称不能为空，且不超过 64 个字符")
+		return "", errcode.ErrProcessorInvalid.WithText("errors.processor.name", "名称不能为空，且不超过 64 个字符", nil)
 	}
 	return name, nil
 }
@@ -404,14 +404,14 @@ func processorName(raw string) (string, error) {
 func checkProcessorBinding(vendor string, st *model.StorageConfig) error {
 	pre, ok := imageproc.PresetOf(vendor)
 	if !ok {
-		return errcode.ErrProcessorInvalid.WithMsg(fmt.Sprintf("不支持的处理服务厂商 %q", vendor))
+		return errcode.ErrProcessorInvalid.WithText("errors.processor.vendor", "不支持的处理服务厂商 {{vendor}}", map[string]any{"vendor": fmt.Sprintf("%q", vendor)})
 	}
 	if st.Provider != pre.StorageProvider {
 		return errcode.ErrProcessorStorageMismatch.WithMsg(
 			fmt.Sprintf("这是「%s」存储；%s 只能绑定「%s」存储", storageProviderName(st.Provider), pre.Name, storageProviderName(pre.StorageProvider)))
 	}
 	if pre.RequiresPublicBase && st.PublicBaseURL == "" {
-		return errcode.ErrProcessorStorageMismatch.WithMsg("这套存储还没有设置公开访问域名，请先到存储配置里填写")
+		return errcode.ErrProcessorStorageMismatch.WithText("errors.processor.publicBaseRequired", "这套存储还没有设置公开访问域名，请先到存储配置里填写", nil)
 	}
 	return nil
 }
@@ -465,4 +465,28 @@ func (s *ImageProcessorService) view(p *model.ImageProcessor, st *model.StorageC
 		v.PreviousVersion = &n
 	}
 	return v, nil
+}
+
+// processorValidationError 将配置校验中的结构化文案转为业务错误。
+func processorValidationError(err error) *errcode.Error {
+	var validation *imageproc.ValidationError
+	if errors.As(err, &validation) {
+		switch validation.Key {
+		case "errors.processor.vendor":
+			return errcode.ErrProcessorInvalid.WithText("errors.processor.vendor", validation.Text, validation.Params)
+		case "errors.processor.domainRequired":
+			return errcode.ErrProcessorInvalid.WithText("errors.processor.domainRequired", validation.Text, validation.Params)
+		case "errors.processor.domainInvalid":
+			return errcode.ErrProcessorInvalid.WithText("errors.processor.domainInvalid", validation.Text, validation.Params)
+		case "errors.processor.width":
+			return errcode.ErrProcessorInvalid.WithText("errors.processor.width", validation.Text, validation.Params)
+		case "errors.processor.format":
+			return errcode.ErrProcessorInvalid.WithText("errors.processor.format", validation.Text, validation.Params)
+		case "errors.processor.frameTime":
+			return errcode.ErrProcessorInvalid.WithText("errors.processor.frameTime", validation.Text, validation.Params)
+		case "errors.processor.quality":
+			return errcode.ErrProcessorInvalid.WithText("errors.processor.quality", validation.Text, validation.Params)
+		}
+	}
+	return errcode.ErrProcessorInvalid.WithMsg(err.Error())
 }

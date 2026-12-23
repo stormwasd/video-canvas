@@ -1,5 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { createBrowserRouter, Navigate, Outlet, useLocation } from "react-router";
+
+import { patchMeLocale } from "@/api/me";
+import { syncWithAccount } from "@/i18n";
 
 import SharedCanvasReader from "@/pages/canvas/shared-reader";
 import CollaborationPage from "@/pages/canvas/collaboration";
@@ -64,6 +67,15 @@ function RequireAuth() {
   useEffect(() => {
     if (loggedIn) void useMeStore.getState().fetchMe();
   }, [loggedIn]);
+
+  /** 资料到手后和账号里的界面语言对账一次：换设备登录时用账号里的语言 */
+  const accountLocale = useMeStore((state) => state.me?.locale);
+  const localeSynced = useRef(false);
+  useEffect(() => {
+    if (accountLocale === undefined || localeSynced.current) return;
+    localeSynced.current = true;
+    void syncWithAccount(accountLocale, { saveToAccount: patchMeLocale });
+  }, [accountLocale]);
 
   if (!loggedIn) {
     const next = `${location.pathname}${location.search}${location.hash}`;

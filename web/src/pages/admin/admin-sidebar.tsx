@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { ArrowLeft } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Link, useLocation } from "react-router";
@@ -33,6 +34,7 @@ import { ADMIN_NAV } from "./admin-nav";
 const VERSION_PATH = "settings/version";
 
 export function AdminSidebar() {
+  const { t } = useTranslation("admin");
   const { pathname } = useLocation();
   const { setOpenMobile } = useSidebar();
   const check = useSystemUpdateStore((state) => state.check);
@@ -50,7 +52,7 @@ export function AdminSidebar() {
         {ADMIN_NAV.map((section) => (
           <SidebarGroup key={section.label} className="px-2 group-data-[collapsible=icon]:px-1">
             <SidebarGroupLabel className="text-sidebar-foreground/55 px-2.5">
-              {section.label}
+              {t(`nav.${section.label}`)}
             </SidebarGroupLabel>
             <SidebarMenu className="gap-0.5">
               {section.items.map((item) => {
@@ -61,13 +63,15 @@ export function AdminSidebar() {
                   <SidebarMenuItem key={url}>
                     <SidebarMenuButton
                       isActive={active}
-                      tooltip={item.label}
+                      tooltip={t(`nav.${item.label}`)}
                       className={NAV_LINK_CLASS}
                       render={<Link to={url} onClick={() => setOpenMobile(false)} />}
                     >
                       {active && <NavActiveHighlight layoutId="admin-nav-active" />}
                       <item.icon />
-                      <span className="group-data-[collapsible=icon]:hidden">{item.label}</span>
+                      <span className="group-data-[collapsible=icon]:hidden">
+                        {t(`nav.${item.label}`)}
+                      </span>
                       {badge !== undefined && (
                         <span className="text-sidebar-foreground/55 ml-auto font-mono text-xs group-data-[collapsible=icon]:hidden">
                           {badge}
@@ -86,12 +90,12 @@ export function AdminSidebar() {
         <SidebarMenu className="gap-0.5">
           <SidebarMenuItem>
             <SidebarMenuButton
-              tooltip="返回画布"
+              tooltip={t("shell.backToCanvas")}
               className={NAV_ITEM_CLASS}
               render={<Link to="/" onClick={() => setOpenMobile(false)} />}
             >
               <ArrowLeft />
-              <span>返回画布</span>
+              <span>{t("shell.backToCanvas")}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

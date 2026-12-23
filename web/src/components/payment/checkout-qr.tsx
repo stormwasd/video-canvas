@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { lazy, Suspense } from "react";
 
 import type { CheckoutMode } from "@/api/payment/type";
@@ -19,13 +20,14 @@ const SIZE = 192;
 
 /** 付款二维码。白底留白是扫码识别率的要求，深色主题下也保持白底。 */
 export function CheckoutQr({ mode, value, expired }: CheckoutQrProps) {
+  const { t } = useTranslation("payment");
   return (
     <div
       className="relative mx-auto grid place-items-center rounded-lg bg-white p-2"
       style={{ width: SIZE + 16, height: SIZE + 16 }}
     >
       {mode === "qrcode_image" ? (
-        <img src={value} alt="付款二维码" width={SIZE} height={SIZE} className="object-contain" />
+        <img src={value} alt={t("qr")} width={SIZE} height={SIZE} className="object-contain" />
       ) : (
         <Suspense fallback={<div className="bg-muted size-48 animate-pulse rounded" />}>
           <QRCodeSVG value={value} size={SIZE} level="M" />
@@ -38,8 +40,8 @@ export function CheckoutQr({ mode, value, expired }: CheckoutQrProps) {
           )}
         >
           <div>
-            <b>二维码已过期</b>
-            <div className="mt-0.5 text-xs text-neutral-600">请重新下单</div>
+            <b>{t("qrExpired")}</b>
+            <div className="mt-0.5 text-xs text-neutral-600">{t("qrReorder")}</div>
           </div>
         </div>
       ) : null}

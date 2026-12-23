@@ -2,6 +2,7 @@
  * 图片处理服务管理页的纯逻辑：存储与厂商的兼容判定、默认配置推导、表单校验、
  * 状态到按钮可用性的映射、发布前置条件。组件只负责渲染，规则都放这里便于单测。
  */
+import i18n from "i18next";
 import type {
   ProcessorCheck,
   ProcessorConfig,
@@ -22,9 +23,15 @@ export type BindingProcessor = Pick<ProcessorView, "id" | "name" | "storage_id" 
 
 /** 存储服务商的中文名；只用于写禁用原因，与存储配置页的预设名保持一致 */
 const STORAGE_PROVIDER_LABEL: Record<string, string> = {
-  local: "本地磁盘",
-  aliyun_oss: "阿里云 OSS",
-  tencent_cos: "腾讯云 COS",
+  get local() {
+    return i18n.t("admin:imageProcessor.local");
+  },
+  get aliyun_oss() {
+    return i18n.t("admin:imageProcessor.aliyun");
+  },
+  get tencent_cos() {
+    return i18n.t("admin:imageProcessor.tencent");
+  },
   s3: "AWS S3",
   r2: "Cloudflare R2",
 };
@@ -37,7 +44,7 @@ export const storageProviderLabel = (provider: string) =>
   STORAGE_PROVIDER_LABEL[provider] ?? provider;
 
 /** 本地磁盘的地址厂商访问不到，所以不能接入任何处理服务 */
-const LOCAL_BLOCK_REASON = "本地磁盘的地址厂商访问不到，无法接入处理服务";
+const localBlockReason = () => i18n.t("admin:imageProcessor.localUnreachable");
 
 /** 必须使用自家存储的厂商：处理能力是存储桶自带的，素材在别处时不生效 */
 const OWN_STORAGE_VENDORS: ProcessorVendor[] = ["tencent_ci", "aliyun_oss_img"];
@@ -87,14 +94,18 @@ export function evaluateStorage(
   if (storage.provider !== preset.storage_provider) {
     return {
       selectable: false,
-      reason: `这是「${storageProviderLabel(storage.provider)}」存储；${preset.name}只能绑定「${storageProviderLabel(preset.storage_provider)}」存储`,
+      reason: i18n.t("admin:imageProcessor.mismatch", {
+        provider: storageProviderLabel(storage.provider),
+        vendor: preset.name,
+        required: storageProviderLabel(preset.storage_provider),
+      }),
       note: null,
     };
   }
   if (preset.requires_public_base && !storage.public_base_url) {
     return {
       selectable: false,
-      reason: "这套存储还没设置公开域名：先到存储配置里填写，再回来绑定",
+      reason: i18n.t("admin:imageProcessor.needPublicDomain"),
       note: null,
     };
   }
@@ -104,9 +115,7 @@ export function evaluateStorage(
   return {
     selectable: true,
     reason: null,
-    note: occupier
-      ? `已被「${occupier.name}」绑定；发布后它会被自动停用，由当前处理服务接替`
-      : null,
+    note: occupier ? i18n.t("admin:imageProcessor.occupied", { name: occupier.name }) : null,
   };
 }
 
@@ -129,12 +138,14 @@ export function enableTarget(
   presets: ProcessorPreset[],
   processors: BindingProcessor[],
 ): EnableTarget {
-  if (storage.provider === "local") return { preset: null, reason: LOCAL_BLOCK_REASON };
+  if (storage.provider === "local") return { preset: null, reason: localBlockReason() };
   const matched = presets.filter((item) => item.storage_provider === storage.provider);
   if (matched.length === 0) {
     return {
       preset: null,
-      reason: `暂无支持「${storageProviderLabel(storage.provider)}」存储的处理服务厂商`,
+      reason: i18n.t("admin:imageProcessor.unsupported", {
+        provider: storageProviderLabel(storage.provider),
+      }),
     };
   }
   let firstReason: string | null = null;
@@ -214,9 +225,15 @@ export type ConfigFields = {
  */
 export function configFields(preset: ProcessorPreset): ConfigFields {
   const domainText: Record<ProcessorVendor, [string, string]> = {
-    tencent_ci: ["访问域名", "默认是 COS 域名，也可填绑定的 CDN 域名"],
-    aliyun_oss_img: ["自定义域名", "建议绑定自定义域名，否则图片预览会变成下载"],
-    cloudflare: ["公开域名（zone）", "必须与存储配置里的公开域名一致"],
+    tencent_ci: [i18n.t("admin:imageProcessor.domain"), i18n.t("admin:imageProcessor.cosHint")],
+    aliyun_oss_img: [
+      i18n.t("admin:imageProcessor.customDomain"),
+      i18n.t("admin:imageProcessor.ossHint"),
+    ],
+    cloudflare: [
+      i18n.t("admin:imageProcessor.publicDomain"),
+      i18n.t("admin:imageProcessor.publicDomainHint"),
+    ],
   };
   const [domainLabel, domainHint] = domainText[preset.vendor];
   return {
@@ -275,17 +292,18 @@ export function validateProcessorForm(
   const { config } = form;
   const fields = configFields(preset);
   const domain = config.domain.trim();
-  if (!form.name.trim()) errors.name = "请填写名称";
-  if (!domain) errors.domain = "请填写访问域名";
-  else if (/[/\s]/.test(domain)) errors.domain = "只写域名，不要带 https:// 或路径";
+  if (!form.name.trim()) errors.name = i18n.t("admin:imageProcessor.nameRequired");
+  if (!domain) errors.domain = i18n.t("admin:imageProcessor.domainRequired");
+  else if (/[/\s]/.test(domain)) errors.domain = i18n.t("admin:imageProcessor.hostOnly");
   if (!Number.isInteger(config.width) || config.width < WIDTH_MIN || config.width > WIDTH_MAX) {
-    errors.width = `长边需是 ${WIDTH_MIN}–${WIDTH_MAX} 之间的整数`;
+    errors.width = i18n.t("admin:imageProcessor.widthRange", { min: WIDTH_MIN, max: WIDTH_MAX });
   }
-  if (fields.time && !(config.time_sec >= 0)) errors.time_sec = "取帧时间不能小于 0";
+  if (fields.time && !(config.time_sec >= 0))
+    errors.time_sec = i18n.t("admin:imageProcessor.frameRange");
   if (fields.quality) {
     const quality = config.quality ?? Number.NaN;
     if (!Number.isInteger(quality) || quality < 1 || quality > 100) {
-      errors.quality = "质量需是 1–100 之间的整数";
+      errors.quality = i18n.t("admin:imageProcessor.qualityRange");
     }
   }
   return errors;
@@ -342,10 +360,10 @@ export function publishBlockReason(
   processor: Pick<ProcessorView, "status" | "has_draft" | "version" | "check">,
 ): string | null {
   if (processor.status === "published" && !processor.has_draft)
-    return "线上已是最新配置，没有需要发布的草稿";
-  if (!processor.check) return "还没有校验与试跑，请先运行校验";
-  if (processor.check.version !== processor.version) return "配置已修改，需要重新校验后才能发布";
-  if (!processor.check.ok) return "校验未通过，不能发布";
+    return i18n.t("admin:imageProcessor.upToDate");
+  if (!processor.check) return i18n.t("admin:imageProcessor.checkFirst");
+  if (processor.check.version !== processor.version) return i18n.t("admin:imageProcessor.stale");
+  if (!processor.check.ok) return i18n.t("admin:imageProcessor.blocked");
   return null;
 }
 
@@ -375,7 +393,12 @@ export function trialSummary(check: ProcessorCheck | null): {
     image: image
       ? `${formatBytes(image.source_bytes)} → ${formatBytes(image.bytes)} · ${image.ms} ms`
       : null,
-    video: video ? `封面 ${formatBytes(video.bytes)} · ${video.ms} ms` : null,
+    video: video
+      ? i18n.t("admin:imageProcessor.posterSummary", {
+          size: formatBytes(video.bytes),
+          ms: video.ms,
+        })
+      : null,
   };
 }
 
@@ -392,6 +415,6 @@ export function trialLine(check: ProcessorCheck | null, kind: "image" | "video")
   const text = trialSummary(check)[kind];
   if (text) return { text, tone: "ok" };
   const item = check?.checks.find((c) => c.key === `trial_${kind}`);
-  if (!item) return { text: "未试跑", tone: "none" };
+  if (!item) return { text: i18n.t("admin:imageProcessor.notRun"), tone: "none" };
   return { text: item.message, tone: item.status === "ok" ? "none" : item.status };
 }

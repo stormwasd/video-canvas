@@ -1,5 +1,6 @@
 import { Users } from "lucide-react";
 import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import type {
   CanvasSession,
@@ -20,6 +21,7 @@ export function useCanvasSharingExtension({
   transferred: () => void;
   collaborationStarted?: () => void;
 }): CanvasWorkbenchExtension {
+  const { t } = useTranslation("collab");
   const [share, setShare] = useState<{ open: boolean; adapter: CanvasSharingAdapter }>();
   const [modeOpen, setModeOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -31,7 +33,7 @@ export function useCanvasSharingExtension({
     try {
       await open();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "无法读取画布版本。");
+      toast.error(error instanceof Error ? error.message : t("sharing.versionLoadFailed"));
     } finally {
       opening.current = false;
       setBusy(false);
@@ -43,7 +45,7 @@ export function useCanvasSharingExtension({
     actions: [
       {
         id: "share",
-        label: "共享画布",
+        label: t("sharing.share"),
         placement: "menu",
         capability: "share",
         icon: <Users />,
@@ -58,15 +60,14 @@ export function useCanvasSharingExtension({
         ? [
             {
               id: "enable-collaboration",
-              label: "开启实时协作",
+              label: t("sharing.enableCollaboration"),
               placement: "menu",
               capability: "share",
               icon: <Users />,
               disabled: () => busy || modeOpen,
               onInvoke: () =>
                 prepare(async () => {
-                  if (!(await session.commands.saveNow()))
-                    throw new Error("请先保存修改并处理冲突。");
+                  if (!(await session.commands.saveNow())) throw new Error(t("sharing.saveFirst"));
                   setModeOpen(true);
                 }),
             } as const,

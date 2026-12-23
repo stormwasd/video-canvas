@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { useDirectorStore } from "@/store/director";
 import type { CameraPose } from "@/types";
@@ -12,6 +13,7 @@ import { fitFrame } from "@/utils/director/layout";
  * 导演视角下什么都不画。
  */
 export function CameraFrame() {
+  const { t } = useTranslation("director");
   const hostRef = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ width: 0, height: 0 });
   const camId = useDirectorStore((state) => activeCameraOf(state.scene, state.viewMode));
@@ -52,7 +54,7 @@ export function CameraFrame() {
           </span>
           {unrecorded && (
             <span className="text-status-running bg-background/70 absolute top-2 left-1/2 -translate-x-1/2 rounded px-1.5 py-0.5 text-[11px]">
-              未记录 · 按 K 记录关键帧
+              {t("viewport.unrecorded")}
             </span>
           )}
         </div>

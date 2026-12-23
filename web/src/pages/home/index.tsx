@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
+import { useTranslation } from "react-i18next";
 
 import { CanvasTab } from "@/components/home/canvas-tab";
 import { Composer } from "@/components/home/composer";
@@ -26,7 +27,10 @@ type CreateTab = "gen" | "canvas" | "drama" | "marketing";
  */
 export default function Home() {
   /** 问候语只在进入页面时算一次 */
-  const [hello] = useState(() => greeting(new Date().getHours()));
+  const { t } = useTranslation("home");
+  // 只记进入时的小时：问候语每次渲染时翻译，切换语言后跟着变
+  const [hour] = useState(() => new Date().getHours());
+  const hello = greeting(hour);
   const [tab, setTab] = useState<CreateTab>("gen");
   const fill = useComposerStore((state) => state.fill);
   const reduced = useReducedMotion();
@@ -62,17 +66,17 @@ export default function Home() {
         >
           <Segmented<CreateTab>
             variant="pill"
-            label="创作方式"
+            label={t("tabs.label")}
             value={tab}
             onChange={(next) => {
               setSwitched(true);
               setTab(next);
             }}
             options={[
-              { value: "gen", label: "生成" },
-              { value: "canvas", label: "画布" },
-              { value: "drama", label: "短剧" },
-              { value: "marketing", label: "营销" },
+              { value: "gen", label: t("tabs.gen") },
+              { value: "canvas", label: t("tabs.canvas") },
+              { value: "drama", label: t("tabs.drama") },
+              { value: "marketing", label: t("tabs.marketing") },
             ]}
           />
         </motion.div>

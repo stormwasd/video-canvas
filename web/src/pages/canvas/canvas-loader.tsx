@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { Logo } from "@/components/brand/logo";
 import { FocusLoader } from "@/components/focus-loader";
 
@@ -17,13 +18,14 @@ export function CanvasLoader({
   onOpen: () => void;
   onDone: () => void;
 }) {
+  const { t } = useTranslation(["collab", "common"]);
   return (
     <FocusLoader
       icon={<Logo size={56} animated />}
       plainIcon
-      title="连镜"
-      subtitle={title ? `正在打开「${title}」` : "正在打开画布"}
-      label={title ? `正在打开画布「${title}」` : "正在打开画布"}
+      title={t("common:brand.name")}
+      subtitle={title ? t("loader.openingTitled", { title }) : t("loader.opening")}
+      label={title ? t("loader.openingCanvasTitled", { title }) : t("loader.opening")}
       ready={ready}
       onOpen={onOpen}
       onDone={onDone}

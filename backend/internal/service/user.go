@@ -168,7 +168,7 @@ const (
 )
 
 // errForgotLocked 是邮箱累计猜错过多被锁定时的错误；文案不带精确时长，窗口从第一次猜错起算。
-var errForgotLocked = errcode.ErrTooManyReqs.WithMsg("验证码错误次数过多，请稍后再试")
+var errForgotLocked = errcode.ErrTooManyReqs.WithText("errors.auth.codeLocked", "验证码错误次数过多，请稍后再试", nil)
 
 func forgotFailKey(email string) string { return "fail:" + email }
 
@@ -206,7 +206,7 @@ func (s *UserService) SendForgotPasswordCode(ctx context.Context, email string, 
 	}
 	email = normalizeEmail(email)
 	if !strings.Contains(email, "@") {
-		return errcode.ErrInvalidParams.WithMsg("邮箱格式不正确")
+		return errcode.ErrInvalidParams.WithText("errors.auth.badEmail", "邮箱格式不正确", nil)
 	}
 	if err := s.forgotLocked(ctx, email); err != nil {
 		return err
@@ -223,7 +223,7 @@ func (s *UserService) SendForgotPasswordCode(ctx context.Context, email string, 
 		return err
 	}
 	if !locked {
-		return errcode.ErrTooManyReqs.WithMsg("验证码发送过于频繁，请 60 秒后再试")
+		return errcode.ErrTooManyReqs.WithText("errors.auth.codeTooFrequent", "验证码发送过于频繁，请 60 秒后再试", nil)
 	}
 	code, err := newRegisterCode()
 	if err != nil {

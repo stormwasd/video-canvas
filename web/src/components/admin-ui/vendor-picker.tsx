@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { VendorAvatar } from "@/components/admin-ui/vendor-avatar";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,7 @@ function VendorPicker({
   seed?: string;
   onChange: (slug: string) => void;
 }) {
+  const { t } = useTranslation("admin");
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const current = vendorOf(value);
@@ -57,15 +59,15 @@ function VendorPicker({
           seed={seed}
           className="size-6 rounded-md text-xs"
         />
-        <span className="truncate">{current?.name ?? "不选"}</span>
+        <span className="truncate">{current?.name ?? t("shared.none")}</span>
         <ChevronDown className="ml-auto opacity-60" />
       </PopoverTrigger>
       <PopoverContent align="start" className="w-80 gap-2 p-2">
         <Input
           autoFocus
           value={query}
-          placeholder="搜索厂商"
-          aria-label="搜索厂商"
+          placeholder={t("shared.searchVendor")}
+          aria-label={t("shared.searchVendor")}
           onChange={(event) => setQuery(event.target.value)}
         />
         <div className="max-h-64 overflow-y-auto">
@@ -79,7 +81,7 @@ function VendorPicker({
               onClick={() => pick("")}
             >
               <VendorAvatar name={name} seed={seed} className="size-6 rounded-md text-xs" />
-              不选
+              {t("shared.none")}
               {!current && <Check className="ml-auto size-4" />}
             </button>
           )}
@@ -101,7 +103,9 @@ function VendorPicker({
             ))}
           </div>
           {list.length === 0 && (
-            <p className="text-muted-foreground py-6 text-center text-xs">没有匹配的厂商</p>
+            <p className="text-muted-foreground py-6 text-center text-xs">
+              {t("shared.noVendorMatch")}
+            </p>
           )}
         </div>
       </PopoverContent>

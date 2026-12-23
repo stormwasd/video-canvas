@@ -8,7 +8,10 @@ import (
 	"testing"
 
 	"video-canvas/internal/model"
+	"video-canvas/internal/payment/alipay"
+	"video-canvas/internal/payment/wechat"
 	"video-canvas/internal/pkg/errcode"
+	"video-canvas/internal/pkg/i18n"
 )
 
 func TestPaymentAdmin_Settings(t *testing.T) {
@@ -325,4 +328,40 @@ func TestPaymentAdmin_ValidateEnableDisable(t *testing.T) {
 			t.Fatalf("停用渠道后已有订单的回调仍应入账：%+v", ack)
 		}
 	})
+}
+
+func TestPaymentAdmin_ListChannelsLocale(t *testing.T) {
+	e := newAdminEnv(t)
+	e.wx.fields = wechat.New(nil).Fields()
+	e.ali.fields = alipay.New(nil).Fields()
+	for _, language := range []string{i18n.ZhCN, i18n.EnUS} {
+		list, err := e.admin.ListChannels(i18n.WithLocale(context.Background(), language))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, channel := range list {
+			if channel.Provider != model.ProviderWechatNative {
+				continue
+			}
+			name, label, placeholder := "微信支付 Native", "微信支付公钥 ID", "PUB_KEY_ID_ 开头"
+			if language == i18n.EnUS {
+				name, label, placeholder = "WeChat Pay Native", "WeChat Pay public key ID", "Starts with PUB_KEY_ID_"
+			}
+			if channel.Name != name {
+				t.Errorf("%s provider name = %q", language, channel.Name)
+			}
+			for _, field := range channel.Fields {
+				switch field.Key {
+				case "wechatpay_public_key_id":
+					if field.Label != label || field.Placeholder != placeholder {
+						t.Errorf("%s field %+v", language, field)
+					}
+				case "app_id":
+					if field.Value != "wx-app" {
+						t.Errorf("administrator input must be preserved: %+v", field)
+					}
+				}
+			}
+		}
+	}
 }

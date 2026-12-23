@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import type {
   AgentRunDigest,
   AgentRunListQuery,
@@ -57,34 +58,34 @@ export const DEFAULT_RUN_FILTERS: RunFilters = {
 };
 
 /** 场景下拉：[值, 文字] */
-export const RUN_SCENE_OPTIONS: ReadonlyArray<readonly [RunScene, string]> = [
-  ["canvas", "画布"],
-  ["admin", "后台助手"],
+export const RUN_SCENE_OPTIONS = (): ReadonlyArray<readonly [RunScene, string]> => [
+  ["canvas", i18n.t("admin:agentRuns.canvas")],
+  ["admin", i18n.t("admin:agentRuns.adminAssistant")],
 ];
 
 /** 时间范围下拉：[值, 文字] */
-export const RUN_RANGE_OPTIONS: ReadonlyArray<readonly [RunRange, string]> = [
-  ["all", "全部时间"],
-  ["today", "今天"],
-  ["7d", "近 7 天"],
-  ["30d", "近 30 天"],
+export const RUN_RANGE_OPTIONS = (): ReadonlyArray<readonly [RunRange, string]> => [
+  ["all", i18n.t("admin:agentRuns.allTime")],
+  ["today", i18n.t("admin:agentRuns.today")],
+  ["7d", i18n.t("admin:agentRuns.last7")],
+  ["30d", i18n.t("admin:agentRuns.last30")],
 ];
 
 /** 状态下拉：[值, 文字] */
-export const RUN_STATUS_OPTIONS: ReadonlyArray<readonly [RunStatusGroup, string]> = [
-  ["all", "全部状态"],
-  ["succeeded", "成功"],
-  ["failed", "失败类"],
-  ["canceled", "已停止"],
-  ["waiting", "等待中"],
+export const RUN_STATUS_OPTIONS = (): ReadonlyArray<readonly [RunStatusGroup, string]> => [
+  ["all", i18n.t("admin:agentRuns.allStatuses")],
+  ["succeeded", i18n.t("admin:agentRuns.success")],
+  ["failed", i18n.t("admin:agentRuns.failures")],
+  ["canceled", i18n.t("admin:agentRuns.stopped")],
+  ["waiting", i18n.t("admin:agentRuns.waiting")],
 ];
 
 /** 反馈下拉：[值, 文字] */
-export const RUN_FEEDBACK_OPTIONS: ReadonlyArray<readonly [RunFeedbackChoice, string]> = [
-  ["all", "全部反馈"],
-  ["up", "👍 有帮助"],
-  ["down", "👎 没帮上忙"],
-  ["none", "未评价"],
+export const RUN_FEEDBACK_OPTIONS = (): ReadonlyArray<readonly [RunFeedbackChoice, string]> => [
+  ["all", i18n.t("admin:agentRuns.allFeedback")],
+  ["up", i18n.t("admin:agentRuns.helpfulEmoji")],
+  ["down", i18n.t("admin:agentRuns.unhelpfulEmoji")],
+  ["none", i18n.t("admin:agentRuns.noRating")],
 ];
 
 /**
@@ -183,18 +184,42 @@ export function toggleHarnessFilter(filters: RunFilters, harnessKey: string): Ru
 export type RunStatusView = { label: string; tone: TagTone };
 
 const STATUS_VIEW: Record<string, RunStatusView> = {
-  succeeded: { label: "成功", tone: "success" },
-  failed: { label: "失败", tone: "danger" },
-  timeout: { label: "超时", tone: "danger" },
-  interrupted: { label: "已中断", tone: "danger" },
-  step_limit: { label: "步数用尽", tone: "warning" },
-  budget_exhausted: { label: "预算用尽", tone: "warning" },
-  canceled: { label: "已停止", tone: "neutral" },
-  waiting_approval: { label: "等待审批", tone: "info" },
-  waiting_input: { label: "等待回答", tone: "info" },
-  queued: { label: "排队中", tone: "info" },
-  running: { label: "运行中", tone: "info" },
-  expired: { label: "已过期", tone: "neutral" },
+  get succeeded(): RunStatusView {
+    return { label: i18n.t("admin:agentRuns.success"), tone: "success" };
+  },
+  get failed(): RunStatusView {
+    return { label: i18n.t("admin:agentRuns.failed"), tone: "danger" };
+  },
+  get timeout(): RunStatusView {
+    return { label: i18n.t("admin:agentRuns.timeout"), tone: "danger" };
+  },
+  get interrupted(): RunStatusView {
+    return { label: i18n.t("admin:agentRuns.interrupted"), tone: "danger" };
+  },
+  get step_limit(): RunStatusView {
+    return { label: i18n.t("admin:agentRuns.stepLimit"), tone: "warning" };
+  },
+  get budget_exhausted(): RunStatusView {
+    return { label: i18n.t("admin:agentRuns.budgetExhausted"), tone: "warning" };
+  },
+  get canceled(): RunStatusView {
+    return { label: i18n.t("admin:agentRuns.stopped"), tone: "neutral" };
+  },
+  get waiting_approval(): RunStatusView {
+    return { label: i18n.t("admin:agentRuns.waitingApproval"), tone: "info" };
+  },
+  get waiting_input(): RunStatusView {
+    return { label: i18n.t("admin:agentRuns.waitingInput"), tone: "info" };
+  },
+  get queued(): RunStatusView {
+    return { label: i18n.t("admin:agentRuns.queued"), tone: "info" };
+  },
+  get running(): RunStatusView {
+    return { label: i18n.t("admin:agentRuns.running"), tone: "info" };
+  },
+  get expired(): RunStatusView {
+    return { label: i18n.t("admin:agentRuns.expired"), tone: "neutral" };
+  },
 };
 
 /**
@@ -207,11 +232,21 @@ export function runStatusView(status: string): RunStatusView {
 
 /** 点踩原因标签的中文（与用户端评价条的选项一致） */
 const FEEDBACK_REASON_LABEL: Record<string, string> = {
-  misread: "没理解我的需求",
-  wrong_edit: "画布改错了",
-  slow: "步骤太多或太慢",
-  bad_output: "生成结果不好",
-  other: "其他",
+  get misread() {
+    return i18n.t("admin:agentRuns.misread");
+  },
+  get wrong_edit() {
+    return i18n.t("admin:agentRuns.wrongEdit");
+  },
+  get slow() {
+    return i18n.t("admin:agentRuns.slow");
+  },
+  get bad_output() {
+    return i18n.t("admin:agentRuns.badOutput");
+  },
+  get other() {
+    return i18n.t("admin:agentRuns.other");
+  },
 };
 
 /**
@@ -251,7 +286,7 @@ function withSelected(options: SelectOptions, selected: string, label: string): 
  */
 export function harnessOptions(groups: AgentStatsGroup[], selected = ""): SelectOptions {
   const options: SelectOptions = [
-    ["", "全部"],
+    ["", i18n.t("admin:agentRuns.all")],
     ...groups.map((g) => [g.key, harnessLabel(g.prompt_version, g.key)] as const),
   ];
   return withSelected(options, selected, selected.slice(0, 6));
@@ -263,7 +298,10 @@ export function harnessOptions(groups: AgentStatsGroup[], selected = ""): Select
  * @param selected 当前选中的 model_key，不在统计里也会保留
  */
 export function modelOptions(groups: AgentStatsGroup[], selected = ""): SelectOptions {
-  const options: SelectOptions = [["", "全部"], ...groups.map((g) => [g.key, g.key] as const)];
+  const options: SelectOptions = [
+    ["", i18n.t("admin:agentRuns.all")],
+    ...groups.map((g) => [g.key, g.key] as const),
+  ];
   return withSelected(options, selected, selected);
 }
 
@@ -292,9 +330,15 @@ const COMPARE_METRICS: CompareMetric[] = ["down_rate", "undo_rate", "fail_end_ra
 
 /** 比率指标的中文名 */
 export const COMPARE_METRIC_LABEL: Record<CompareMetric, string> = {
-  down_rate: "点踩率",
-  undo_rate: "撤销率",
-  fail_end_rate: "失败结束率",
+  get down_rate() {
+    return i18n.t("admin:agentRuns.downRate");
+  },
+  get undo_rate() {
+    return i18n.t("admin:agentRuns.undoRate");
+  },
+  get fail_end_rate() {
+    return i18n.t("admin:agentRuns.failureRate");
+  },
 };
 
 /**
@@ -386,20 +430,20 @@ export function runRowBadges(digest: AgentRunDigest): RunRowBadge[] {
   if (digest.tool_errors > 0)
     badges.push({
       key: "tool_errors",
-      text: `报错 ${digest.tool_errors}`,
-      title: `工具报错 ${digest.tool_errors} 次`,
+      text: i18n.t("admin:agentRuns.toolErrorCount", { count: digest.tool_errors }),
+      title: i18n.t("admin:agentRuns.toolErrorHint", { count: digest.tool_errors }),
     });
   if (digest.steer_count > 0)
     badges.push({
       key: "steer",
-      text: `插话 ${digest.steer_count}`,
-      title: `用户中途插话 ${digest.steer_count} 次`,
+      text: i18n.t("admin:agentRuns.steerCount", { count: digest.steer_count }),
+      title: i18n.t("admin:agentRuns.steerHint", { count: digest.steer_count }),
     });
   if (digest.approvals_rejected > 0)
     badges.push({
       key: "rejected",
-      text: `拒审 ${digest.approvals_rejected}`,
-      title: `用户拒绝了 ${digest.approvals_rejected} 次审批`,
+      text: i18n.t("admin:agentRuns.rejectionCount", { count: digest.approvals_rejected }),
+      title: i18n.t("admin:agentRuns.rejectionHint", { count: digest.approvals_rejected }),
     });
   return badges;
 }

@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import type { AdminStatsDay, ChannelLoad, OverviewChannel } from "@/api/admin/ai/type";
 
 import type { HealthTone } from "./health";
@@ -134,15 +135,15 @@ export function modelHint(counts: {
   pending: number;
 }): { tone: HintTone; text: string } {
   const { total, online, broken, pending } = counts;
-  if (total === 0) return { tone: "neutral", text: "还没有模型" };
+  if (total === 0) return { tone: "neutral", text: i18n.t("admin:screens.noModels") };
   const parts: string[] = [];
-  if (broken > 0) parts.push(`${broken} 个不可用`);
-  if (pending > 0) parts.push(`待配置 ${pending}`);
+  if (broken > 0) parts.push(i18n.t("admin:screens.unavailableCount", { count: broken }));
+  if (pending > 0) parts.push(i18n.t("admin:screens.pendingModels", { count: pending }));
   if (parts.length > 0) return { tone: broken > 0 ? "danger" : "warning", text: parts.join(" · ") };
   const offline = total - online;
   return offline > 0
-    ? { tone: "neutral", text: `${offline} 个未上线` }
-    : { tone: "neutral", text: "全部在线" };
+    ? { tone: "neutral", text: i18n.t("admin:screens.offlineModels", { count: offline }) }
+    : { tone: "neutral", text: i18n.t("admin:screens.allOnline") };
 }
 
 /** 渠道负载条的一行 */

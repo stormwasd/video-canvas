@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { Fragment } from "react";
 import { AudioLines, Box, Film, Grid2x2, Image as ImageIcon, User, X } from "lucide-react";
 
@@ -32,36 +33,39 @@ function Chip({ view }: { view: RefView }) {
       </span>
       <span className={cn("max-w-32 truncate", dead && "line-through")}>{view.label}</span>
       {view.state === "audio" && (
-        <AudioLines className="text-muted-foreground size-3.5" aria-label="参考音频" />
+        <AudioLines
+          className="text-muted-foreground size-3.5"
+          aria-label={i18n.t("presets:studio.referenceAudio")}
+        />
       )}
       {dead && (
         <StatusPill tone="destructive" className="h-4 text-[10px]">
-          已失效
+          {i18n.t("presets:studio.unavailableRef")}
         </StatusPill>
       )}
       {view.state === "text" && (
         <StatusPill tone="warning" className="h-4 text-[10px]">
-          只用文字
+          {i18n.t("presets:studio.textOnly")}
         </StatusPill>
       )}
       {view.truncated && (
         <StatusPill tone="warning" className="h-4 text-[10px]">
-          部分未带入
+          {i18n.t("presets:studio.partiallyIncluded")}
         </StatusPill>
       )}
       {view.voice === "ignored" && (
         <StatusPill tone="warning" className="h-4 text-[10px]">
-          角色卡声音未生效
+          {i18n.t("presets:studio.characterVoiceInactive")}
         </StatusPill>
       )}
       {view.voice === "dropped" && (
         <StatusPill tone="warning" className="h-4 text-[10px]">
-          声音未带入
+          {i18n.t("presets:studio.voiceOmitted")}
         </StatusPill>
       )}
       {view.voice === "invalid" && (
         <StatusPill tone="destructive" className="h-4 text-[10px]">
-          音色已失效
+          {i18n.t("presets:studio.voiceUnavailable")}
         </StatusPill>
       )}
     </span>
@@ -86,12 +90,14 @@ function playVoice(src: string) {
 /** 角色音色的音频条目：显示「角色名 · 音色名」，老数据没有音色名时退回「角色名 · 音色」。 */
 function VoiceChip({ label, name, src }: { label: string; name?: string; src: string }) {
   const voiceName = name?.trim() ?? "";
-  const text = voiceName ? `${label} · ${voiceName}` : `${label} · 音色`;
+  const text = voiceName
+    ? `${label} · ${voiceName}`
+    : i18n.t("presets:studio.unnamedVoice", { label });
   return (
     <button
       type="button"
-      aria-label={`试听${text}`}
-      title="点一下试听音色"
+      aria-label={i18n.t("presets:studio.sampleVoice", { text })}
+      title={i18n.t("presets:studio.sampleVoiceHint")}
       onClick={() => playVoice(src)}
       className="bg-muted hover:bg-accent focus-visible:ring-ring/60 inline-flex h-[30px] items-center gap-1.5 rounded-lg pr-2 pl-[3px] text-xs outline-none focus-visible:ring-2"
     >
@@ -114,7 +120,7 @@ function BoardChip() {
     return (
       <span className="bg-muted text-muted-foreground inline-flex h-[30px] items-center gap-1.5 rounded-lg px-2 text-xs">
         <Grid2x2 className="size-3.5" />
-        未引用故事板
+        {i18n.t("presets:studio.noStoryboardRef")}
       </span>
     );
   }
@@ -134,15 +140,15 @@ function BoardChip() {
           <Grid2x2 className="size-3.5" />
         )}
       </span>
-      故事板
+      {i18n.t("presets:studio.storyboard")}
       {state === "stale" && (
         <StatusPill tone="warning" className="h-4 text-[10px]">
-          已过期
+          {i18n.t("presets:studio.staleBadge")}
         </StatusPill>
       )}
       {state === "unsupported" && (
         <StatusPill tone="warning" className="h-4 text-[10px]">
-          未带入
+          {i18n.t("presets:studio.notIncluded")}
         </StatusPill>
       )}
       {off ? (
@@ -151,13 +157,13 @@ function BoardChip() {
           onClick={() => setBoardOff(false)}
           className="text-primary hover:bg-background/60 rounded-md px-1.5 py-0.5"
         >
-          带上
+          {i18n.t("presets:studio.includeStoryboard")}
         </button>
       ) : (
         <button
           type="button"
-          aria-label="本次不带故事板"
-          title="本次不带故事板"
+          aria-label={i18n.t("presets:studio.omitStoryboard")}
+          title={i18n.t("presets:studio.omitStoryboard")}
           onClick={() => setBoardOff(true)}
           className="text-muted-foreground hover:bg-background/60 hover:text-foreground grid size-5 place-items-center rounded-md"
         >
@@ -265,15 +271,17 @@ export function RefsBar() {
   const { plan, assets } = useStudio();
   if (!plan) return null;
   return (
-    <section aria-label="参考素材">
+    <section aria-label={i18n.t("presets:studio.referenceAssets")}>
       <div className="mb-2 flex items-center gap-2">
-        <span className="text-muted-foreground text-xs">参考素材</span>
+        <span className="text-muted-foreground text-xs">
+          {i18n.t("presets:studio.referenceAssets")}
+        </span>
         {plan.imageMax > 0 && (
           <StatusPill
             tone={plan.imageCount >= plan.imageMax ? "warning" : "muted"}
             className="tabular-nums"
           >
-            图 {plan.imageCount}/{plan.imageMax}
+            {i18n.t("presets:studio.imageCapacity", { count: plan.imageCount, max: plan.imageMax })}
           </StatusPill>
         )}
         {plan.audioMax > 0 && plan.audioCount > 0 && (
@@ -281,7 +289,7 @@ export function RefsBar() {
             tone={plan.audioCount >= plan.audioMax ? "warning" : "muted"}
             className="tabular-nums"
           >
-            音频 {plan.audioCount}/{plan.audioMax}
+            {i18n.t("presets:studio.audioCapacity", { count: plan.audioCount, max: plan.audioMax })}
           </StatusPill>
         )}
       </div>

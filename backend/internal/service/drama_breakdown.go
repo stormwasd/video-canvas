@@ -165,13 +165,13 @@ func (s *DramaService) promptAssets(ctx context.Context, run *dramaRun, vars map
 	return s.canvas.ApplyPrompts(ctx, run.job.UserID, run.project.CanvasID, run.job.ID, run.job.Step, out.(drama.AssetPromptsOutput).Prompts, nil, cost)
 }
 
-// filteredMessage 点名被安全过滤、没写成提示词的资产，告诉用户换个说法再重试。
-func filteredMessage(assets []DramaCanvasAsset) string {
+// filteredError 点名被安全过滤、没写成提示词的资产，告诉用户换个说法再重试。
+func filteredError(assets []DramaCanvasAsset) *errcode.Error {
 	names := make([]string, 0, len(assets))
 	for _, a := range assets {
 		names = append(names, a.Asset.Name)
 	}
-	return "内容触发了模型的安全过滤，这些资产没生成提示词：" + strings.Join(names, "、")
+	return errcode.ErrDramaContentFiltered.WithText("errors.drama.filteredAssets", "内容触发了模型的安全过滤，这些资产没生成提示词：{{assets}}", map[string]any{"assets": strings.Join(names, "、")})
 }
 
 // containsAll 判断 scope 的每一集都在 done 里。

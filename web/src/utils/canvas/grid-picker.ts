@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 import { GRID_MAX, isValidGrid } from "./grid-split";
 
 /**
@@ -5,11 +7,11 @@ import { GRID_MAX, isValidGrid } from "./grid-split";
  * 选择器是一个 5×5 的小格子阵，鼠标划过哪格，从左上到该格的矩形高亮；点击就是选了「行×列」。
  */
 
-/** 选择器的标题 */
-export const GRID_PICKER_TITLE = "自定义宫格";
+/** 选择器的标题；调用时按当前语言翻译 */
+export const gridPickerTitle = () => i18n.t("canvas:gridPicker.title");
 
-/** 不可选格子的提示 */
-export const PICKER_DISABLED_TITLE = "至少 2 格，1×1 不可选";
+/** 不可选格子的提示；调用时按当前语言翻译 */
+export const pickerDisabledTitle = () => i18n.t("canvas:gridPicker.disabled");
 
 /** 选择器里的一格：选中它就是切成 rows 行 cols 列 */
 export type PickerCell = {

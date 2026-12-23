@@ -7,6 +7,7 @@ import {
   Video,
   type LucideIcon,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import type { Capabilities, GenerationOp, Pricing } from "@/api/model/type.d";
 import { VendorAvatar } from "@/components/admin-ui/vendor-avatar";
@@ -76,6 +77,7 @@ export function TestNode({
   action?: { label: string; onClick: () => void; busy?: boolean; disabled?: boolean };
   className?: string;
 }) {
+  const { t } = useTranslation("admin");
   const Icon = KIND_ICON[kind] ?? Sparkles;
   const op: GenerationOp | undefined = currentOp(caps, params);
   const spec = priceSpecOf(caps, buildTaskInput(caps, params).input);
@@ -95,7 +97,7 @@ export function TestNode({
           seed={modelKey}
           className="size-6 text-[11px]"
         />
-        <span className="truncate text-sm font-medium">{label || "未命名模型"}</span>
+        <span className="truncate text-sm font-medium">{label || t("ai.unnamedModel")}</span>
         {kind && (
           <Tag className="ml-auto">
             <Icon />
@@ -115,7 +117,7 @@ export function TestNode({
             {(caps.ops?.length ?? 0) > 1 && (
               <div
                 role="radiogroup"
-                aria-label="生成方式"
+                aria-label={t("ai.generationMode")}
                 className="bg-muted flex gap-0.5 rounded-lg p-0.5"
               >
                 {caps.ops?.map((item) => (
@@ -140,11 +142,11 @@ export function TestNode({
             )}
             <div className="flex flex-col gap-1">
               <Textarea
-                aria-label="提示词"
+                aria-label={t("ai.prompt")}
                 value={promptValue}
                 disabled={disabled}
                 aria-invalid={!!promptError}
-                placeholder={kind === "audio" ? "输入要朗读的文本…" : "描述你想生成的内容…"}
+                placeholder={kind === "audio" ? t("ai.audioPrompt") : t("ai.generationPrompt")}
                 className="min-h-20 resize-none text-xs"
                 onChange={(event) => onChange("prompt", event.target.value)}
               />

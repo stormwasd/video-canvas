@@ -1,4 +1,5 @@
 import { useNodesData, useStore } from "@xyflow/react";
+import { useTranslation } from "react-i18next";
 import { Download, Loader2 } from "lucide-react";
 import {
   createContext,
@@ -76,14 +77,15 @@ export function CutEditorProvider({ children }: { children: ReactNode }) {
 }
 
 function CutSaveState() {
+  const { t } = useTranslation("canvas");
   const { saveStatus, saveNow } = useCanvasEditor();
   const labels = {
-    saving: "正在保存",
-    saved: "已保存",
-    loading: "加载中",
-    error: "保存失败 · 重试",
-    conflict: "存在冲突",
-    ended: "会话已结束",
+    saving: t("cutEditor.saving"),
+    saved: t("cutEditor.saved"),
+    loading: t("cutEditor.loading"),
+    error: t("cutEditor.error"),
+    conflict: t("cutEditor.conflict"),
+    ended: t("cutEditor.ended"),
   };
   return (
     <button
@@ -109,6 +111,7 @@ function CutEditor({
   close: () => void;
   onBusy: (id: string, busy: boolean) => void;
 }) {
+  const { t } = useTranslation("canvas");
   const exportCut = useCutExport(id, readOnly);
   const node = useNodesData<CanvasNode>(open === null ? [] : [id])[0];
   const busy = exportCut.busy;
@@ -129,7 +132,9 @@ function CutEditor({
         className="nokey nodrag nopan nowheel bg-background flex h-dvh max-w-full flex-col gap-2 rounded-none p-3 sm:max-w-full"
       >
         <header className="flex items-center gap-3">
-          <DialogClose render={<Button variant="outline" size="sm" />}>返回画布</DialogClose>
+          <DialogClose render={<Button variant="outline" size="sm" />}>
+            {t("cutEditor.backToCanvas")}
+          </DialogClose>
           <DialogTitle className="min-w-0 flex-1 truncate">{node.data.label}</DialogTitle>
           {exportCut.enabled && <CutSaveState />}
           {exportCut.enabled && (
@@ -143,12 +148,12 @@ function CutEditor({
               ) : (
                 <Download />
               )}
-              {busy ? "正在导出…" : "导出到画布"}
+              {busy ? t("cutEditor.exporting") : t("cutEditor.export")}
             </Button>
           )}
         </header>
         <DialogSession open={open}>
-          <Suspense fallback={<span>正在打开剪辑台…</span>}>
+          <Suspense fallback={<span>{t("cutEditor.opening")}</span>}>
             <Workspace id={id} timeline={timeline} readOnly={readOnly} active={open} />
           </Suspense>
         </DialogSession>

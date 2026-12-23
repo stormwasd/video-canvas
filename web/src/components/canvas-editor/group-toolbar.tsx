@@ -1,5 +1,6 @@
 import { NodeToolbar, Position, useReactFlow, useStore } from "@xyflow/react";
 import { motion } from "motion/react";
+import { useTranslation } from "react-i18next";
 import { LayoutGrid, Trash2, Ungroup } from "lucide-react";
 
 import {
@@ -27,16 +28,7 @@ const TOOLBAR_GAP = 14;
 const TOOLBAR_Z_INDEX = 2000;
 
 /** 可选的 8 种颜色，顺序即面板里的顺序；名字给 aria-label 用 */
-const HUES: { hue: GroupHue; name: string }[] = [
-  { hue: "red", name: "红" },
-  { hue: "orange", name: "橙" },
-  { hue: "yellow", name: "黄" },
-  { hue: "green", name: "绿" },
-  { hue: "cyan", name: "青" },
-  { hue: "blue", name: "蓝" },
-  { hue: "purple", name: "紫" },
-  { hue: "pink", name: "粉" },
-];
+const HUES: GroupHue[] = ["red", "orange", "yellow", "green", "cyan", "blue", "purple", "pink"];
 
 /** 一排色块：第一个是「无」，当前项外圈描边 */
 function SwatchRow({
@@ -51,13 +43,14 @@ function SwatchRow({
   tint: boolean;
   onPick: (hue: GroupHue | undefined) => void;
 }) {
+  const { t } = useTranslation("canvas");
   return (
     <section aria-label={label} className="flex flex-col gap-2">
       <h4 className="text-muted-foreground px-0.5 text-xs">{label}</h4>
       <div className="grid grid-cols-5 gap-2">
         <button
           type="button"
-          aria-label={`${label}：无`}
+          aria-label={t("groupToolbar.swatchLabel", { label, color: t("groupToolbar.none") })}
           aria-pressed={current === undefined}
           onClick={() => onPick(undefined)}
           className={cn(
@@ -67,11 +60,11 @@ function SwatchRow({
         >
           <span className="bg-muted-foreground absolute top-1/2 left-1/5 h-px w-3/5 -rotate-45" />
         </button>
-        {HUES.map(({ hue, name }) => (
+        {HUES.map((hue) => (
           <button
             key={hue}
             type="button"
-            aria-label={`${label}：${name}`}
+            aria-label={t("groupToolbar.swatchLabel", { label, color: t(`groupToolbar.${hue}`) })}
             aria-pressed={current === hue}
             onClick={() => onPick(hue)}
             style={{
@@ -95,6 +88,7 @@ function SwatchRow({
  * 改颜色、整理、解组都直接改节点表，撤销栈会自己发现并记成一步；删除要先弹确认框。
  */
 export function GroupToolbar({ id, data }: { id: string; data: CanvasGroupData }) {
+  const { t } = useTranslation("canvas");
   const { getNodes, updateNodeData } = useReactFlow<FlowNode, CanvasEdge>();
   const ui = useGroupUi();
   // 工具条浮在组名行上方：组名行会反向放大（见 GroupTitle），偏移要把放大后的高度算进去
@@ -124,7 +118,9 @@ export function GroupToolbar({ id, data }: { id: string; data: CanvasGroupData }
       >
         <ChromePill size="lg" className="gap-0.5">
           <Popover>
-            <PopoverTrigger render={<ChromeButton size="lg" aria-label="颜色" />}>
+            <PopoverTrigger
+              render={<ChromeButton size="lg" aria-label={t("groupToolbar.color")} />}
+            >
               <span
                 aria-hidden
                 className="size-4.5! rounded-full"
@@ -133,7 +129,7 @@ export function GroupToolbar({ id, data }: { id: string; data: CanvasGroupData }
                     "conic-gradient(var(--group-red), var(--group-yellow), var(--group-green), var(--group-cyan), var(--group-blue), var(--group-purple), var(--group-red))",
                 }}
               />
-              <span className="text-foreground text-sm">颜色</span>
+              <span className="text-foreground text-sm">{t("groupToolbar.color")}</span>
             </PopoverTrigger>
             <PopoverContent
               side="bottom"
@@ -142,13 +138,13 @@ export function GroupToolbar({ id, data }: { id: string; data: CanvasGroupData }
               className="w-72 gap-4 p-3.5"
             >
               <SwatchRow
-                label="背景颜色"
+                label={t("groupToolbar.background")}
                 tint
                 current={data.color}
                 onPick={(color) => updateNodeData(id, { color })}
               />
               <SwatchRow
-                label="标签颜色"
+                label={t("groupToolbar.labelColor")}
                 tint={false}
                 current={data.labelColor}
                 onPick={(labelColor) => updateNodeData(id, { labelColor })}
@@ -158,26 +154,30 @@ export function GroupToolbar({ id, data }: { id: string; data: CanvasGroupData }
           <ChromeSeparator />
           <ChromeButton
             size="lg"
-            aria-label="整理布局"
+            aria-label={t("groupToolbar.arrange")}
             disabled={memberCount < 2}
             onClick={() => arrangeGroup(id)}
           >
             <LayoutGrid />
-            <span className="text-foreground text-sm">整理布局</span>
+            <span className="text-foreground text-sm">{t("groupToolbar.arrange")}</span>
           </ChromeButton>
           <ChromeSeparator />
-          <ChromeTooltip label="解散这个组，节点原地保留" shortcut={`⇧${MOD}G`}>
-            <ChromeButton size="lg" aria-label="解组" onClick={() => ungroupById(id)}>
+          <ChromeTooltip label={t("groupToolbar.ungroupHint")} shortcut={`⇧${MOD}G`}>
+            <ChromeButton
+              size="lg"
+              aria-label={t("groupToolbar.ungroup")}
+              onClick={() => ungroupById(id)}
+            >
               <Ungroup />
-              <span className="text-foreground text-sm">解组</span>
+              <span className="text-foreground text-sm">{t("groupToolbar.ungroup")}</span>
               <Kbd className="max-sm:hidden">⇧{MOD}G</Kbd>
             </ChromeButton>
           </ChromeTooltip>
           <ChromeSeparator />
-          <ChromeTooltip label="删除组和组内节点" shortcut="⌫">
+          <ChromeTooltip label={t("groupToolbar.deleteHint")} shortcut="⌫">
             <ChromeButton
               size="lg"
-              aria-label="删除组"
+              aria-label={t("groupToolbar.delete")}
               className="hover:text-destructive"
               onClick={() => ui.requestDelete(id)}
             >

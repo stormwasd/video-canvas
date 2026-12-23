@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -49,6 +50,7 @@ function ProductForm({
   onSaved: () => void;
   reload: () => Promise<PaymentProduct[] | null>;
 }) {
+  const { t } = useTranslation("admin");
   const aliveRef = useAliveRef();
   const [values, setValues] = useState<ProductFormValues>(() =>
     product ? productToForm(product) : emptyProductForm(),
@@ -87,7 +89,7 @@ function ProductForm({
         await createPaymentProduct(productFormToRequest(values, true, 0));
       }
       if (!aliveRef.current) return;
-      toast.success(product ? "商品已保存" : "商品已创建");
+      toast.success(product ? t("payment.ui.productSaved") : t("payment.ui.productCreated"));
       onSaved();
     } catch (error) {
       // 全局 toast 已弹；版本冲突时用最新内容刷新表单，其余错误保持当前输入
@@ -111,13 +113,20 @@ function ProductForm({
         void submit();
       }}
     >
-      {product && product.sold_count > 0 && <Notice tone="info">改价只影响新订单</Notice>}
-      {conflict && <Notice tone="warning">商品已被他人修改，已刷新为最新内容</Notice>}
-      <FormField label="名称" htmlFor="payment-product-name" required error={shown.name}>
+      {product && product.sold_count > 0 && (
+        <Notice tone="info">{t("payment.ui.priceChangeHint")}</Notice>
+      )}
+      {conflict && <Notice tone="warning">{t("payment.ui.productConflict")}</Notice>}
+      <FormField
+        label={t("payment.ui.name")}
+        htmlFor="payment-product-name"
+        required
+        error={shown.name}
+      >
         <Input
           id="payment-product-name"
           autoComplete="off"
-          placeholder="如 10,000 积分"
+          placeholder={t("payment.ui.productNamePlaceholder")}
           value={values.name}
           disabled={saving}
           aria-invalid={!!shown.name}
@@ -126,17 +135,17 @@ function ProductForm({
       </FormField>
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField
-          label="售价（元）"
+          label={t("payment.ui.priceYuan")}
           htmlFor="payment-product-price"
           required
           error={shown.price}
-          hint="最多两位小数"
+          hint={t("payment.ui.decimalHint")}
         >
           <Input
             id="payment-product-price"
             inputMode="decimal"
             autoComplete="off"
-            placeholder="如 99.9"
+            placeholder={t("payment.ui.pricePlaceholder")}
             className="tabular-nums"
             value={values.price}
             disabled={saving}
@@ -144,7 +153,12 @@ function ProductForm({
             onChange={(event) => set("price", event.target.value)}
           />
         </FormField>
-        <FormField label="基础积分" htmlFor="payment-product-base" required error={shown.base}>
+        <FormField
+          label={t("payment.ui.baseCredits")}
+          htmlFor="payment-product-base"
+          required
+          error={shown.base}
+        >
           <Input
             id="payment-product-base"
             inputMode="numeric"
@@ -156,7 +170,11 @@ function ProductForm({
             onChange={(event) => set("base", event.target.value)}
           />
         </FormField>
-        <FormField label="赠送积分" htmlFor="payment-product-bonus" error={shown.bonus}>
+        <FormField
+          label={t("payment.ui.bonusCredits")}
+          htmlFor="payment-product-bonus"
+          error={shown.bonus}
+        >
           <Input
             id="payment-product-bonus"
             inputMode="numeric"
@@ -169,10 +187,10 @@ function ProductForm({
           />
         </FormField>
         <FormField
-          label="角标"
+          label={t("payment.ui.badge")}
           htmlFor="payment-product-badge"
           error={shown.badge}
-          hint={`最多 ${PRODUCT_BADGE_MAX} 字`}
+          hint={t("payment.ui.badgeHint", { max: PRODUCT_BADGE_MAX })}
         >
           <Input
             id="payment-product-badge"
@@ -185,16 +203,17 @@ function ProductForm({
         </FormField>
       </div>
       <p className="bg-muted text-muted-foreground rounded-lg px-3 py-2 text-xs tabular-nums">
-        {fen !== null && fen > 0 ? formatYuan(fen) : "—"} 购买后到账{" "}
-        <b className="text-foreground">{total !== null ? formatCredits(total) : "—"}</b> 积分
+        {fen !== null && fen > 0 ? formatYuan(fen) : "—"} {t("payment.ui.creditsAfterPurchase")}{" "}
+        <b className="text-foreground">{total !== null ? formatCredits(total) : "—"}</b>{" "}
+        {t("payment.ui.credits")}
       </p>
       <DialogFooter>
         <Button type="button" variant="outline" disabled={saving} onClick={onClose}>
-          取消
+          {t("payment.ui.cancel")}
         </Button>
         <Button type="submit" disabled={saving}>
           {saving && <Loader2 className="animate-spin" />}
-          保存
+          {t("payment.ui.save")}
         </Button>
       </DialogFooter>
     </form>
@@ -222,11 +241,16 @@ export function ProductDialog({
   onSaved: () => void;
   reload: () => Promise<PaymentProduct[] | null>;
 }) {
+  const { t } = useTranslation("admin");
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{product ? `编辑「${product.name}」` : "新建商品"}</DialogTitle>
+          <DialogTitle>
+            {product
+              ? t("payment.ui.editProduct", { name: product.name })
+              : t("payment.ui.createProduct")}
+          </DialogTitle>
         </DialogHeader>
         <ProductForm
           key={product?.id ?? "new"}

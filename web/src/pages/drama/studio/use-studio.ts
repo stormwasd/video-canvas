@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { useSharedWorkspace } from "@/hooks/use-shared-workspace";
 import {
   createContext,
@@ -226,7 +227,7 @@ export const StudioContext = createContext<Studio | null>(null);
 
 export function useStudio(): Studio {
   const value = useContext(StudioContext);
-  if (!value) throw new Error("useStudio 必须在片段工作区内部使用");
+  if (!value) throw new Error(i18n.t("presets:studio.contextError"));
   return value;
 }
 
@@ -406,14 +407,14 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
         const current = useDramaSegmentsStore
           .getState()
           .byEpisode[key]?.find((item) => item.id === sid);
-        if (!current) throw new Error("片段不存在");
+        if (!current) throw new Error(i18n.t("presets:studio.segmentMissing"));
         try {
           const next = await updateSegment(sid, { ...fields, revision: current.revision });
           useDramaSegmentsStore.getState().apply(dramaId, no, next);
           return next;
         } catch (e) {
           if (isRevisionConflict(e)) {
-            toast.warning("这个片段在别处被修改过，已为你加载最新内容");
+            toast.warning(i18n.t("presets:studio.segmentConflict"));
             void reloadSegments(dramaId, no);
           } else if (isDramaError(e, DRAMA_ERR.segmentNotFound)) {
             toast.error(dramaErrorMessage(e));
@@ -422,7 +423,7 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
             toast.error(dramaErrorMessage(e));
             void reloadSegments(dramaId, no);
           } else {
-            toast.error(dramaErrorMessage(e, "保存失败，请稍后重试"));
+            toast.error(dramaErrorMessage(e, i18n.t("presets:studio.saveFailed")));
           }
           throw e;
         }
@@ -491,9 +492,9 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
       const existing = segment.adaptations[format];
       if (existing?.edited && !options?.force) {
         const go = await confirm({
-          title: "覆盖手改的转写稿？",
-          description: `这份 ${formatLabel(format)} 转写稿被你改过，重新转写会覆盖这些修改。`,
-          confirmLabel: "重新转写",
+          title: i18n.t("presets:studio.overwriteAdapt"),
+          description: i18n.t("presets:studio.overwriteAdaptBody", { format: formatLabel(format) }),
+          confirmLabel: i18n.t("presets:studio.readapt"),
         });
         if (!go) return false;
       }
@@ -506,7 +507,7 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
       try {
         await flushEditors();
         const current = latestOf(segment.id) ?? segment;
-        if (!current.prompt.trim()) throw new Error("原稿是空的，先写好原稿再转写");
+        if (!current.prompt.trim()) throw new Error(i18n.t("presets:studio.emptyAdaptSource"));
         // H3 按这次会怎么提交选写法：会带参考素材写全参考六段，否则写文生三字段；引用带上有没有图和声音
         const hints =
           format === "h3"
@@ -533,7 +534,7 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
       } catch (e) {
         const message =
           e instanceof ApiError || !(e instanceof Error)
-            ? dramaErrorMessage(e, "转写失败，请稍后重试")
+            ? dramaErrorMessage(e, i18n.t("presets:studio.adaptFailed"))
             : e.message;
         setAdaptErrors((prev) => ({ ...prev, [errorKey]: message }));
         if (isRevisionConflict(e)) void reloadSegments(dramaId, no);
@@ -598,7 +599,7 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
   const submitVideo = useCallback(
     async (segment: Segment, latest: RefAsset[]) => {
       const model = video.model;
-      if (!model) return { ok: false as const, message: "没有可用的视频模型" };
+      if (!model) return { ok: false as const, message: i18n.t("presets:studio.noVideoModel") };
       const allSegments = useDramaSegmentsStore.getState().byEpisode[key] ?? segments;
       const sourcePrompt = (latestOf(segment.id) ?? segment).prompt;
       let tailAsset = null;
@@ -651,22 +652,25 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
       if (promptView === "source" || format === "seedance") return current;
       const adaptation = current.adaptations[format];
       if (!adaptation) {
-        toast.error(`先把原稿转写为 ${formatLabel(format)}`);
+        toast.error(i18n.t("presets:studio.adaptFirst", { format: formatLabel(format) }));
         return null;
       }
       if (adaptation.sourceHash !== (await sha256Hex(current.prompt))) {
         const picked = await chooseOption({
-          title: "原稿在转写后改过",
-          description: `当前 ${formatLabel(format)} 转写稿是按旧原稿转的${adaptation.edited ? "，并且被你手改过，重新转写会覆盖这些修改" : ""}。`,
+          title: i18n.t("presets:studio.staleSource"),
+          description: i18n.t(
+            adaptation.edited ? "presets:studio.staleEdited" : "presets:studio.staleAdaptation",
+            { format: formatLabel(format) },
+          ),
           options: [
-            { value: "readapt", label: "重新转写并生成", primary: true },
-            { value: "keep", label: "仍用当前转写稿生成" },
+            { value: "readapt", label: i18n.t("presets:studio.readaptGenerate"), primary: true },
+            { value: "keep", label: i18n.t("presets:studio.keepAdaptGenerate") },
           ],
         });
         if (!picked) return null;
         if (picked === "readapt") {
           if (!(await adapt(current, { force: true }))) {
-            toast.error("转写失败，没有提交");
+            toast.error(i18n.t("presets:studio.adaptionNotSubmitted"));
             return null;
           }
           current = latestOf(segment.id) ?? current;
@@ -690,7 +694,7 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
         if (!current) return;
         const latest = await freshAssets();
         if (!latest) {
-          toast.error("资产信息读取失败，请稍后重试", { id: "studio-assets-failed" });
+          toast.error(i18n.t("presets:studio.assetsReadFailed"), { id: "studio-assets-failed" });
           return;
         }
         const preview = planSegmentInput({
@@ -703,9 +707,11 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
         });
         if (preview.deadLabels.length > 0 && !options?.deadConfirmed) {
           const go = await confirm({
-            title: "有引用已失效",
-            description: `「${preview.deadLabels.join("」「")}」有素材已失效。继续生成时会跳过失效素材，并保留可用的参考。`,
-            confirmLabel: "继续生成",
+            title: i18n.t("presets:studio.expiredRefs"),
+            description: i18n.t("presets:studio.expiredRefsBody", {
+              names: preview.deadLabels.join(i18n.t("presets:studio.listSeparator")),
+            }),
+            confirmLabel: i18n.t("presets:studio.continueGenerate"),
           });
           if (!go) return;
         }
@@ -802,7 +808,12 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
           Array.from({ length: Math.min(ADAPT_CONCURRENCY, queue.length) }, worker),
         );
         if (failed.length > 0) {
-          toast.error(`${failed.length} 个片段转写失败，已跳过：片段 ${segmentNos(failed)}`);
+          toast.error(
+            i18n.t("presets:studio.adaptSkipped", {
+              count: failed.length,
+              segments: segmentNos(failed),
+            }),
+          );
         }
       }
       const picks = targets
@@ -821,7 +832,7 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
   const batch = useCallback<Studio["actions"]["batch"]>(async () => {
     const all = batchTargets(useDramaSegmentsStore.getState().byEpisode[key] ?? NO_SEGMENTS);
     if (all.length === 0) {
-      toast.info("没有待生成的片段");
+      toast.info(i18n.t("presets:studio.noPendingSegments"));
       return;
     }
     await flushEditors();
@@ -829,13 +840,13 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
     if (!prepared) return;
     const { targets, source } = prepared;
     if (targets.length === 0) {
-      toast.info("没有可以直接生成的片段");
+      toast.info(i18n.t("presets:studio.noDirectSegments"));
       return;
     }
     // 引用失效一起问一次，免得同时提交时弹窗叠一摞
     const latest = await freshAssets();
     if (!latest) {
-      toast.error("资产信息读取失败，请稍后重试", { id: "studio-assets-failed" });
+      toast.error(i18n.t("presets:studio.assetsReadFailed"), { id: "studio-assets-failed" });
       return;
     }
     const dead = new Set<string>();
@@ -851,9 +862,11 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
     }
     if (dead.size > 0) {
       const go = await confirm({
-        title: "有引用已失效",
-        description: `「${[...dead].join("」「")}」有素材已失效。继续批量生成时会跳过失效素材，并保留可用的参考。`,
-        confirmLabel: "继续生成",
+        title: i18n.t("presets:studio.expiredRefs"),
+        description: i18n.t("presets:studio.expiredBatchRefsBody", {
+          names: [...dead].join(i18n.t("presets:studio.listSeparator")),
+        }),
+        confirmLabel: i18n.t("presets:studio.continueGenerate"),
       });
       if (!go) return;
     }
@@ -1028,16 +1041,18 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
       setSelectedId(created.id);
       void refresh();
     } catch (e) {
-      toast.error(dramaErrorMessage(e, "新增失败，请稍后重试"));
+      toast.error(dramaErrorMessage(e, i18n.t("presets:studio.segmentCreateFailed")));
     }
   }, [dramaId, no, refresh, video.model]);
 
   const remove = useCallback<Studio["actions"]["remove"]>(
     async (segment) => {
       const ok = await confirm({
-        title: `删除片段 ${String(segment.seq + 1).padStart(2, "0")}？`,
-        description: "只删除这个片段和它的提示词；已经生成的视频和素材不会被删除。",
-        confirmLabel: "删除",
+        title: i18n.t("presets:studio.deleteSegmentTitle", {
+          number: String(segment.seq + 1).padStart(2, "0"),
+        }),
+        description: i18n.t("presets:studio.segmentDeleteBody"),
+        confirmLabel: i18n.t("presets:studio.delete"),
         destructive: true,
         onConfirm: () => deleteSegment(segment.id),
       });
@@ -1062,7 +1077,7 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
         // 顺序变了：成片是否过期要跟着刷新
         void refresh();
       } catch (e) {
-        toast.error(dramaErrorMessage(e, "排序失败，已恢复原顺序"));
+        toast.error(dramaErrorMessage(e, i18n.t("presets:studio.reorderFailed")));
         void reloadSegments(dramaId, no);
       }
     },
@@ -1083,7 +1098,7 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
       const check = chooseCheck(segment, taskId);
       if (check === "already") return;
       if (check === "invalid") {
-        toast.error(dramaErrorMessage(null, "只能采用本片段已成功的结果"));
+        toast.error(dramaErrorMessage(null, i18n.t("presets:studio.chooseSuccessfulTake")));
         return;
       }
       await patchWithStatus(segment.id, { chosenTaskId: taskId }).catch(() => undefined);

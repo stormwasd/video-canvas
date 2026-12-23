@@ -11,6 +11,7 @@ import {
 } from "react";
 import { motion } from "motion/react";
 import { ArrowUp, AtSign, ChevronDown, Loader2, Sparkle } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import type { SubmitTarget } from "@/api/conversation/type";
 import { ComposerRefs } from "@/components/home/composer-refs";
@@ -61,6 +62,7 @@ export function Composer({
   placement?: "page" | "dock";
   target?: SubmitTarget;
 }) {
+  const { t } = useTranslation("home");
   const mode = useComposerStore((state) => state.mode);
   const text = useComposerStore((state) => state.text);
   const refs = useComposerStore((state) => state.refs);
@@ -188,7 +190,7 @@ export function Composer({
           rows={placement === "dock" ? 2 : 3}
           maxLength={model?.capabilities.prompt.max_length || 4000}
           readOnly={sending}
-          aria-label="输入想法、剧本或上传参考"
+          aria-label={t("composer.inputLabel")}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
@@ -202,7 +204,7 @@ export function Composer({
             aria-hidden
             className="text-muted-foreground pointer-events-none absolute inset-x-0 top-0 text-[15px] leading-[1.65]"
           >
-            描述你想生成的画面、镜头或声音，也可以上传、粘贴参考图
+            {t("composer.placeholder")}
           </div>
         )}
       </div>
@@ -211,7 +213,7 @@ export function Composer({
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger
             render={<motion.button type="button" whileTap={TAP} />}
-            aria-label="创作模式"
+            aria-label={t("composer.mode")}
             className={cn(BAR_BUTTON, "group/mode text-beam font-medium")}
           >
             <current.icon className="size-4" />
@@ -260,7 +262,7 @@ export function Composer({
           <button
             type="button"
             disabled
-            aria-label="引用资产，即将上线"
+            aria-label={t("composer.mentionSoon")}
             className={cn(BAR_BUTTON, "w-8 justify-center px-0")}
           >
             <AtSign className="size-4" />
@@ -270,10 +272,15 @@ export function Composer({
         <div className="flex-1" />
         {showCredits && (
           <span
-            title={`预估积分，以实际扣费为准${available === null ? "" : `；可用 ${available}`}`}
+            title={
+              available === null
+                ? t("composer.creditsEstimate")
+                : t("composer.creditsEstimateWithBalance", { available })
+            }
             className={cn(
               "mr-1 inline-flex items-center gap-1 text-[13px] tabular-nums",
-              state.tone === "bad" && state.hint?.startsWith("余额")
+              // 余额不够时标红：和 evaluateSend 的余额规则一致，不靠匹配提示文案（文案会随语言变）
+              available !== null && state.creditsTotal > available
                 ? "text-destructive font-medium"
                 : "text-muted-foreground",
             )}
@@ -286,8 +293,8 @@ export function Composer({
           type="submit"
           whileTap={TAP}
           disabled={!state.canSend}
-          aria-label="开始创作"
-          title={state.hint ?? "开始创作（Enter，Shift+Enter 换行）"}
+          aria-label={t("composer.submit")}
+          title={state.hint ?? t("composer.submitHint")}
           className="bg-foreground text-background focus-visible:ring-ring/50 disabled:bg-muted disabled:text-muted-foreground grid size-9 shrink-0 place-items-center rounded-full outline-none transition-colors duration-120 hover:opacity-90 focus-visible:ring-3 disabled:opacity-100"
         >
           {sending ? (

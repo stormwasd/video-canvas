@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useState } from "react";
 import { Check, Loader2, TriangleAlert, X } from "lucide-react";
 
@@ -58,6 +59,7 @@ function LibraryBody({
   onClose: () => void;
   onAdd: (entries: ShowcaseLibraryItem[]) => Promise<void>;
 }) {
+  const { t } = useTranslation("admin");
   const aliveRef = useAliveRef();
   const [items, setItems] = useState<ShowcaseLibraryItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -115,8 +117,15 @@ function LibraryBody({
   return (
     <>
       <DialogHeader className="shrink-0 flex-row items-start justify-between gap-3 border-b p-5">
-        <DialogTitle className="text-base font-semibold">从素材库添加</DialogTitle>
-        <Button variant="ghost" size="icon-sm" aria-label="关闭（Esc）" onClick={onClose}>
+        <DialogTitle className="text-base font-semibold">
+          {t("showcase.addFromLibrary")}
+        </DialogTitle>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={t("showcase.closeEsc")}
+          onClick={onClose}
+        >
           <X />
         </Button>
       </DialogHeader>
@@ -131,15 +140,15 @@ function LibraryBody({
         )}
         {status === "error" && (
           <div className="text-muted-foreground flex flex-col items-center gap-2 py-12 text-sm">
-            加载失败
+            {t("showcase.loadFailed")}
             <Button variant="outline" size="sm" onClick={() => void loadNext(1)}>
-              重试
+              {t("showcase.retry")}
             </Button>
           </div>
         )}
         {status === "ready" && items.length === 0 && (
           <div className="text-muted-foreground py-12 text-center text-sm">
-            <b className="text-foreground block text-base">还没有平台生成的视频</b>
+            <b className="text-foreground block text-base">{t("showcase.noGeneratedVideos")}</b>
           </div>
         )}
         {status === "ready" && items.length > 0 && (
@@ -171,7 +180,7 @@ function LibraryBody({
                       />
                       {item.added ? (
                         <span className="bg-cover-scrim text-cover-foreground absolute top-2 left-2 inline-flex h-5 items-center rounded-md px-1.5 text-[11px]">
-                          已在片单
+                          {t("showcase.alreadyAdded")}
                         </span>
                       ) : (
                         <span
@@ -186,7 +195,7 @@ function LibraryBody({
                     </div>
                     <div className="px-3 pt-2.5 pb-3">
                       <p className="line-clamp-2 text-xs leading-normal">
-                        {item.prompt || "（无提示词）"}
+                        {item.prompt || t("showcase.noPrompt")}
                       </p>
                       <div className="text-muted-foreground mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
                         {item.model_label && <Tag>{item.model_label}</Tag>}
@@ -196,7 +205,7 @@ function LibraryBody({
                         {warnings.includes("portrait") && (
                           <span className="text-status-warning inline-flex items-center gap-1">
                             <TriangleAlert className="size-3.5" />
-                            竖屏
+                            {t("showcase.portrait")}
                           </span>
                         )}
                       </div>
@@ -217,7 +226,7 @@ function LibraryBody({
                   }}
                 >
                   {loadingMore && <Loader2 className="animate-spin" />}
-                  加载更多
+                  {t("showcase.loadMore")}
                 </Button>
               </div>
             )}
@@ -227,15 +236,17 @@ function LibraryBody({
 
       <DialogFooter className="mx-0 mb-0 shrink-0 flex-row items-center justify-between rounded-none border-t bg-transparent p-4">
         <span className="text-muted-foreground text-sm tabular-nums">
-          {picked.size > 0 ? `已选 ${picked.size} 个` : "未选择"}
+          {picked.size > 0
+            ? t("showcase.selectedCount", { count: picked.size })
+            : t("showcase.noneSelected")}
         </span>
         <div className="flex gap-2">
           <Button variant="ghost" onClick={onClose} disabled={adding}>
-            取消
+            {t("showcase.cancel")}
           </Button>
           <Button disabled={picked.size === 0 || adding} onClick={() => void add()}>
             {adding && <Loader2 className="animate-spin" />}
-            {picked.size > 0 ? `添加 ${picked.size} 个` : "添加"}
+            {picked.size > 0 ? t("showcase.addCount", { count: picked.size }) : t("showcase.add")}
           </Button>
         </div>
       </DialogFooter>

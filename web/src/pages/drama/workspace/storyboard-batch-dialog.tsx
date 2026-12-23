@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -278,6 +279,7 @@ export function StoryboardBatchButton({
 }) {
   const [open, setOpen] = useState(false);
   const [session, setSession] = useState(0);
+  const { t } = useTranslation("home");
   const openDialog = () => {
     setSession((n) => n + 1);
     setOpen(true);
@@ -285,7 +287,7 @@ export function StoryboardBatchButton({
   return (
     <>
       <Button variant="outline" size="sm" onClick={openDialog}>
-        批量生成脚本
+        {t("dramaWorkspace.batch")}
       </Button>
       <StoryboardBatchDialog
         open={open}

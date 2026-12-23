@@ -97,7 +97,7 @@ const (
 
 func TestDoubaovideoPrecheckAndMeta(t *testing.T) {
 	env := newDoubaovideoEnv(t)
-	if env.meta.Key != "doubao-video" || env.meta.Version != "1.2.2" || env.meta.Auth.Type != pluginmeta.AuthBearer {
+	if env.meta.Key != "doubao-video" || env.meta.Version != "1.4.0" || env.meta.Auth.Type != pluginmeta.AuthBearer {
 		t.Fatalf("meta 不符合预期：%+v", env.meta)
 	}
 	if ep, ok := env.meta.Endpoint("video"); !ok || ep.Mode != pluginmeta.ModeAsync {
@@ -208,6 +208,54 @@ func TestDoubaovideoVideoRoles(t *testing.T) {
 	eq(roles(map[string]any{"prompt": "p", "op": "omni", "images": []uint64{1}, "videos": []uint64{2}, "audios": []uint64{3}}),
 		[]string{"text:", "image_url:reference_image", "video_url:reference_video", "audio_url:reference_audio"})
 	eq(roles(map[string]any{"prompt": "p", "op": "t2v"}), []string{"text:"})
+}
+
+// TestDoubaovideoSeedanceFrames 验证新型号首尾帧自适应画幅，全能参考和其他型号保持原有规则。
+func TestDoubaovideoSeedanceFrames(t *testing.T) {
+	srv, up := doubaovideoServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"id":"t1"}`))
+	})
+	env := newDoubaovideoEnv(t)
+	check := func(t *testing.T, model, op, ratio string, roles ...any) {
+		t.Helper()
+		input := map[string]any{"op": op, "prompt": "窗帘被风吹起", "aspect_ratio": "1:1"}
+		if len(roles) > 0 {
+			input["images"] = []uint64{1, 2, 3}[:len(roles)]
+		}
+		_, err := env.exec.Submit(context.Background(), env.snapshot(srv.URL, "video", model), provider.SubmitInput{
+			Task: provider.TaskRef{ID: 1, UserID: 9}, Input: input,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		body := up.last().Body
+		if body["model"] != model || body["ratio"] != ratio {
+			t.Errorf("%s 应透传型号 %s 并发送 ratio=%s，实际为 %v", op, model, ratio, body)
+		}
+		content, _ := body["content"].([]any)
+		if len(content) != len(roles)+1 {
+			t.Fatalf("%s 应有文本及 %d 张图，实际为 %v", op, len(roles), body["content"])
+		}
+		for i, want := range roles {
+			item, _ := content[i+1].(map[string]any)
+			if item["type"] != "image_url" || item["role"] != want {
+				t.Errorf("%s 第 %d 张图应为 %v，实际为 %v", op, i+1, want, item)
+			}
+		}
+	}
+	t.Run(seedance26Model, func(t *testing.T) {
+		check(t, seedance26Model, "i2v", "adaptive", "first_frame")
+		check(t, seedance26Model, "i2v", "adaptive", "first_frame", "last_frame")
+		check(t, seedance26Model, "omni", "1:1", "reference_image")
+		check(t, seedance26Model, "omni", "1:1", "reference_image", "reference_image")
+		check(t, seedance26Model, "t2v", "1:1")
+	})
+	for _, model := range []string{"doubao-seedance-2-0-260128", "doubao-seedance-2-5-260628", "doubao-seedance-2-5-flash-261115", "ep-261215", "custom-doubao-seedance-2-6-261215", "doubao-seedance-2-5-260628-test"} {
+		t.Run(model, func(t *testing.T) {
+			check(t, model, "i2v", "1:1", nil)
+			check(t, model, "i2v", "1:1", "first_frame", "last_frame")
+		})
+	}
 }
 
 // 视频异步查询：queued → running → succeeded（带 video_url）；轮询路径与鉴权。

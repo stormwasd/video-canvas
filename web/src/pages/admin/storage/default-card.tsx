@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { StoragePreset, StorageView } from "@/api/admin/storage/type.d";
 import {
   DescriptionDetails,
@@ -26,6 +27,7 @@ export function DefaultStorageCard({
   storage: StorageView;
   presets: StoragePreset[];
 }) {
+  const { t } = useTranslation("admin");
   const Icon = PROVIDER_META[storage.provider].icon;
   const where = storageLocation(storage);
   return (
@@ -38,12 +40,12 @@ export function DefaultStorageCard({
           <div className="mt-0.5 flex flex-wrap items-center gap-2 font-medium">
             {storage.name}
             <Tag>{providerLabel(storage.provider, presets)}</Tag>
-            {storage.builtin && <Tag>内置</Tag>}
+            {storage.builtin && <Tag>{t("storage.builtin")}</Tag>}
           </div>
         </div>
         <DescriptionList className="ml-auto grid-cols-3 gap-x-8 md:grid-cols-3 2xl:grid-cols-3">
           <DescriptionItem>
-            <DescriptionTerm>位置</DescriptionTerm>
+            <DescriptionTerm>{t("storage.location")}</DescriptionTerm>
             <DescriptionDetails className="flex-col items-start gap-0">
               <span className="font-mono text-xs">{where.primary}</span>
               {where.secondary && (
@@ -52,13 +54,13 @@ export function DefaultStorageCard({
             </DescriptionDetails>
           </DescriptionItem>
           <DescriptionItem>
-            <DescriptionTerm>素材数</DescriptionTerm>
+            <DescriptionTerm>{t("storage.assetCount")}</DescriptionTerm>
             <DescriptionDetails className="font-mono tabular-nums">
               {formatCount(storage.asset_count)}
             </DescriptionDetails>
           </DescriptionItem>
           <DescriptionItem>
-            <DescriptionTerm>连通</DescriptionTerm>
+            <DescriptionTerm>{t("storage.connection")}</DescriptionTerm>
             <DescriptionDetails>
               <StorageStatus storage={storage} />
             </DescriptionDetails>
@@ -71,9 +73,10 @@ export function DefaultStorageCard({
 
 /** 默认存储是本地磁盘时的橙色提示条：本地地址上游 AI 平台访问不到，生产建议对象存储 */
 export function LocalDefaultNotice() {
+  const { t } = useTranslation("admin");
   return (
-    <Notice tone="warning" title="当前默认是本地磁盘。">
-      上游 AI 平台无法访问本地地址，生产环境建议改用对象存储。
+    <Notice tone="warning" title={t("storage.localDefault")}>
+      {t("storage.localDefaultHint")}
     </Notice>
   );
 }

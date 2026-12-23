@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { DramaPresetKind } from "@/api/admin/drama-preset/type";
 import {
@@ -24,6 +25,7 @@ const KINDS: DramaPresetKind[] = ["genre", "style"];
  * 请求错误由拦截器统一提示。
  */
 export default function DramaPresetsPage() {
+  const { t } = useTranslation("admin");
   const [kind, setKind] = useState<DramaPresetKind>("style");
 
   return (
@@ -31,10 +33,10 @@ export default function DramaPresetsPage() {
       <main className="px-4 py-6 lg:px-6">
         <PageHeader>
           <PageHeaderHeading>
-            <PageHeaderTitle>短剧预设</PageHeaderTitle>
+            <PageHeaderTitle>{t("nav.dramaPresets")}</PageHeaderTitle>
           </PageHeaderHeading>
           <PageHeaderActions>
-            <Segmented aria-label="预设种类">
+            <Segmented aria-label={t("presets.kind")}>
               {KINDS.map((item) => (
                 <SegmentedItem
                   key={item}

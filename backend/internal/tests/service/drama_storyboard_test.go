@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"video-canvas/internal/model"
+	"video-canvas/internal/pkg/errcode"
+	"video-canvas/internal/pkg/i18n"
 )
 
 const storyboardValid = `{"segments":[{"seconds":15,"prompt":"@[村口](n_scene) @[陌生人](unknown)"}]}`
@@ -189,6 +191,29 @@ func TestDramaStoryboardPrerequisitesAndBounds(t *testing.T) {
 				dramaCheckCode(t, err, tc.code)
 			}
 		})
+	}
+}
+
+func TestDramaStoryboardValidationLocale(t *testing.T) {
+	r := newDramaMemory()
+	storyboardReady(r)
+	s, _ := dramaTestService(r, &dramaTextStreamer{}, nil)
+	for _, tc := range []struct {
+		max              int
+		episodes         []int
+		chinese, english string
+	}{
+		{15, []int{1, 2}, "分镜须且只能选择一集", "Select exactly one episode to storyboard"},
+		{61, []int{1}, "片段时长上限须为4至60秒", "The maximum segment duration must be between 4 and 60 seconds"},
+	} {
+		_, err := s.Estimate(context.Background(), 7, 1, storyboardRequest(t, tc.max, tc.episodes))
+		var e *errcode.Error
+		if !errors.As(err, &e) || e.Code != errcode.ErrInvalidParams.Code || e.Msg != tc.chinese {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if got := i18n.T(i18n.EnUS, e.Key, e.Msg, e.Params); got != tc.english {
+			t.Errorf("English error = %q, want %q", got, tc.english)
+		}
 	}
 }
 

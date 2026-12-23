@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Settings2 } from "lucide-react";
 
 import type { PaymentChannel } from "@/api/admin/payment/type.d";
@@ -16,7 +17,7 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import {
-  OPS_ONLY_REASON,
+  opsOnlyReason,
   capabilityTags,
   channelStatus,
   checkoutLabel,
@@ -56,13 +57,16 @@ export function ChannelTable({
   onRetry: () => void;
   actions: ChannelRowActions;
 }) {
+  const { t } = useTranslation("admin");
   if (status === "error") {
     return (
       <EmptyState className="border-0">
-        <EmptyStateTitle className="text-destructive">渠道加载失败</EmptyStateTitle>
+        <EmptyStateTitle className="text-destructive">
+          {t("payment.ui.channelsFailed")}
+        </EmptyStateTitle>
         <EmptyStateActions>
           <Button variant="outline" size="sm" onClick={onRetry}>
-            重试
+            {t("payment.ui.retry")}
           </Button>
         </EmptyStateActions>
       </EmptyState>
@@ -71,7 +75,7 @@ export function ChannelTable({
   if (status === "ready" && channels.length === 0) {
     return (
       <EmptyState className="border-0">
-        <EmptyStateTitle>没有可用的支付渠道</EmptyStateTitle>
+        <EmptyStateTitle>{t("payment.ui.noChannels")}</EmptyStateTitle>
       </EmptyState>
     );
   }
@@ -79,14 +83,14 @@ export function ChannelTable({
     <Table data-slot="payment-channel-table">
       <TableHeader>
         <TableRow className="bg-muted/40 hover:bg-muted/40">
-          <TableHead className="px-4">渠道</TableHead>
-          <TableHead>支付方式</TableHead>
-          <TableHead>收银形态</TableHead>
-          <TableHead>能力</TableHead>
-          <TableHead>状态</TableHead>
-          <TableHead className="text-right">自动关闭</TableHead>
-          <TableHead className="text-right">未完成订单</TableHead>
-          <TableHead className="px-4 text-right">操作</TableHead>
+          <TableHead className="px-4">{t("payment.ui.channel")}</TableHead>
+          <TableHead>{t("payment.ui.method")}</TableHead>
+          <TableHead>{t("payment.ui.checkout")}</TableHead>
+          <TableHead>{t("payment.ui.capabilities")}</TableHead>
+          <TableHead>{t("payment.ui.status")}</TableHead>
+          <TableHead className="text-right">{t("payment.ui.autoClose")}</TableHead>
+          <TableHead className="text-right">{t("payment.ui.openOrders")}</TableHead>
+          <TableHead className="px-4 text-right">{t("payment.ui.actions")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -114,17 +118,18 @@ function ChannelRow({
   canWrite: boolean;
   actions: ChannelRowActions;
 }) {
+  const { t } = useTranslation("admin");
   const state = channelStatus(channel);
   const disableReason = !canWrite
-    ? OPS_ONLY_REASON
+    ? opsOnlyReason()
     : channel.enabled
       ? null
-      : "渠道未启用，无需停用";
+      : t("payment.ui.channelAlreadyDisabled");
   return (
     <TableRow
       data-provider={channel.provider}
       tabIndex={0}
-      aria-label={`${canWrite ? "配置" : "查看"} ${channel.name}`}
+      aria-label={`${canWrite ? t("payment.ui.configure") : t("payment.ui.view")} ${channel.name}`}
       className={cn(
         "focus-visible:ring-ring/50 cursor-pointer align-top outline-none focus-visible:ring-2 focus-visible:ring-inset",
       )}
@@ -153,7 +158,7 @@ function ChannelRow({
         <div className="text-muted-foreground mt-1 text-xs">{servingText(channel.serving)}</div>
       </TableCell>
       <TableCell className="py-3 text-right tabular-nums">
-        {channel.order_timeout_minutes} 分钟
+        {t("payment.ui.minutes", { count: channel.order_timeout_minutes })}
       </TableCell>
       <TableCell className="py-3 text-right tabular-nums">{channel.open_orders}</TableCell>
       <TableCell className="px-4 py-3">
@@ -161,7 +166,7 @@ function ChannelRow({
         <div className="flex justify-end gap-1.5" onClick={(event) => event.stopPropagation()}>
           <Button variant="outline" size="xs" onClick={() => actions.onOpen(channel)}>
             <Settings2 />
-            {canWrite ? "配置" : "查看"}
+            {canWrite ? t("payment.ui.configure") : t("payment.ui.view")}
           </Button>
           <ReasonTooltip reason={disableReason}>
             <Button
@@ -170,7 +175,7 @@ function ChannelRow({
               disabled={!!disableReason}
               onClick={() => actions.onDisable(channel)}
             >
-              停用
+              {t("payment.ui.disable")}
             </Button>
           </ReasonTooltip>
         </div>

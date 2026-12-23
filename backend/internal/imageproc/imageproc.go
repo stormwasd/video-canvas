@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"video-canvas/internal/pkg/i18n"
 	"video-canvas/internal/storage"
 )
 
@@ -134,11 +135,20 @@ func New(vendor string) (Provider, bool) {
 
 var hostRe = regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?$`)
 
+// ValidationError 保存固定校验文案及其参数，由业务层转换错误码。
+type ValidationError struct {
+	Key    string
+	Text   string
+	Params map[string]any
+}
+
+func (e *ValidationError) Error() string { return i18n.Fill(e.Text, e.Params) }
+
 // Normalize 补默认值、清洗域名并校验，返回可直接存库 / 用来生成地址的配置。错误信息可以直接给管理员看。
 func Normalize(vendor string, c Config) (Config, error) {
 	pre, ok := PresetOf(vendor)
 	if !ok {
-		return c, fmt.Errorf("不支持的处理服务厂商 %q", vendor)
+		return c, &ValidationError{Key: "errors.processor.vendor", Text: "不支持的处理服务厂商 {{vendor}}", Params: map[string]any{"vendor": fmt.Sprintf("%q", vendor)}}
 	}
 
 	// 1. 域名：容忍带协议或路径的写法，只保留 host
@@ -148,10 +158,10 @@ func Normalize(vendor string, c Config) (Config, error) {
 		c.Domain = c.Domain[:i]
 	}
 	if c.Domain == "" {
-		return c, errors.New("访问域名不能为空")
+		return c, &ValidationError{Key: "errors.processor.domainRequired", Text: "访问域名不能为空"}
 	}
 	if !hostRe.MatchString(c.Domain) {
-		return c, errors.New("访问域名不合法，只写域名本身，例如 assets.example.com")
+		return c, &ValidationError{Key: "errors.processor.domainInvalid", Text: "访问域名不合法，只写域名本身，例如 assets.example.com"}
 	}
 
 	// 2. 长边、格式、取帧时间
@@ -159,16 +169,16 @@ func Normalize(vendor string, c Config) (Config, error) {
 		c.Width = defaultWidth
 	}
 	if c.Width < minWidth || c.Width > maxWidth {
-		return c, fmt.Errorf("缩略图长边需在 %d–%d 之间", minWidth, maxWidth)
+		return c, &ValidationError{Key: "errors.processor.width", Text: "缩略图长边需在 {{min}}–{{max}} 之间", Params: map[string]any{"min": minWidth, "max": maxWidth}}
 	}
 	if c.Format == "" {
 		c.Format = pre.Formats[0]
 	}
 	if !contains(pre.Formats, c.Format) {
-		return c, fmt.Errorf("输出格式需为 %s 之一", strings.Join(pre.Formats, " / "))
+		return c, &ValidationError{Key: "errors.processor.format", Text: "输出格式需为 {{formats}} 之一", Params: map[string]any{"formats": strings.Join(pre.Formats, " / ")}}
 	}
 	if c.TimeSec < 0 {
-		return c, errors.New("取帧时间不能为负数")
+		return c, &ValidationError{Key: "errors.processor.frameTime", Text: "取帧时间不能为负数"}
 	}
 
 	// 3. 厂商专属字段：Cloudflare 的质量与失败回退；其他厂商不使用，清零避免存下无意义的值
@@ -177,7 +187,7 @@ func Normalize(vendor string, c Config) (Config, error) {
 			c.Quality = 75
 		}
 		if c.Quality < 1 || c.Quality > 100 {
-			return c, errors.New("图片质量需在 1–100 之间")
+			return c, &ValidationError{Key: "errors.processor.quality", Text: "图片质量需在 1–100 之间"}
 		}
 		if c.OnErrorRedirect == nil {
 			yes := true

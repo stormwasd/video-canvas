@@ -1,7 +1,10 @@
+import i18n from "i18next";
+
 import { boundSegmentVideo } from "@/utils/drama/segment-video";
 import type { TaskView } from "@/api/generation-task/type";
 import type { CanvasNodeData, NodeOutput } from "@/types";
 import { activeOutputIdOf, appendOutputs, readOutputs, selectOutput } from "@/utils/canvas/outputs";
+import { fallbackFailureText } from "./node-view";
 import { isTerminalStatus, outputText, taskKey } from "./status";
 import type { TaskMap } from "./merge";
 
@@ -24,7 +27,8 @@ const mediaTypeOf = (mediaType: string | undefined): "image" | "video" | "audio"
 /** 任务快照里的任务编号，没有为 null */
 const taskRefOf = (view: TaskView): string | null => view.task_ref || null;
 
-const EMPTY_MESSAGE = "生成结果为空，请重试";
+/** 成功但没有正文时的提示，调用时按当前界面语言取 */
+const emptyMessage = () => i18n.t("generation:task.emptyResult");
 
 /**
  * 任务的全部可用产物（一个任务可以返回多张，如豆包组图）：要有地址和素材 id，缺的成员跳过。
@@ -57,18 +61,19 @@ function planTextBackfill(data: CanvasNodeData, view: TaskView): Partial<CanvasN
     case "succeeded": {
       const text = outputText(view);
       if (text === undefined) {
+        const empty = emptyMessage();
         return data.status === "error" &&
-          data.error === EMPTY_MESSAGE &&
+          data.error === empty &&
           (data.errorTaskRef ?? null) === taskRefOf(view)
           ? null
-          : { status: "error", error: EMPTY_MESSAGE, errorTaskRef: taskRefOf(view), text: null };
+          : { status: "error", error: empty, errorTaskRef: taskRefOf(view), text: null };
       }
       if (data.status === "done" && data.text === text) return null;
       return { status: "done", text, error: null };
     }
     case "failed":
     case "expired": {
-      const message = view.error_message || (view.status === "expired" ? "生成超时" : "生成失败");
+      const message = view.error_message || fallbackFailureText(view.status);
       const taskRef = taskRefOf(view);
       if (
         data.status === "error" &&
@@ -139,7 +144,7 @@ export function planBackfill(data: CanvasNodeData, view: TaskView): Partial<Canv
   switch (view.status) {
     case "succeeded": {
       const outs = taskOutputs(data, view);
-      if (outs.length === 0) return fail(EMPTY_MESSAGE);
+      if (outs.length === 0) return fail(emptyMessage());
       if (data.status !== "done") {
         return {
           status: "done",
@@ -157,7 +162,7 @@ export function planBackfill(data: CanvasNodeData, view: TaskView): Partial<Canv
     }
     case "failed":
     case "expired":
-      return fail(view.error_message || (view.status === "expired" ? "生成超时" : "生成失败"));
+      return fail(view.error_message || fallbackFailureText(view.status));
     case "canceled": {
       if (data.status === "done") return settleOnly;
       if (othersRunning) return settleOnly;
@@ -223,9 +228,7 @@ export function failedBatchMembers(events: BackfillEvent[]): Record<string, stri
   for (const { nodeId, view, patch } of events) {
     if (view.status !== "failed" && view.status !== "expired") continue;
     if (patch.status !== undefined || !("pendingTaskIds" in patch)) continue;
-    (out[nodeId] ??= []).push(
-      view.error_message || (view.status === "expired" ? "生成超时" : "生成失败"),
-    );
+    (out[nodeId] ??= []).push(view.error_message || fallbackFailureText(view.status));
   }
   return out;
 }

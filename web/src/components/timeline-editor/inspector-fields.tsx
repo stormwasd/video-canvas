@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 
 import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
@@ -51,9 +52,10 @@ export function FieldRow({ label, children }: { label: string; children: ReactNo
 
 /** 头部的信息条：几格「小标签 + 数值」并排 */
 export function StatStrip({ items }: { items: { label: string; value: string }[] }) {
+  const { t } = useTranslation("timeline");
   return (
     <dl
-      aria-label="片段信息"
+      aria-label={t("inspector.clipInfo")}
       style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
       className="bg-chrome-hover/40 ring-chrome-border/60 divide-chrome-border/60 grid divide-x rounded-xl ring-1 [corner-shape:squircle]"
     >

@@ -1,11 +1,10 @@
+import { execFileSync } from "node:child_process";
 import { expect, mock, spyOn, test } from "bun:test";
 import { useEffect } from "react";
 import { MemoryRouter, useLocation } from "react-router";
-import { ReactFlowProvider, useStoreApi } from "@xyflow/react";
 
 import type { CanvasDetailDto, CanvasGraphDto } from "@/api/canvas/type";
 import type { CanvasGraphAdapter } from "@/components/canvas-editor/graph-adapter";
-import type { FlowNode } from "@/types";
 import { usePersonalGraphAdapter } from "@/hooks/use-personal-graph-adapter";
 import { useCreatePersonalCanvas } from "@/hooks/use-create-personal-canvas";
 import { installDom } from "@/tests/helpers/dom";
@@ -13,65 +12,15 @@ import { waitPendingSave } from "@/utils/canvas/pending-save";
 import { ApiError } from "@/utils/requests/request";
 import service from "@/utils/requests/service";
 
-test("个人画布裁剪视口外节点，平移后可渲染原先在视口外的节点", async () => {
-  const dom = await installDom();
-  const get = spyOn(service, "get").mockResolvedValue([]);
-  const { Flow } = await import("@/pages/canvas/flow");
-  const canvas: CanvasDetailDto = {
-    id: "personal-culling",
-    title: "个人大画布",
-    description: null,
-    version: 1,
-    graph: {
-      nodes: Array.from({ length: 200 }, (_, index) => ({
-        id: `node-${index}`,
-        type: "canvas",
-        position: { x: index * 1000, y: 0 },
-        width: 300,
-        height: 180,
-        handles: [],
-        data: { kind: "script", label: `节点 ${index}` },
-      })),
-      edges: [],
-      viewport: { x: 0, y: 0, zoom: 1 },
-    },
-    createdAt: "",
-    updatedAt: "",
-  };
-  let flowStore!: ReturnType<typeof useStoreApi<FlowNode>>;
-  function Probe() {
-    const store = useStoreApi<FlowNode>();
-    useEffect(() => {
-      flowStore = store;
-    }, [store]);
-    return null;
-  }
-  const view = await dom.mount(
-    <MemoryRouter initialEntries={["/canvas/personal-culling"]}>
-      <ReactFlowProvider>
-        <Flow canvas={canvas} recovery={null} onConflict={() => {}} />
-        <Probe />
-      </ReactFlowProvider>
-    </MemoryRouter>,
+test("个人画布裁剪视口外节点，平移后可渲染原先在视口外的节点", () => {
+  execFileSync(
+    process.execPath,
+    [
+      "-e",
+      'import "./src/tests/setup/i18n.ts"; import { verifyPersonalCulling } from "./src/tests/helpers/personal-culling.tsx"; await verifyPersonalCulling();',
+    ],
+    { cwd: process.cwd(), encoding: "utf8", timeout: 12_000 },
   );
-  try {
-    const rendered = () =>
-      Array.from(
-        view.container.querySelectorAll<HTMLElement>(".react-flow__node"),
-        (node) => node.dataset.id,
-      );
-    await dom.act(async () =>
-      flowStore.setState({ width: 520, height: 320, transform: [0, 0, 1] }),
-    );
-    expect(rendered()).toEqual(["node-0"]);
-    expect(flowStore.getState().nodes).toHaveLength(200);
-    await dom.act(async () => flowStore.setState({ transform: [-1000, 0, 1] }));
-    expect(rendered()).toEqual(["node-1"]);
-  } finally {
-    await view.unmount();
-    get.mockRestore();
-    dom.restore();
-  }
 }, 15_000);
 
 test("新建命令等当前画布保存成功并合并重复触发", async () => {

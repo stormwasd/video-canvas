@@ -39,6 +39,7 @@ export function buildWsUrl(
   apiBase: string | undefined,
   ticket: string,
   loc: { protocol: string; host: string } = window.location,
+  locale?: string,
 ): string {
   const base = (apiBase && apiBase.length > 0 ? apiBase : "/api/v1").replace(/\/+$/, "");
   const wsScheme = loc.protocol === "https:" ? "wss:" : "ws:";
@@ -52,7 +53,8 @@ export function buildWsUrl(
     origin = `${wsScheme}//${loc.host}`;
     path = base.startsWith("/") ? base : `/${base}`;
   }
-  return `${origin}${path}/ws?ticket=${encodeURIComponent(ticket)}`;
+  const language = locale ? `&lang=${encodeURIComponent(locale)}` : "";
+  return `${origin}${path}/ws?ticket=${encodeURIComponent(ticket)}${language}`;
 }
 
 function validCanvasProgress(data: unknown) {
@@ -388,6 +390,16 @@ export class TaskSocketClient {
   reconnectNow() {
     if (this.stopped || this.state === "connected" || this.state === "connecting") return;
     this.clearReconnect();
+    this.attempt = 0;
+    this.connect();
+  }
+
+  /** 界面语言变更时重新握手，保留已连接状态用于房间订阅和断线对账。 */
+  reconnectForLocale() {
+    if (this.stopped) return;
+    this.clearReconnect();
+    this.stopHeartbeat();
+    this.dropSocket();
     this.attempt = 0;
     this.connect();
   }

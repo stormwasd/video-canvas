@@ -1,0 +1,98 @@
+{
+  "trackKind": {
+    "overlay": "Overlay track",
+    "text": "Subtitle track",
+    "audio": "Audio track"
+  },
+  "trackName": {
+    "overlay": "Overlay",
+    "text": "Subtitles",
+    "audio": "Sound effects",
+    "main": "Main track",
+    "voice": "Voice-over"
+  },
+  "newSubtitle": "New subtitle",
+  "errors": {
+    "clipNotFound": "Clip not found",
+    "trackLocked": "This track is locked",
+    "playheadOutside": "The playhead is outside this clip",
+    "tooCloseToEdge": "Too close to the clip edge. Each clip must be at least 0.5 seconds long.",
+    "selectClipOrPlayhead": "Select a clip or move the playhead onto one",
+    "playheadMustBeInside": "Move the playhead inside the clip",
+    "trimTooShort": "Trimming would leave less than 0.5 seconds. Delete the clip instead.",
+    "mainDragToReorder": "Drag clips on the main track to reorder them",
+    "wrongTrack": "This track does not accept this type of clip",
+    "occupied": "This position is occupied. Choose another position.",
+    "cannotAddTrack": "This type of track cannot be added",
+    "trackLimit_one": "Up to {{count}} track of type {{kind}} is allowed",
+    "trackLimit_other": "Up to {{count}} tracks of type {{kind}} are allowed",
+    "trackNotFound": "Track not found",
+    "notForMain": "This type of media cannot go on the main track",
+    "notForTimeline": "This type of media cannot be added to the timeline",
+    "audioTracksFull": "The audio tracks are full. Free some space first.",
+    "placeholderNoSplit": "Adopt the clip before splitting it",
+    "placeholderNoTrim": "Adopt the clip before trimming it",
+    "mediaBroken": "This media is unavailable. Switch versions or delete the clip.",
+    "selectClipOrMainPlayhead": "Select a clip or move the playhead onto a main-track clip",
+    "selectClip": "Select a clip first",
+    "textNoOriginalLength": "Text clips have no original duration",
+    "mediaUnavailableRestore": "The original duration cannot be restored because the media is unavailable",
+    "subtitleAtPlayhead": "There is already a subtitle at the playhead",
+    "trackLimit": "trackLimit"
+  },
+  "inspector": {
+    "clipInfo": "Clip information",
+    "noSelection": "No clip selected",
+    "styleTitle": "Title",
+    "styleSubtitle": "Subtitle",
+    "trackLocked": "Track locked",
+    "start": "Start",
+    "duration": "Duration",
+    "end": "End",
+    "sound": "Sound",
+    "volume": "Volume",
+    "fade": "Fade",
+    "fadeIn": "Fade in",
+    "fadeOut": "Fade out",
+    "frame": "Frame",
+    "position": "Position",
+    "positionX": "Horizontal position",
+    "positionY": "Vertical position",
+    "scale": "Scale",
+    "opacity": "Opacity",
+    "text": "Text",
+    "textContent": "Text content",
+    "style": "Style",
+    "posTop": "Top",
+    "posMiddle": "Middle",
+    "posBottom": "Bottom",
+    "fontSize": "Font size"
+  },
+  "clipActions": {
+    "restoreImage": "Restore default 3 seconds",
+    "restoreLength": "Restore original duration",
+    "unmute": "Unmute",
+    "mute": "Mute this clip",
+    "delete": "Delete"
+  },
+  "mediaPanel": {
+    "label": "Media",
+    "import": "Import",
+    "filters": {
+      "all": "All",
+      "video": "Video",
+      "image": "Images",
+      "audio": "Audio"
+    }
+  },
+  "overlayPresets": {
+    "fill": "Fill",
+    "center": "Center",
+    "topRight": "Top-right inset",
+    "bottomLeft": "Bottom-left inset"
+  },
+  "addTrack": {
+    "label": "Add a track",
+    "trigger": "Tracks"
+  }
+}

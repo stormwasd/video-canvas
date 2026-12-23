@@ -48,9 +48,9 @@ func (s *DramaService) callDrama(ctx context.Context, j *model.DramaJob, snap *p
 	}
 	if setting := jobConfig(j).promptFor(j.Step, step); setting.Source != "" && setting.Source != "builtin" {
 		if setting.Source == "preset" {
-			return nil, 0, withCause(errcode.ErrDramaCustomPrompt.WithMsg("所选内置提示词导致输出不合格（"+DramaPromptStepLabel(dramaStepGroup(step))+"）"), cause, "")
+			return nil, 0, withCause(errcode.ErrDramaCustomPrompt.WithText("errors.drama.presetPromptInvalid", "所选内置提示词导致输出不合格（{{step}}）", map[string]any{"step": DramaPromptStepLabel(dramaStepGroup(step))}), cause, "")
 		}
-		return nil, 0, withCause(errcode.ErrDramaCustomPrompt.WithMsg("自定义提示词或技能导致输出不合格（"+dramaStepGroup(step)+"）"), cause, "")
+		return nil, 0, withCause(errcode.ErrDramaCustomPrompt.WithText("errors.drama.customPromptInvalid", "自定义提示词或技能导致输出不合格（{{step}}）", map[string]any{"step": dramaStepGroup(step)}), cause, "")
 	}
 	return nil, 0, withCause(errcode.ErrDramaOutputInvalid, cause, "")
 }
@@ -157,10 +157,10 @@ func (s *DramaService) streamDramaOnce(ctx context.Context, j *model.DramaJob, s
 		return nil, withCause(errcode.ErrDramaOutputStalled, err, "no_first_event")
 	case errors.Is(err, llmgateway.ErrIdleTimeout):
 		// 上游一个字节都没有：说清是「没响应」，别落成 10000 服务内部错误。
-		return nil, withCause(errcode.ErrDramaModelCall.WithMsg("文本模型长时间没有响应，请稍后重试"), err, "idle_timeout")
+		return nil, withCause(errcode.ErrDramaModelCall.WithText("errors.drama.textIdleTimeout", "文本模型长时间没有响应，请稍后重试", nil), err, "idle_timeout")
 	}
 	if err != nil && ctx.Err() == nil && errors.Is(callCtx.Err(), context.DeadlineExceeded) {
-		return nil, withCause(errcode.ErrDramaModelCall.WithMsg("文本模型响应超时，请稍后重试"), err, "timeout")
+		return nil, withCause(errcode.ErrDramaModelCall.WithText("errors.drama.textTimeout", "文本模型响应超时，请稍后重试", nil), err, "timeout")
 	}
 	return result, err
 }
@@ -183,7 +183,7 @@ func dramaTemplate(step string, setting model.DramaPromptSetting) (template, bod
 func renderDramaPrompt(step string, vars map[string]any, setting model.DramaPromptSetting) (string, error) {
 	template, body := dramaTemplate(step, setting)
 	if setting.Source == "preset" && slices.Contains(DramaPromptPages(dramaStepGroup(step)), step) && strings.TrimSpace(body) == "" {
-		return "", errcode.ErrDramaCustomPrompt.WithMsg("项目的内置提示词快照已损坏，请在项目设置重新选择")
+		return "", errcode.ErrDramaCustomPrompt.WithText("errors.drama.promptSnapshotInvalid", "项目的内置提示词快照已损坏，请在项目设置重新选择", nil)
 	}
 	return drama.PromptWithBody(template, vars, body)
 }
@@ -202,7 +202,7 @@ func (s *DramaService) streamText(ctx context.Context, snap *provider.Snapshot, 
 	key, e := s.secrets.Get(ctx, model.ChannelSecretName(snap.Channel.Key))
 	if e != nil {
 		logger.Warn("短剧模型渠道Key读取失败", zap.String("channel", snap.Channel.Key), zap.Error(e))
-		return nil, errcode.ErrDramaNoTextModel.WithMsg("模型渠道暂不可用")
+		return nil, errcode.ErrDramaNoTextModel.WithText("errors.drama.textModelUnavailable", "模型渠道暂不可用", nil)
 	}
 	tg := llmgateway.Target{ChannelKey: snap.Channel.Key, BaseURL: snap.Channel.BaseURL, APIKey: key, Headers: snap.Channel.Headers, UpstreamModel: snap.Model.UpstreamModel,
 		Format: snap.Model.APIFormat, PathPrefix: snap.Model.PathPrefix, RPS: snap.Channel.RateLimit.RPS, MaxConcurrency: snap.Channel.RateLimit.MaxConcurrency, IdleTimeout: snap.Model.IdleTimeout.D(), ContentStall: snap.Model.ContentStall.D()}
@@ -298,7 +298,7 @@ func dramaRetryAssets(jobs []model.DramaJob, scope []int) ([]DramaCanvasAsset, e
 		}
 		return cp.NewAssets, nil
 	}
-	return nil, errcode.ErrDramaStepNotReady.WithMsg("没有待生成提示词的新资产")
+	return nil, errcode.ErrDramaStepNotReady.WithText("errors.drama.missingAssetPrompts", "没有待生成提示词的新资产", nil)
 }
 
 // dramaSameScope 比较范围集合，顺序差异不影响重试。

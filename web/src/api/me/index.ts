@@ -37,6 +37,7 @@ export const mapMe = (raw: BackendMeDto): MeDto => ({
   avatarUrl: raw.avatar_url ? raw.avatar_url : null,
   createdAt: raw.created_at,
   emailVerifiedAt: raw.email_verified_at ?? null,
+  locale: raw.locale ?? "",
 });
 
 /**
@@ -117,6 +118,14 @@ export const getMe = async () => mapMe(await service.get<BackendMeDto>("/me"));
  */
 export const patchMe = async (data: { nickname: string }) =>
   mapMe(await service.patch<BackendMeDto>("/me", data));
+
+/**
+ * 把界面语言存到账号，换设备登录时保持一致。静默请求：失败不弹提示，本地切换照样有效
+ * @param locale zh-CN / en-US
+ * @returns 更新后的资料
+ */
+export const patchMeLocale = async (locale: string) =>
+  mapMe(await service.patch<BackendMeDto>("/me", { locale }, { silent: true }));
 
 /**
  * 上传头像（前端已裁成 512×512）；替换后旧文件由后端尽力删除

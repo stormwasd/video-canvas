@@ -42,7 +42,7 @@ func shareError(err error) error {
 	case errors.Is(err, repository.ErrRevisionConflict):
 		return errcode.ErrCanvasConflict
 	case errors.Is(err, provider.ErrAssetNotFound), errors.Is(err, ErrAssetUnreadable), errors.Is(err, ErrAssetNotFoundByHash):
-		return errcode.ErrAssetNotFound.WithMsg("短剧素材缺失，无法交付")
+		return errcode.ErrAssetNotFound.WithText("errors.drama.shareMissingAsset", "短剧素材缺失，无法交付", nil)
 	default:
 		return err
 	}
@@ -52,7 +52,7 @@ func shareError(err error) error {
 func (s *DramaShareService) Share(ctx context.Context, user, id uint64, req model.DramaShareReq) error {
 	recipient, err := s.repo.Recipient(ctx, strings.ToLower(strings.TrimSpace(req.Email)))
 	if errors.Is(err, repository.ErrNotFound) || recipient == user {
-		return errcode.ErrInvalidParams.WithMsg("请输入其他可接收用户的邮箱")
+		return errcode.ErrInvalidParams.WithText("errors.drama.shareRecipient", "请输入其他可接收用户的邮箱", nil)
 	}
 	if err != nil {
 		return err

@@ -21,6 +21,8 @@ export interface BackendMeDto {
   created_at: string;
   /** 邮箱验证时间（ISO）；null 表示没验证过 */
   email_verified_at: string | null;
+  /** 界面语言 zh-CN / en-US；空串表示没选过。旧版后端没有这个字段 */
+  locale?: string;
 }
 
 /** 当前登录用户的资料 */
@@ -41,6 +43,8 @@ export interface MeDto {
   createdAt: string;
   /** 邮箱验证时间（ISO）；null 表示没验证过 */
   emailVerifiedAt: string | null;
+  /** 界面语言 zh-CN / en-US；空串表示没选过（跟随浏览器） */
+  locale: string;
 }
 
 /** 后端 GET /me/stats 的原始结构 */

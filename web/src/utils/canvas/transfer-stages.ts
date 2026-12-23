@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 /** 进度弹窗的流程种类：导出是画布 → 文件，导入是文件 → 画布 */
 export type TransferKind = "export" | "import";
 
@@ -8,10 +10,23 @@ export type StageStatus = "done" | "now" | "todo";
  * 两个流程的阶段文案。
  * 后端是一次请求，前端拿不到逐步进度，所以这些只是按时间轮播的说明，
  * 告诉用户「在做什么」，不代表后端真实进度，也不显示百分比。
+ * 用 getter：每次读取时按当前界面语言翻译。
  */
 export const TRANSFER_STAGES: Record<TransferKind, readonly string[]> = {
-  export: ["保存最新内容", "整理素材", "生成文件"],
-  import: ["检查文件", "复制素材", "创建新画布"],
+  get export() {
+    return [
+      i18n.t("canvas:transferStages.export.save"),
+      i18n.t("canvas:transferStages.export.collect"),
+      i18n.t("canvas:transferStages.export.build"),
+    ];
+  },
+  get import() {
+    return [
+      i18n.t("canvas:transferStages.import.check"),
+      i18n.t("canvas:transferStages.import.copy"),
+      i18n.t("canvas:transferStages.import.create"),
+    ];
+  },
 };
 
 /** 每个阶段停留的时间（毫秒） */

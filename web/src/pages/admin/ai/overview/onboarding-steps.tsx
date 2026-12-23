@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { ArrowRight, Check, Compass } from "lucide-react";
 
 import { GLASS_PANEL } from "@/components/admin-ui/glass";
@@ -9,34 +10,39 @@ import { useAdminOnboarding } from "@/pages/admin/onboarding/context";
 
 /** 总览的 Agent 配置入口，交接完成后由顶栏按钮承接。 */
 export function OnboardingSteps() {
+  const { t } = useTranslation("admin");
   const { availability, checking, progress, start, openAssistant, refreshModels } =
     useAdminOnboarding();
   if (availability === "loading") {
-    return <Skeleton className="mb-4 h-16 rounded-2xl" aria-label="正在检查 Agent 模型" />;
+    return <Skeleton className="mb-4 h-16 rounded-2xl" aria-label={t("screens.agentCheck")} />;
   }
   const ready = availability === "ready";
   if (ready && progress !== "started") return null;
 
   const failed = availability === "error";
-  const label = failed ? "重试" : ready ? "打开小镜" : "配置 Agent";
+  const label = failed
+    ? t("screens.retry")
+    : ready
+      ? t("screens.agentOpen")
+      : t("screens.agentConfigure");
 
   return (
     <section
-      aria-label="开始使用小镜"
+      aria-label={t("screens.agentStart")}
       className={cn(GLASS_PANEL, "mb-4 flex flex-wrap items-center gap-3 rounded-2xl p-4")}
     >
-      <h2 className="text-sm font-semibold">开始使用小镜</h2>
+      <h2 className="text-sm font-semibold">{t("screens.agentStart")}</h2>
       <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
         {failed ? (
-          <span>暂时无法检查 Agent 模型</span>
+          <span>{t("screens.agentCheckFailed")}</span>
         ) : (
           <>
             <span className={cn("inline-flex items-center gap-1", ready && "text-status-success")}>
               {ready && <Check className="size-3.5" aria-hidden />}
-              {ready ? "Agent 模型已启用" : "配置 Agent 模型"}
+              {ready ? t("screens.agentReady") : t("screens.agentConfigureModel")}
             </span>
             <ArrowRight aria-hidden className="size-3.5" />
-            <span>打开小镜</span>
+            <span>{t("screens.agentOpen")}</span>
           </>
         )}
       </div>
@@ -59,12 +65,13 @@ export function OnboardingSteps() {
 
 /** 后台顶栏可随时从当前配置恢复引导。 */
 export function OnboardingTrigger() {
+  const { t } = useTranslation("admin");
   const { active, availability, checking, start } = useAdminOnboarding();
   const loading = active && (checking || availability === "loading");
   return (
-    <ChromeTooltip label={loading ? "正在检查 Agent 模型" : "新手导航"} side="bottom">
+    <ChromeTooltip label={loading ? t("screens.agentCheck") : t("screens.newGuide")} side="bottom">
       <ChromeButton
-        aria-label="新手导航"
+        aria-label={t("screens.newGuide")}
         aria-busy={loading}
         data-admin-tour="guide"
         size="lg"
@@ -74,7 +81,7 @@ export function OnboardingTrigger() {
         }}
       >
         <Compass className="size-4" />
-        <span className="hidden text-xs font-semibold md:inline">新手导航</span>
+        <span className="hidden text-xs font-semibold md:inline">{t("screens.newGuide")}</span>
       </ChromeButton>
     </ChromeTooltip>
   );

@@ -1,3 +1,6 @@
+import { getCurrentLocale } from "@/i18n/current";
+import { formatDate } from "@/i18n/format";
+
 /**
  * 对话里记录的日期分组标题：「10月9日」，不是今年的带上年份「2025年10月9日」。
  * 按用户本地时区取日期，和用户看到的「今天」一致。
@@ -8,6 +11,10 @@
 export function dayTitle(iso: string, now: Date = new Date()): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  const base = `${date.getMonth() + 1}月${date.getDate()}日`;
-  return date.getFullYear() === now.getFullYear() ? base : `${date.getFullYear()}年${base}`;
+  const sameYear = date.getFullYear() === now.getFullYear();
+  return formatDate(date, getCurrentLocale(), {
+    ...(sameYear ? {} : { year: "numeric" }),
+    month: "long",
+    day: "numeric",
+  });
 }

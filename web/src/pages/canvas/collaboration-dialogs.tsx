@@ -1,4 +1,6 @@
+import i18n from "i18next";
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Dialog,
   DialogContent,
@@ -47,6 +49,7 @@ export function CollaborationDialogs({
   /** 更新冲突面板状态。 */
   setConflictsOpen: (open: boolean) => void;
 }) {
+  const { t } = useTranslation("collab");
   const { comments, history, mode, conflicts } = session;
   const surface = session.collaboration;
   const undoResult = conflicts?.undoResult ?? null;
@@ -85,7 +88,9 @@ export function CollaborationDialogs({
           className="flex max-h-[min(88svh,720px)] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl"
         >
           <DialogHeader className="border-chrome-border shrink-0 border-b px-6 py-5 pr-14">
-            <DialogTitle className="text-lg font-semibold tracking-tight">版本活动</DialogTitle>
+            <DialogTitle className="text-lg font-semibold tracking-tight">
+              {t("history.title")}
+            </DialogTitle>
           </DialogHeader>
           {history && (
             <DialogSession open={historyOpen}>
@@ -117,8 +122,8 @@ export function CollaborationDialogs({
           className="flex max-h-[min(88svh,680px)] flex-col sm:max-w-lg"
         >
           <DialogHeader className="shrink-0 pr-8">
-            <DialogTitle>节点评论</DialogTitle>
-            <DialogDescription>向协作成员交接这个节点。</DialogDescription>
+            <DialogTitle>{t("comments.title")}</DialogTitle>
+            <DialogDescription>{t("comments.description")}</DialogDescription>
           </DialogHeader>
           {commentNode && comments && (
             <div className="min-h-0 overflow-y-auto">
@@ -144,32 +149,34 @@ export function CollaborationDialogs({
           className="flex max-h-[min(88svh,680px)] flex-col sm:max-w-lg"
         >
           <DialogHeader className="shrink-0 pr-8">
-            <DialogTitle>{undoResult?.redo ? "个人重做" : "个人撤销"}</DialogTitle>
+            <DialogTitle>
+              {undoResult?.redo ? t("undo.redoTitle") : t("undo.undoTitle")}
+            </DialogTitle>
             <DialogDescription>
               {undoResult?.redo
                 ? undoResult.undoes
-                  ? "已检查你最近撤销的编辑。"
-                  : "当前没有可重做的编辑。"
+                  ? t("undo.redoChecked")
+                  : t("undo.redoEmpty")
                 : undoResult?.undoes
-                  ? "已检查你最近确认的一笔编辑。"
-                  : "当前没有可撤销的编辑。"}
+                  ? t("undo.undoChecked")
+                  : t("undo.undoEmpty")}
             </DialogDescription>
           </DialogHeader>
           {undoResult?.undoes && (
             <div className="min-h-0 space-y-2 overflow-y-auto text-sm">
               {undoResult.changes?.flatMap((change) =>
                 (change.action
-                  ? [change.action === "create" ? "恢复对象" : "删除对象"]
+                  ? [change.action === "create" ? t("undo.restoreObject") : t("undo.deleteObject")]
                   : Object.keys(change.fields ?? {})
                 ).map((field) => (
                   <p key={`${change.kind}:${change.id}:${field}`}>
-                    {undoResult.redo ? "已重做" : "已撤销"} · {field} · {change.id}
+                    {undoResult.redo ? t("undo.redone") : t("undo.undone")} · {field} · {change.id}
                   </p>
                 )),
               )}
               {undoResult.skipped?.map((item) => (
                 <p key={`${item.kind}:${item.id}:${item.field}`}>
-                  已保留 · {item.field || "结构变更"} · {item.id}
+                  {t("undo.kept")} · {item.field || t("undo.structural")} · {item.id}
                 </p>
               ))}
             </div>
@@ -182,10 +189,8 @@ export function CollaborationDialogs({
           className="flex max-h-[min(88svh,680px)] flex-col sm:max-w-lg"
         >
           <DialogHeader className="shrink-0 pr-8">
-            <DialogTitle>处理协作冲突</DialogTitle>
-            <DialogDescription>
-              比较编辑起点、最新内容和你的草稿，再选择如何处理。
-            </DialogDescription>
+            <DialogTitle>{t("conflicts.title")}</DialogTitle>
+            <DialogDescription>{t("conflicts.description")}</DialogDescription>
           </DialogHeader>
           <div className="min-h-0 space-y-3 overflow-y-auto p-px pr-2">
             {(conflictDialogOpen ? conflictDrafts : lastConflictDrafts).map(
@@ -194,12 +199,9 @@ export function CollaborationDialogs({
                   key={batch.opId}
                   className="bg-chrome-hover ring-chrome-border grid gap-3 rounded-lg p-3 text-sm ring-1"
                 >
-                  {rejected && <p>服务端未接受这笔草稿，{batch.changes.length} 项改动均未保存。</p>}
+                  {rejected && <p>{t("conflicts.rejected", { count: batch.changes.length })}</p>}
                   {expired && !rejected && (
-                    <p>
-                      这笔草稿已超过 24 小时，涉及 {batch.changes.length}{" "}
-                      项改动。应用前请确认当前画布内容。
-                    </p>
+                    <p>{t("conflicts.expired", { count: batch.changes.length })}</p>
                   )}
                   {conflict?.map((item) => {
                     const draft =
@@ -207,7 +209,7 @@ export function CollaborationDialogs({
                       batch.changes.find((change) => change.id === item.id)?.fields?.[item.field];
                     return (
                       <div key={`${item.id}:${item.field}`} className="grid gap-1 break-all">
-                        <strong>{item.field || "节点或连线"}</strong>
+                        <strong>{item.field || t("conflicts.nodeOrEdge")}</strong>
                         {item.kind !== "edge" && surface.hasNode(item.id) && (
                           <Button
                             variant="ghost"
@@ -219,14 +221,26 @@ export function CollaborationDialogs({
                               surface.locateNode(item.id);
                             }}
                           >
-                            定位节点
+                            {t("conflicts.locateNode")}
                           </Button>
                         )}
                         {item.field && (
-                          <span>共同起点　{formatDraft(origins?.[item.id]?.[item.field])}</span>
+                          <span>
+                            {t("conflicts.origin")}
+                            {"\u3000"}
+                            {formatDraft(origins?.[item.id]?.[item.field])}
+                          </span>
                         )}
-                        <span>最新内容　{formatDraft(item.value)}</span>
-                        <span>我的草稿　{formatDraft(draft)}</span>
+                        <span>
+                          {t("conflicts.latest")}
+                          {"\u3000"}
+                          {formatDraft(item.value)}
+                        </span>
+                        <span>
+                          {t("conflicts.mine")}
+                          {"\u3000"}
+                          {formatDraft(draft)}
+                        </span>
                       </div>
                     );
                   })}
@@ -236,13 +250,13 @@ export function CollaborationDialogs({
                       disabled={!conflictDialogOpen}
                       onClick={() => conflicts?.resolve(batch.opId, false)}
                     >
-                      保留最新内容
+                      {t("conflicts.keepLatest")}
                     </Button>
                     <Button
                       disabled={!conflictDialogOpen}
                       onClick={() => conflicts?.resolve(batch.opId, true, reviewRevision)}
                     >
-                      应用我的草稿
+                      {t("conflicts.applyMine")}
                     </Button>
                   </div>
                 </section>
@@ -256,5 +270,7 @@ export function CollaborationDialogs({
 }
 
 function formatDraft(value: unknown) {
-  return typeof value === "string" ? value : (JSON.stringify(value) ?? "无");
+  return typeof value === "string"
+    ? value
+    : (JSON.stringify(value) ?? i18n.t("collab:conflicts.none"));
 }

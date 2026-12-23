@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { listPaymentOrders } from "@/api/admin/payment";
 import type {
@@ -13,7 +14,7 @@ import { Segmented, SegmentedItem } from "@/components/admin-ui/segmented";
 import { DataPanel, DataPanelBody, DataPanelPagination } from "@/components/admin-ui/data-panel";
 import { TableToolbar, TableToolbarCount } from "@/components/admin-ui/table-toolbar";
 import { cn } from "@/lib/utils";
-import { ORDER_METHOD_FILTERS, ORDER_STATUS_FILTERS } from "@/utils/admin/payment/order";
+import { orderMethodFilters, orderStatusFilters } from "@/utils/admin/payment/order";
 
 import { useAdminList } from "../use-admin-list";
 import { OrderSheet } from "./order-sheet";
@@ -30,6 +31,7 @@ const FILTER_KEYS = ["status", "method", "provider"] as const;
  * @param channels 页面入口持有的渠道列表（渠道筛选下拉与详情里查单 / 关单能力的来源）
  */
 export function OrdersTab({ channels }: { channels: PaymentChannels }) {
+  const { t } = useTranslation("admin");
   const list = useAdminList<PaymentOrderAdmin, PaymentOrderPage>(FILTER_KEYS, (query) =>
     listPaymentOrders(query as ListPaymentOrdersParams),
   );
@@ -38,7 +40,7 @@ export function OrdersTab({ channels }: { channels: PaymentChannels }) {
   const [open, setOpen] = useState(false);
   const status = list.filters.status ?? "";
   const providerOptions: ReadonlyArray<readonly [string, string]> = [
-    ["", "全部渠道"],
+    ["", t("payment.allChannels")],
     ...channels.channels.map((channel) => [channel.provider, channel.name] as const),
   ];
 
@@ -46,9 +48,9 @@ export function OrdersTab({ channels }: { channels: PaymentChannels }) {
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <DataPanel className={cn(list.refreshing && list.state === "ready" && "opacity-60")}>
         <TableToolbar>
-          <ListSearch value={list.q} onCommit={list.setQ} placeholder="搜索订单号或用户名" />
-          <Segmented aria-label="订单状态">
-            {ORDER_STATUS_FILTERS.map(([value, label]) => (
+          <ListSearch value={list.q} onCommit={list.setQ} placeholder={t("payment.searchOrders")} />
+          <Segmented aria-label={t("payment.orderStatus")}>
+            {orderStatusFilters().map(([value, label]) => (
               <SegmentedItem
                 key={value || "all"}
                 slideId="payment-order-status"
@@ -60,18 +62,20 @@ export function OrdersTab({ channels }: { channels: PaymentChannels }) {
             ))}
           </Segmented>
           <FilterSelect
-            aria-label="支付方式"
+            aria-label={t("payment.paymentMethod")}
             value={list.filters.method ?? ""}
-            options={ORDER_METHOD_FILTERS}
+            options={orderMethodFilters()}
             onValueChange={(value) => list.setFilter("method", value)}
           />
           <FilterSelect
-            aria-label="渠道"
+            aria-label={t("payment.channel")}
             value={list.filters.provider ?? ""}
             options={providerOptions}
             onValueChange={(value) => list.setFilter("provider", value)}
           />
-          {list.filtering && <RowAction onClick={list.clear}>清除筛选</RowAction>}
+          {list.filtering && (
+            <RowAction onClick={list.clear}>{t("payment.clearFilters")}</RowAction>
+          )}
           <TableToolbarCount shown={list.items.length} total={list.total} />
         </TableToolbar>
         <DataPanelBody>

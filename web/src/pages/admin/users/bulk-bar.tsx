@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Ban, CircleCheck, Gift, Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -48,6 +49,7 @@ function BulkBar({
   onCreditOpenChange: (open: boolean) => void;
   onClear: () => void;
 }) {
+  const { t } = useTranslation("admin");
   const busy = actions.busy === "bulk:status";
 
   const run = async (to: "active" | "disabled") => {
@@ -56,7 +58,11 @@ function BulkBar({
 
   return (
     <>
-      <DataTableBulkActions count={users.length} entityName="用户" onClear={onClear}>
+      <DataTableBulkActions
+        count={users.length}
+        entityName={t("userManagement.user")}
+        onClear={onClear}
+      >
         <MotionButton
           variant="ghost"
           size="xs"
@@ -64,7 +70,7 @@ function BulkBar({
           onClick={() => onCreditOpenChange(true)}
         >
           <Gift />
-          发积分…
+          {t("userManagement.grantCredits")}
         </MotionButton>
         <MotionButton
           variant="ghost"
@@ -74,11 +80,11 @@ function BulkBar({
           onClick={() => void run("disabled")}
         >
           {busy ? <Loader2 className="animate-spin" /> : <Ban />}
-          封禁
+          {t("userManagement.ban")}
         </MotionButton>
         <MotionButton variant="ghost" size="xs" disabled={busy} onClick={() => void run("active")}>
           <CircleCheck />
-          启用
+          {t("userManagement.enable")}
         </MotionButton>
       </DataTableBulkActions>
       <BulkCreditDialog
@@ -112,6 +118,7 @@ function BulkCreditDialog({
   onOpenChange: (open: boolean) => void;
   onDone: () => void;
 }) {
+  const { t } = useTranslation("admin");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const amountRef = useRef<HTMLInputElement>(null);
@@ -144,7 +151,7 @@ function BulkCreditDialog({
     <Dialog open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
       <DialogContent className="sm:max-w-md" initialFocus={amountRef}>
         <DialogHeader>
-          <DialogTitle>给 {users.length} 个用户发积分</DialogTitle>
+          <DialogTitle>{t("userManagement.grantTitle", { count: users.length })}</DialogTitle>
         </DialogHeader>
         <div className="flex flex-col gap-2">
           <div className="flex gap-1.5">
@@ -170,8 +177,8 @@ function BulkCreditDialog({
             inputMode="numeric"
             autoComplete="off"
             maxLength={9}
-            aria-label="每人增加的积分"
-            placeholder="每人增加多少积分"
+            aria-label={t("userManagement.creditsPerUser")}
+            placeholder={t("userManagement.creditsPerUserLabel")}
             value={amount}
             disabled={busy}
             className="font-mono tabular-nums"
@@ -182,8 +189,8 @@ function BulkCreditDialog({
             ref={noteRef}
             autoComplete="off"
             maxLength={NOTE_MAX}
-            aria-label="备注"
-            placeholder="备注（必填，用户可见）"
+            aria-label={t("userManagement.note")}
+            placeholder={t("userManagement.notePlaceholder")}
             value={note}
             disabled={busy}
             onChange={(event) => setNote(event.target.value)}
@@ -191,8 +198,9 @@ function BulkCreditDialog({
           />
           <div className="bg-muted rounded-lg px-3 py-2 text-xs" aria-live="polite">
             <span className="tabular-nums">
-              {plan.run.length} 人 × {value} ={" "}
-              <b className="text-foreground font-semibold">{plan.run.length * value}</b> 积分
+              {t("userManagement.grantFormula", { count: plan.run.length, amount: value })}{" "}
+              <b className="text-foreground font-semibold">{plan.run.length * value}</b>{" "}
+              {t("userManagement.credits")}
             </span>
             {plan.skipped.length > 0 && (
               <div className="text-status-warning mt-1">
@@ -203,11 +211,11 @@ function BulkCreditDialog({
         </div>
         <DialogFooter>
           <Button variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>
-            取消
+            {t("userManagement.cancel")}
           </Button>
           <MotionButton disabled={!canSubmit} onClick={() => void submit()}>
             {busy && <Loader2 className="animate-spin" />}
-            {busy ? "发放中" : "发放"}
+            {busy ? t("userManagement.granting") : t("userManagement.grant")}
           </MotionButton>
         </DialogFooter>
       </DialogContent>

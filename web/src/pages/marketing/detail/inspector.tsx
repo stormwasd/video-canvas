@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   BookOpen,
   Check,
@@ -186,6 +187,7 @@ export function ReverseInspector({
   available: number | null;
   actions: MarketingActions;
 }) {
+  const { t } = useTranslation("home");
   const step = stepRunOf(round.steps, "reverse");
   const reverse = round.reverse;
   const cost = useRefollowCost(project, round);
@@ -220,7 +222,9 @@ export function ReverseInspector({
       <div className="grid justify-items-start gap-3 p-4 text-[13px]">
         <span className="flex items-start gap-2">
           <CircleX className="text-destructive mt-0.5 size-4 shrink-0" />
-          参考片拆解失败：{step.error || "原因未知"}
+          {t("marketingPage.referenceFailed", {
+            reason: step.error || t("marketingPage.unknownReason"),
+          })}
         </span>
         <Button
           variant="outline"
@@ -229,7 +233,7 @@ export function ReverseInspector({
           onClick={() => void actions.retryStep(step.id)}
         >
           <RotateCcw />
-          重试拆解
+          {t("marketingPage.retryBreakdown")}
         </Button>
       </div>
     );
@@ -237,7 +241,7 @@ export function ReverseInspector({
     body = (
       <div className="text-muted-foreground flex items-center gap-2 p-4 text-[13px]">
         <Loader2 className="size-4 animate-spin" />
-        正在拆解参考片
+        {t("marketingPage.breakdownWorking")}
       </div>
     );
   } else {
@@ -253,7 +257,7 @@ export function ReverseInspector({
                     className="inline-flex items-center gap-1"
                   >
                     <Copyright />
-                    第三方品牌 {reverse.brands.length}
+                    {t("marketingPage.brandCount", { count: reverse.brands.length })}
                   </span>
                 </StatusPill>
               )}
@@ -264,7 +268,7 @@ export function ReverseInspector({
                     className="inline-flex items-center gap-1"
                   >
                     <Megaphone />
-                    原片背书 {reverse.claims.length}
+                    {t("marketingPage.claimCount", { count: reverse.claims.length })}
                   </span>
                 </StatusPill>
               )}
@@ -298,21 +302,23 @@ export function ReverseInspector({
                 <span>
                   {shot.shotSize} · {shot.camera}
                 </span>
-                {shot.isOpening3s && <StatusPill tone="warning">前 3 秒</StatusPill>}
+                {shot.isOpening3s && (
+                  <StatusPill tone="warning">{t("marketingPage.openingThreeSeconds")}</StatusPill>
+                )}
               </div>
-              <Label className="mt-2 px-2">主体 + 动作</Label>
+              <Label className="mt-2 px-2">{t("marketingPage.subjectAction")}</Label>
               <EditableText
                 multiline
                 value={shot.action}
-                ariaLabel={`镜头 ${shot.id} 主体和动作`}
+                ariaLabel={t("marketingPage.shotSubjectAction", { id: shot.id })}
                 disabled={!editable || saving}
                 onCommit={(value) => commit(index, { action: value }, "action")}
                 className="text-[13.5px] font-medium"
               />
-              <Label className="mt-1.5 px-2">台词</Label>
+              <Label className="mt-1.5 px-2">{t("marketingPage.dialogue")}</Label>
               <EditableText
                 value={shot.dialogue}
-                ariaLabel={`镜头 ${shot.id} 台词`}
+                ariaLabel={t("marketingPage.shotDialogue", { id: shot.id })}
                 disabled={!editable || saving}
                 onCommit={(value) => commit(index, { dialogue: value })}
               />
@@ -328,12 +334,12 @@ export function ReverseInspector({
                   ))}
                 </div>
               )}
-              <Label className="mt-2.5 px-2">商品怎么出现</Label>
+              <Label className="mt-2.5 px-2">{t("marketingPage.productRole")}</Label>
               <div className="flex flex-wrap items-center gap-2 px-2 pt-1">
                 <select
                   value={shot.productRole}
                   disabled={!editable || saving}
-                  aria-label={`镜头 ${shot.id} 商品怎么出现`}
+                  aria-label={t("marketingPage.shotProductRole", { id: shot.id })}
                   onChange={(event) =>
                     commit(index, { productRole: event.target.value as ProductRole })
                   }
@@ -364,27 +370,33 @@ export function ReverseInspector({
         <div className="flex flex-wrap items-center gap-1.5">
           <StatusPill tone="muted">
             <Clapperboard />
-            原片
+            {t("marketingPage.sourceVideo")}
           </StatusPill>
           {(round.reverseEdited || round.reverseDirty) && (
-            <StatusPill tone="warning">已修改</StatusPill>
+            <StatusPill tone="warning">{t("marketingPage.edited")}</StatusPill>
           )}
         </div>
-        <div className="mt-1.5 text-base font-bold">参考拆解</div>
+        <div className="mt-1.5 text-base font-bold">{t("marketingPage.referenceBreakdown")}</div>
         <div className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-1.5 text-xs">
-          {reverse && <span className="tabular-nums">{reverse.shots.length} 个镜头</span>}
+          {reverse && (
+            <span className="tabular-nums">
+              {t("marketingPage.shotCount", { count: reverse.shots.length })}
+            </span>
+          )}
           {round.refVideo && (
             <span className="tabular-nums">· {formatSeconds(round.refVideo.duration)}</span>
           )}
           {step?.method && (
             <span className="inline-flex items-center gap-1">
               · <BookOpen className="size-3.5" />
-              方法：{methodLabel(step.method)}
+              {t("marketingPage.method", { method: methodLabel(step.method) })}
             </span>
           )}
         </div>
       </div>
-      <Tabs items={[{ value: "reverse", label: "拆解", icon: ScanSearch }]} />
+      <Tabs
+        items={[{ value: "reverse", label: t("marketingPage.stepReverse"), icon: ScanSearch }]}
+      />
       <div
         className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto [scrollbar-gutter:stable]"
         onWheel={scrolled.onWheel}
@@ -398,7 +410,7 @@ export function ReverseInspector({
               title={reverse.claims.join("、")}
               className="text-muted-foreground w-full truncate px-1 text-xs"
             >
-              原片背书：{reverse.claims.join("、")}
+              {t("marketingPage.sourceClaims", { claims: reverse.claims.join("、") })}
             </span>
           )}
           {round.reverseEdited && (
@@ -409,7 +421,7 @@ export function ReverseInspector({
               onClick={() => void actions.restoreReverse(round)}
             >
               <Undo2 />
-              恢复原稿
+              {t("marketingPage.restoreOriginal")}
             </Button>
           )}
           <span className="flex-1" />
@@ -421,7 +433,7 @@ export function ReverseInspector({
               onClick={() => void actions.refollow(round)}
             >
               {refollowing ? <Loader2 className="animate-spin" /> : <RefreshCw />}
-              按拆解重写跟拍版
+              {t("marketingPage.refollow")}
               {cost !== null && <span className="tabular-nums opacity-70">✦{cost}</span>}
             </Button>
           )}
@@ -445,6 +457,7 @@ export function ScriptInspector({
   available: number | null;
   actions: MarketingActions;
 }) {
+  const { t } = useTranslation("home");
   const { angles } = useMarketingOptions();
   const tab = useWorkbenchStore((state) => state.tab);
   const controls = useWorkbenchStore((state) => state.controls);
@@ -515,14 +528,14 @@ export function ScriptInspector({
             {busy && <Loader2 className="animate-spin" />}
             {scriptStatusLabel(script.status)}
           </StatusPill>
-          {script.edited && <StatusPill tone="muted">已修改</StatusPill>}
+          {script.edited && <StatusPill tone="muted">{t("marketingPage.edited")}</StatusPill>}
         </div>
         <div className="mt-1.5 text-base leading-snug font-bold">{script.title}</div>
       </div>
       <Tabs
         items={[
-          { value: "script", label: "脚本", icon: FileText },
-          { value: "prompt", label: "提示词", icon: CodeXml },
+          { value: "script", label: t("marketingPage.script"), icon: FileText },
+          { value: "prompt", label: t("marketingPage.prompt"), icon: CodeXml },
         ]}
       />
       <div
@@ -558,10 +571,10 @@ export function ScriptInspector({
                         <button
                           type="button"
                           onClick={() => openRef(index)}
-                          title="看原片这一镜"
+                          title={t("marketingPage.viewRefShot")}
                           className="bg-status-warning/12 text-status-warning hover:bg-status-warning/20 rounded-full px-2 text-[11px] leading-5"
                         >
-                          参考 {shot.refShot}
+                          {t("marketingPage.referenceShot", { shot: shot.refShot })}
                         </button>
                       )}
                     </div>
@@ -572,8 +585,8 @@ export function ScriptInspector({
                       <Mic className="text-muted-foreground size-3.5 shrink-0" />
                       <EditableText
                         value={shot.narration}
-                        ariaLabel={`镜头 ${index + 1} 旁白`}
-                        placeholder="无旁白"
+                        ariaLabel={t("marketingPage.shotNarration", { number: index + 1 })}
+                        placeholder={t("marketingPage.noNarration")}
                         disabled={busy}
                         invalid={!!problems}
                         onCommit={(value) => saveNarration(index, value)}
@@ -595,7 +608,7 @@ export function ScriptInspector({
       </div>
       <div className="border-chrome-border flex flex-wrap items-center gap-1.5 border-t px-3 py-2.5">
         <span
-          title={`配乐：${script.music}；旁白音色：${script.voice}`}
+          title={t("marketingPage.musicAndVoice", { music: script.music, voice: script.voice })}
           className="text-muted-foreground flex w-full min-w-0 items-center gap-1.5 px-1 text-xs"
         >
           <Music className="size-3.5 shrink-0" />
@@ -615,13 +628,13 @@ export function ScriptInspector({
         {script.method && (
           <span className="text-muted-foreground inline-flex items-center gap-1 px-1 text-xs">
             <BookOpen className="size-3.5" />
-            方法：{methodLabel(script.method)}
+            {t("marketingPage.method", { method: methodLabel(script.method) })}
           </span>
         )}
         <span className="flex-1" />
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger
-            aria-label="更多操作"
+            aria-label={t("marketingPage.moreActions")}
             className="hover:bg-chrome-hover focus-visible:ring-ring/50 text-muted-foreground hover:text-foreground data-popup-open:bg-chrome-hover grid size-8 place-items-center rounded-full outline-none focus-visible:ring-2 [&_svg]:size-4"
           >
             <MoreHorizontal />
@@ -635,25 +648,28 @@ export function ScriptInspector({
               }}
             >
               <Download />
-              下载成片
+              {t("marketingPage.downloadFinal")}
             </DropdownMenuItem>
             <DropdownMenuItem disabled={busy} onClick={() => setCanvasOpen(true)}>
               <Workflow />
-              发到画布精修
+              {t("marketingPage.sendToCanvasRefine")}
             </DropdownMenuItem>
             <DropdownMenuItem
               disabled={busy || !script.edited || actions.busy[`script-restore:${script.id}`]}
               onClick={() => void actions.restoreScript(script)}
             >
               <Undo2 />
-              恢复原稿
+              {t("marketingPage.restoreOriginal")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
         <Button
           size="sm"
           disabled={render.disabled || rendering}
-          title={render.reason || (render.again ? "按当前脚本再出一条" : "按当前脚本出片")}
+          title={
+            render.reason ||
+            (render.again ? t("marketingPage.renderAgainTitle") : t("marketingPage.renderTitle"))
+          }
           onClick={() => void actions.render(script)}
         >
           {rendering ? (
@@ -663,7 +679,7 @@ export function ScriptInspector({
           ) : (
             <Play />
           )}
-          {render.again ? "重出" : "出片"}
+          {render.again ? t("marketingPage.renderAgain") : t("marketingPage.render")}
           <span className="tabular-nums opacity-70">✦{script.renderCredits}</span>
         </Button>
       </div>

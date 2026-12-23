@@ -157,7 +157,7 @@ func (s *CanvasCollaborationService) SetMember(ctx context.Context, owner, id ui
 	}
 	member, err := s.shares.Recipient(ctx, strings.ToLower(strings.TrimSpace(email)))
 	if errors.Is(err, repository.ErrNotFound) || member == owner {
-		return errcode.ErrInvalidParams.WithMsg("请输入其他可接收用户的邮箱")
+		return errcode.ErrInvalidParams.WithText("errors.canvas.otherRecipient", "请输入其他可接收用户的邮箱", nil)
 	}
 	if err != nil {
 		return err

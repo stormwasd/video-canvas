@@ -41,7 +41,7 @@ usage() {
   -h, --help           显示帮助
 
 备份位置：部署目录下的 backups/（pre-<版本>-<时间>.dump 是数据库；pre-<版本>-<时间>.agent.sqlite 是 Agent 服务的数据，
-没有数据时不备份），恢复方法见 docs/docker-production.md「升级与数据库迁移」和「Agent 服务」。
+没有数据时不备份），恢复方法见 docs/docker-production.zh-CN.md「升级与数据库迁移」和「Agent 服务」。
 EOF
 }
 
@@ -230,7 +230,7 @@ rollback() {
     fail failed_needs_attention "$reason；退回 $OLD_TAG 后它拒绝启动：数据库已被 $NEW_TAG 迁移过。确认那些迁移只新增表或列后，在 .env 加 APP_DATABASE_ALLOW_NEWER_SCHEMA=true 再 docker compose up -d；否则用备份 ${BACKUP_FILE:-（无）} 恢复"
   fi
   if docker compose logs --tail=50 agent 2>&1 | grep -q "比当前代码"; then
-    fail failed_needs_attention "$reason；退回 $OLD_TAG 后 agent 拒绝启动：它的数据已被 $NEW_TAG 升级过。换回 $NEW_TAG，或停掉 agent、用备份 ${AGENT_BACKUP_FILE:-（无）} 恢复数据（见 docs/docker-production.md「Agent 服务」）"
+    fail failed_needs_attention "$reason；退回 $OLD_TAG 后 agent 拒绝启动：它的数据已被 $NEW_TAG 升级过。换回 $NEW_TAG，或停掉 agent、用备份 ${AGENT_BACKUP_FILE:-（无）} 恢复数据（见 docs/docker-production.zh-CN.md「Agent 服务」）"
   fi
   fail failed_needs_attention "$reason；退回 $OLD_TAG 后服务仍未就绪，请查看 docker compose logs backend agent 手动排查"
 }

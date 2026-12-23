@@ -36,7 +36,7 @@ func AgentCanvasDeliveryGuard(cfg config.Agent) CanvasDeliveryGuard {
 			req.Header.Set("X-Agent-Service-Token", cfg.ServiceToken)
 			res, err := client.Do(req)
 			if err != nil {
-				return errcode.ErrCanvasDeliveryBusy.WithMsg("暂时无法确认 Agent 状态，请稍后重试")
+				return errcode.ErrCanvasDeliveryBusy.WithText("errors.canvas.agentStatusUnavailable", "暂时无法确认 Agent 状态，请稍后重试", nil)
 			}
 			defer res.Body.Close()
 			if res.StatusCode != http.StatusOK {

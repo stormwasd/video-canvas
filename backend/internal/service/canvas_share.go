@@ -104,9 +104,9 @@ func canvasShareError(err error) error {
 	case errors.Is(err, repository.ErrInUse):
 		return errcode.ErrCanvasDeliveryBusy
 	case errors.Is(err, provider.ErrAssetNotFound), errors.Is(err, ErrAssetUnreadable), errors.Is(err, ErrAssetNotFoundByHash):
-		return errcode.ErrAssetNotFound.WithMsg("画布引用的素材缺失或不可读取")
+		return errcode.ErrAssetNotFound.WithText("errors.canvas.missingMedia", "画布引用的素材缺失或不可读取", nil)
 	case errors.Is(err, canvasdoc.ErrInvalid):
-		return errcode.ErrCanvasPayload.WithMsg("画布中有无法独立交付的内容，请检查素材引用")
+		return errcode.ErrCanvasPayload.WithText("errors.canvas.undeliverableMedia", "画布中有无法独立交付的内容，请检查素材引用", nil)
 	default:
 		return err
 	}
@@ -116,7 +116,7 @@ func canvasShareError(err error) error {
 func (s *CanvasShareService) Share(ctx context.Context, user, id uint64, req model.CanvasShareReq) error {
 	recipient, err := s.repo.Recipient(ctx, strings.ToLower(strings.TrimSpace(req.Email)))
 	if errors.Is(err, repository.ErrNotFound) || recipient == user {
-		return errcode.ErrInvalidParams.WithMsg("请输入其他可接收用户的邮箱")
+		return errcode.ErrInvalidParams.WithText("errors.canvas.otherRecipient", "请输入其他可接收用户的邮箱", nil)
 	}
 	if err != nil {
 		return err

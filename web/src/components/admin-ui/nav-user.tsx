@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ChevronsUpDown, LogOut } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -39,11 +40,18 @@ function NavUser({
   avatarSrc?: string | null;
   children?: ReactNode;
 }) {
+  const { t } = useTranslation();
   const { isMobile } = useSidebar();
   const identity = (
     <>
       <Avatar className="size-8 rounded-lg">
-        {avatarSrc && <AvatarImage src={avatarSrc} alt={`${name}的头像`} className="rounded-lg" />}
+        {avatarSrc && (
+          <AvatarImage
+            src={avatarSrc}
+            alt={t("account.avatarAlt", { name })}
+            className="rounded-lg"
+          />
+        )}
         <AvatarFallback className="rounded-lg bg-gradient-to-br from-zinc-500 to-zinc-700 text-xs font-semibold text-white">
           {initials}
         </AvatarFallback>
@@ -94,7 +102,7 @@ function NavUser({
             <DropdownMenuGroup>
               <DropdownMenuItem variant="destructive" onClick={logout}>
                 <LogOut />
-                退出登录
+                {t("account.logout")}
               </DropdownMenuItem>
             </DropdownMenuGroup>
           </DropdownMenuContent>

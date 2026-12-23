@@ -21,7 +21,7 @@ func (s *CanvasProjectService) PreviewDramaLayout(ctx context.Context, user, id 
 		return nil, err
 	}
 	if cv.DramaID == nil {
-		return nil, errcode.ErrInvalidParams.WithMsg("仅短剧画布支持整理短剧节点")
+		return nil, errcode.ErrInvalidParams.WithText("errors.drama.layoutCanvas", "仅短剧画布支持整理短剧节点", nil)
 	}
 	// 2. 编辑器可能有尚未存盘的拖动，用请求中的布局计算差异。
 	g := &canvasgraph.Graph{Nodes: nodes}

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Lightbulb } from "lucide-react";
 import { useEffect, useState, type KeyboardEvent, type MouseEvent } from "react";
 
@@ -38,6 +39,7 @@ const FRESH_ROW =
 
 /** 名称单元：图标块 + 显示名（内置带标签）；技能名和显示名不同时下面一行等宽小字 */
 function NameCell({ item }: { item: SkillItem }) {
+  const { t } = useTranslation("admin");
   return (
     <div className="flex min-w-0 items-center gap-2.5">
       <span className="bg-chrome ring-chrome-border text-muted-foreground grid size-8 shrink-0 place-items-center rounded-xl ring-1">
@@ -46,7 +48,7 @@ function NameCell({ item }: { item: SkillItem }) {
       <span className="grid min-w-0">
         <span className="flex min-w-0 items-center gap-1.5">
           <span className="truncate font-medium">{item.title}</span>
-          {item.readonly && <Tag className="shrink-0">内置</Tag>}
+          {item.readonly && <Tag className="shrink-0">{t("screens.builtin")}</Tag>}
         </span>
         {item.title !== item.name && (
           <span className="text-muted-foreground truncate font-mono text-xs">{item.name}</span>
@@ -58,8 +60,18 @@ function NameCell({ item }: { item: SkillItem }) {
 
 /** 用在哪里：开着的场景按固定顺序排成小标签，悬停看全称；一个都没有时写“未使用” */
 function ScopeTags({ item }: { item: SkillItem }) {
+  const { t } = useTranslation("admin");
   const tags = scopeTags(item);
-  if (tags.length === 0) return <span className="text-muted-foreground text-xs">未使用</span>;
+  const shortKey = {
+    agent: "agent",
+    plan: "skillPlanShort",
+    scripts: "skillScriptShort",
+    assets: "skillBreakdownShort",
+    asset_prompts: "skillAssetImageShort",
+    video: "video",
+  } as const;
+  if (tags.length === 0)
+    return <span className="text-muted-foreground text-xs">{t("screens.unused")}</span>;
   return (
     <div className="flex flex-wrap gap-1">
       {tags.map((scope) => (
@@ -67,9 +79,13 @@ function ScopeTags({ item }: { item: SkillItem }) {
           key={scope.key}
           data-slot="scope-tag"
           tone={scope.group === "canvas" ? "info" : "violet"}
-          title={scope.group === "canvas" ? scope.name : `短剧 · ${scope.name}`}
+          title={
+            scope.group === "canvas"
+              ? t("screens.agent")
+              : `${t("screens.drama")} · ${t(`screens.${scope.key === "video" ? "videoPrompt" : scope.key}`)}`
+          }
         >
-          {scope.short}
+          {t(`screens.${shortKey[scope.key]}`)}
         </Tag>
       ))}
     </div>
@@ -129,6 +145,7 @@ export function SkillTable({
   freshName: string | null;
   onOpen: (item: SkillItem, newTab?: boolean) => void;
 }) {
+  const { t } = useTranslation("admin");
   const mobile = useIsMobile();
   const showSkeleton = useDelayedFlag(loading, SKELETON_DELAY * 1000);
 
@@ -160,7 +177,7 @@ export function SkillTable({
     <div data-slot="skill-table" className="flex flex-col">
       {items.length === 0 ? (
         <EmptyState>
-          <EmptyStateTitle>没有符合条件的技能</EmptyStateTitle>
+          <EmptyStateTitle>{t("screens.skillsEmpty")}</EmptyStateTitle>
         </EmptyState>
       ) : mobile ? (
         <ul className="flex flex-col gap-2.5 p-3">
@@ -188,11 +205,11 @@ export function SkillTable({
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/40 hover:bg-muted/40">
-                <TableHead className="w-[28%] px-4">技能</TableHead>
-                <TableHead>说明</TableHead>
-                <TableHead className="w-56">用在哪里</TableHead>
-                <TableHead className="w-36">版本</TableHead>
-                <TableHead className="w-24 px-4">更新</TableHead>
+                <TableHead className="w-[28%] px-4">{t("screens.skills")}</TableHead>
+                <TableHead>{t("screens.description")}</TableHead>
+                <TableHead className="w-56">{t("screens.usageScope")}</TableHead>
+                <TableHead className="w-36">{t("screens.version")}</TableHead>
+                <TableHead className="w-24 px-4">{t("screens.updated")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

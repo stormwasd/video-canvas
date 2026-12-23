@@ -153,7 +153,7 @@ func (s *DramaService) Create(ctx context.Context, userID uint64, req *model.Cre
 		end = len(parsed.Units)
 	}
 	if end < 1 || end > len(parsed.Units) {
-		return nil, errcode.ErrInvalidParams.WithMsg("规划范围超出原文单元")
+		return nil, errcode.ErrInvalidParams.WithText("errors.drama.planningRange", "规划范围超出原文单元", nil)
 	}
 	if err := checkDramaStyle(req.StyleKey, req.StyleCustom); err != nil {
 		return nil, err
@@ -455,7 +455,7 @@ func dramaProjectPatch(p *model.DramaProject, req *model.UpdateDramaReq) (map[st
 	if req.Title != nil {
 		title := strings.TrimSpace(*req.Title)
 		if title == "" {
-			return nil, errcode.ErrInvalidParams.WithMsg("标题不能为空")
+			return nil, errcode.ErrInvalidParams.WithText("errors.drama.titleRequired", "标题不能为空", nil)
 		}
 		fields["title"] = title
 	}
@@ -502,7 +502,7 @@ func (s *DramaService) Delete(ctx context.Context, userID, id uint64) error {
 func checkDramaStyle(key, custom string) error {
 	if key == "custom" {
 		if strings.TrimSpace(custom) == "" || utf8.RuneCountInString(custom) > 500 {
-			return errcode.ErrInvalidParams.WithMsg("自定义画风须为1至500字")
+			return errcode.ErrInvalidParams.WithText("errors.drama.customVisualStyleLength", "自定义画风须为1至500字", nil)
 		}
 		return nil
 	}
@@ -511,7 +511,7 @@ func checkDramaStyle(key, custom string) error {
 			return nil
 		}
 	}
-	return errcode.ErrInvalidParams.WithMsg("画风不存在")
+	return errcode.ErrInvalidParams.WithText("errors.drama.visualStyleMissing", "画风不存在", nil)
 }
 
 // checkDramaStyleKept 校验没有更换画风时的保存请求：画风还存在就放行，哪怕已被运营停用。
@@ -525,7 +525,7 @@ func checkDramaStyleKept(key, custom string) error {
 	if drama.StyleKnown(key) {
 		return nil
 	}
-	return errcode.ErrInvalidParams.WithMsg("画风不存在")
+	return errcode.ErrInvalidParams.WithText("errors.drama.visualStyleMissing", "画风不存在", nil)
 }
 
 // episodeView 映射集状态，正文只在单集接口返回。

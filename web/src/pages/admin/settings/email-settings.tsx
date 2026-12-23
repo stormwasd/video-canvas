@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { KeyRound, Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
 
@@ -33,12 +34,6 @@ import { SettingsError, SettingsSkeleton } from "./settings-state";
 import { SmtpPasswordDialog } from "./smtp-password-dialog";
 import { useSmtpSettings } from "./use-settings";
 
-const ENCRYPTION_LABEL: Record<SmtpEncryption, string> = {
-  none: "无加密（none）",
-  starttls: "STARTTLS",
-  tls: "SSL / TLS",
-};
-
 const toValues = (settings: SmtpSettings): SmtpFormValues => ({
   host: settings.host,
   port: settings.port ? String(settings.port) : "",
@@ -51,13 +46,14 @@ const toValues = (settings: SmtpSettings): SmtpFormValues => ({
 
 /** 最近一次测试状态 */
 function CheckStatus({ settings }: { settings: SmtpSettings }) {
+  const { t } = useTranslation("admin");
   if (settings.last_check_ok === null || !settings.last_check_at) {
-    return <StatusLabel tone="neutral">尚未测试</StatusLabel>;
+    return <StatusLabel tone="neutral">{t("email.notTested")}</StatusLabel>;
   }
   return (
     <div className="flex flex-col gap-1">
       <StatusLabel tone={settings.last_check_ok ? "success" : "danger"}>
-        {settings.last_check_ok ? "最近一次测试通过" : "最近一次测试失败"} ·{" "}
+        {settings.last_check_ok ? t("email.testPassed") : t("email.testFailed")} ·{" "}
         {formatTime(settings.last_check_at)}
       </StatusLabel>
       {!settings.last_check_ok && settings.last_check_error && (
@@ -79,6 +75,7 @@ function TestCard({
   canWrite: boolean;
   onDone: () => void;
 }) {
+  const { t } = useTranslation("admin");
   const aliveRef = useAliveRef();
   const [to, setTo] = useState("");
   const [busy, setBusy] = useState(false);
@@ -93,7 +90,7 @@ function TestCard({
     try {
       await sendSmtpTest({ to: to.trim() });
       if (!aliveRef.current) return;
-      setResult({ ok: true, message: `测试邮件已发送到 ${to.trim()}` });
+      setResult({ ok: true, message: t("email.savedTo", { email: to.trim() }) });
     } catch (error) {
       // 全局 toast 已弹；这里把原因留在卡片里，方便对照修改配置
       if (aliveRef.current && error instanceof ApiError) {
@@ -110,26 +107,26 @@ function TestCard({
   return (
     <Card className={GLASS_PANEL}>
       <CardHeader>
-        <CardTitle>发送测试邮件</CardTitle>
+        <CardTitle>{t("email.testTitle")}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <CheckStatus settings={settings} />
         <div className="flex gap-2">
           <Input
-            aria-label="测试收件邮箱"
+            aria-label={t("email.recipient")}
             type="email"
-            placeholder="收件邮箱"
+            placeholder={t("email.recipient")}
             value={to}
             disabled={!canWrite || busy}
             onChange={(event) => setTo(event.target.value)}
           />
           <Button type="button" variant="outline" disabled={!canSend} onClick={() => void send()}>
             {busy ? <Loader2 className="animate-spin" /> : <Send />}
-            发送
+            {t("email.send")}
           </Button>
         </div>
         {canWrite && configured && dirty && (
-          <p className="text-muted-foreground text-xs">先保存再测试</p>
+          <p className="text-muted-foreground text-xs">{t("email.saveFirst")}</p>
         )}
         {result && <Notice tone={result.ok ? "success" : "danger"}>{result.message}</Notice>}
       </CardContent>
@@ -149,6 +146,7 @@ function SmtpForm({
   onSaved: (next: SmtpSettings) => void;
   reload: () => Promise<void>;
 }) {
+  const { t } = useTranslation("admin");
   const aliveRef = useAliveRef();
   const initial = toValues(settings);
   const [values, setValues] = useState(initial);
@@ -174,7 +172,7 @@ function SmtpForm({
         enabled: values.enabled,
       });
       if (!aliveRef.current) return;
-      toast.success("邮件服务已保存");
+      toast.success(t("email.saved"));
       setValues(toValues(next));
       onSaved(next);
     } catch {
@@ -197,7 +195,7 @@ function SmtpForm({
             <div className="flex items-center justify-between gap-4">
               <div>
                 <label htmlFor="smtp-enabled" className="text-sm font-medium">
-                  启用邮件服务
+                  {t("email.enabled")}
                 </label>
               </div>
               <Switch
@@ -208,7 +206,7 @@ function SmtpForm({
               />
             </div>
             <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_120px_160px]">
-              <FormField label="服务器" htmlFor="smtp-host" required error={errors.host}>
+              <FormField label={t("email.server")} htmlFor="smtp-host" required error={errors.host}>
                 <Input
                   id="smtp-host"
                   placeholder="smtp.example.com"
@@ -219,7 +217,7 @@ function SmtpForm({
                   onChange={(event) => patch({ host: event.target.value })}
                 />
               </FormField>
-              <FormField label="端口" htmlFor="smtp-port" required error={errors.port}>
+              <FormField label={t("email.port")} htmlFor="smtp-port" required error={errors.port}>
                 <Input
                   id="smtp-port"
                   inputMode="numeric"
@@ -229,14 +227,14 @@ function SmtpForm({
                   onChange={(event) => patch({ port: event.target.value })}
                 />
               </FormField>
-              <FormField label="加密" htmlFor="smtp-encryption">
+              <FormField label={t("email.encryption")} htmlFor="smtp-encryption">
                 <OptionSelect
                   id="smtp-encryption"
                   value={values.encryption}
                   disabled={disabled}
-                  options={(Object.keys(ENCRYPTION_LABEL) as SmtpEncryption[]).map((key) => ({
+                  options={(Object.keys(SMTP_DEFAULT_PORT) as SmtpEncryption[]).map((key) => ({
                     value: key,
-                    label: ENCRYPTION_LABEL[key],
+                    label: t(`email.encryption${key[0].toUpperCase()}${key.slice(1)}`),
                   }))}
                   onValueChange={(value) => {
                     const encryption = value as SmtpEncryption;
@@ -251,7 +249,7 @@ function SmtpForm({
               </FormField>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <FormField label="用户名" htmlFor="smtp-username">
+              <FormField label={t("email.username")} htmlFor="smtp-username">
                 <Input
                   id="smtp-username"
                   autoComplete="off"
@@ -260,24 +258,26 @@ function SmtpForm({
                   onChange={(event) => patch({ username: event.target.value })}
                 />
               </FormField>
-              <FormField label="密码" htmlFor="smtp-password-state">
+              <FormField label={t("email.password")} htmlFor="smtp-password-state">
                 <div className="flex items-center gap-2">
                   <Input
                     id="smtp-password-state"
                     readOnly
-                    value={settings.has_password ? "已设置" : "未设置"}
+                    value={
+                      settings.has_password ? t("email.passwordSet") : t("email.passwordUnset")
+                    }
                     className="text-muted-foreground"
                   />
                   {canWrite && (
                     <Button type="button" variant="outline" onClick={() => setPasswordOpen(true)}>
                       <KeyRound />
-                      {settings.has_password ? "替换密码" : "设置密码"}
+                      {settings.has_password ? t("email.replacePassword") : t("email.setPassword")}
                     </Button>
                   )}
                 </div>
               </FormField>
               <FormField
-                label="发件人地址"
+                label={t("email.fromAddress")}
                 htmlFor="smtp-from-address"
                 required
                 error={errors.from_address}
@@ -292,7 +292,7 @@ function SmtpForm({
                   onChange={(event) => patch({ from_address: event.target.value })}
                 />
               </FormField>
-              <FormField label="发件人名称" htmlFor="smtp-from-name">
+              <FormField label={t("email.fromName")} htmlFor="smtp-from-name">
                 <Input
                   id="smtp-from-name"
                   placeholder="Video Canvas"
@@ -307,7 +307,7 @@ function SmtpForm({
             <CardFooter className="justify-end">
               <Button type="submit" disabled={!canSave}>
                 {saving && <Loader2 className="animate-spin" />}
-                保存
+                {t("email.save")}
               </Button>
             </CardFooter>
           )}
@@ -335,6 +335,7 @@ function SmtpForm({
  * 请求错误的全局提示由拦截器弹，这里不重复。
  */
 export default function EmailSettingsPage() {
+  const { t } = useTranslation("admin");
   const role = useAdminStore((state) => state.role);
   const canWrite = canManageInfra(role);
   const { data, status, reload, setData } = useSmtpSettings();
@@ -344,13 +345,11 @@ export default function EmailSettingsPage() {
       <main className="px-4 py-6 lg:px-6">
         <PageHeader>
           <PageHeaderHeading>
-            <PageHeaderTitle>邮件服务</PageHeaderTitle>
+            <PageHeaderTitle>{t("nav.email")}</PageHeaderTitle>
           </PageHeaderHeading>
         </PageHeader>
 
-        {!canWrite && (
-          <ReadOnlyNotice className="mb-4" what="修改邮件服务、替换密码、发送测试邮件" />
-        )}
+        {!canWrite && <ReadOnlyNotice className="mb-4" what={t("email.readOnly")} />}
 
         {status === "loading" && <SettingsSkeleton />}
         {status === "error" && <SettingsError onRetry={() => void reload()} />}

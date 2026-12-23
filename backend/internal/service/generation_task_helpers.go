@@ -1,9 +1,8 @@
 package service
 
 import (
+	"context"
 	"encoding/json"
-	"errors"
-	"fmt"
 	"strconv"
 	"strings"
 	"time"
@@ -11,6 +10,8 @@ import (
 	"go.uber.org/zap"
 
 	"video-canvas/internal/model"
+	"video-canvas/internal/pkg/errcode"
+	"video-canvas/internal/pkg/i18n"
 	"video-canvas/internal/pkg/idcodec"
 	"video-canvas/internal/pkg/logger"
 	"video-canvas/internal/provider"
@@ -49,6 +50,12 @@ func taskView(t *model.GenerationTask) *model.GenerationTaskView {
 	}
 }
 
+func localizedTaskView(ctx context.Context, task *model.GenerationTask) *model.GenerationTaskView {
+	view := taskView(task)
+	view.ErrorMessage = i18n.TaskFailure(i18n.FromContext(ctx), view.ErrorCode, view.ErrorMessage)
+	return view
+}
+
 // taskRefOf 取任务编号：新任务库里有，加这一列之前创建的旧任务没有，按 id 现算（结果相同）。
 func taskRefOf(t *model.GenerationTask) string {
 	if t.TaskRef != "" {
@@ -74,14 +81,14 @@ func taskDeadline(snap *provider.Snapshot) time.Duration {
 func parseTaskIDs(raw string) ([]uint64, error) {
 	parts := strings.Split(raw, ",")
 	if len(parts) > maxReconcileIDs {
-		return nil, fmt.Errorf("ids 最多 %d 个", maxReconcileIDs)
+		return nil, errcode.ErrInvalidParams.WithText("errors.task.query.idLimit", "ids 最多 {{max}} 个", map[string]any{"max": maxReconcileIDs})
 	}
 	seen := make(map[uint64]struct{}, len(parts))
 	ids := make([]uint64, 0, len(parts))
 	for _, part := range parts {
 		id, ok := parseIDPart(strings.TrimSpace(part))
 		if !ok {
-			return nil, errors.New("ids 格式错误，应为逗号分隔的任务 id")
+			return nil, errcode.ErrInvalidParams.WithText("errors.task.query.idsFormat", "ids 格式错误，应为逗号分隔的任务 id", nil)
 		}
 		if _, ok := seen[id]; ok {
 			continue

@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { toast } from "sonner";
 
 import { useDirectorStore } from "@/store/director";
@@ -7,9 +8,6 @@ import { useTrimStore } from "@/store/trim";
 import type { CanvasNodeData } from "@/types";
 import { createDefaultScene } from "@/utils/director/scene";
 import { supportsWebGL2 } from "@/utils/director/webgl";
-
-/** 浏览器不支持 3D 时的提示 */
-export const NO_WEBGL_MESSAGE = "当前浏览器不支持 3D（WebGL2），请用新版 Chrome / Edge 打开导演台";
 
 /**
  * 打开导演台编辑器（双击节点、功能区「打开导演台 / 导出视频」都走这里）。
@@ -22,13 +20,13 @@ export function openDirector(
   options?: { exportOnOpen?: boolean },
 ) {
   if (!supportsWebGL2()) {
-    toast(NO_WEBGL_MESSAGE);
+    toast(i18n.t("director:open.noWebgl"));
     return;
   }
   const store = useDirectorStore.getState();
   if (store.nodeId === nodeId) return;
   if (store.exporting) {
-    toast("另一个导演台正在导出，请先等它完成");
+    toast(i18n.t("director:open.otherExporting"));
     return;
   }
   useOutpaintStore.getState().leave();

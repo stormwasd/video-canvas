@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { toast } from "sonner";
 
 import { getMarketingProject, mapRound, mapScript } from "@/api/marketing";
@@ -61,14 +62,20 @@ export function handleMarketingRoundEvent(event: MarketingRoundEvent) {
     void reloadMarketingProject(event.project_id);
   }
   if (viewing(event.project_id)) return;
-  const title = store.titles[event.project_id] ?? "营销片";
-  const action = { label: "查看", onClick: () => openProject(event.project_id) };
+  const title = store.titles[event.project_id] ?? i18n.t("home:marketingPage.fallbackTitle");
+  const action = {
+    label: i18n.t("home:marketingPage.view"),
+    onClick: () => openProject(event.project_id),
+  };
   switch (roundTransition(prev, round)) {
     case "ready":
-      toast.success(`「${title}」${round.scripts.length} 份脚本已写好`, { action });
+      toast.success(
+        i18n.t("home:marketingPage.scriptsReady", { title, count: round.scripts.length }),
+        { action },
+      );
       break;
     case "failed":
-      toast.error(`「${title}」写脚本失败，积分已退回`, { action });
+      toast.error(i18n.t("home:marketingPage.scriptFailedNotice", { title }), { action });
       break;
   }
 }
@@ -87,9 +94,12 @@ export function handleMarketingScriptEvent(event: MarketingScriptEvent) {
     if (store.watching[event.project_id]) void reloadMarketingProject(event.project_id);
   }
   if (scriptNotice(prev, script, viewing(event.project_id)) === "done") {
-    const title = store.titles[event.project_id] ?? "营销片";
-    const action = { label: "查看", onClick: () => openProject(event.project_id) };
-    toast.success(`「${title}」有一条成片已出好`, { action });
+    const title = store.titles[event.project_id] ?? i18n.t("home:marketingPage.fallbackTitle");
+    const action = {
+      label: i18n.t("home:marketingPage.view"),
+      onClick: () => openProject(event.project_id),
+    };
+    toast.success(i18n.t("home:marketingPage.videoReady", { title }), { action });
   }
 }
 

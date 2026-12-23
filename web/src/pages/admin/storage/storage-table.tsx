@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Activity, Loader2, Star, Trash2 } from "lucide-react";
 import { Link } from "react-router";
 
@@ -80,14 +81,15 @@ export function StorageTable({
   processorPresets: ProcessorPreset[];
   actions: StorageRowActions;
 }) {
+  const { t } = useTranslation("admin");
   if (!loading && storages.length === 0) {
     return (
       <EmptyState data-slot="storage-table">
-        <EmptyStateTitle>{filtering ? "没有符合条件的存储" : "还没有存储"}</EmptyStateTitle>
+        <EmptyStateTitle>{filtering ? t("storage.noMatch") : t("storage.empty")}</EmptyStateTitle>
         {filtering && (
           <EmptyStateActions>
             <Button variant="outline" size="sm" onClick={onClearFilters}>
-              清除搜索
+              {t("storage.clearSearch")}
             </Button>
           </EmptyStateActions>
         )}
@@ -99,15 +101,15 @@ export function StorageTable({
       <Table>
         <TableHeader>
           <TableRow className="bg-muted/40 hover:bg-muted/40">
-            <TableHead className="px-4">名称</TableHead>
-            <TableHead>服务商</TableHead>
-            <TableHead>桶 · 地域</TableHead>
-            <TableHead>访问方式</TableHead>
-            <TableHead>直传</TableHead>
-            <TableHead className="text-right">素材数</TableHead>
-            <TableHead>连通状态</TableHead>
-            <TableHead>图片处理</TableHead>
-            {canWrite && <TableHead className="px-4 text-right">操作</TableHead>}
+            <TableHead className="px-4">{t("storage.name")}</TableHead>
+            <TableHead>{t("storage.provider")}</TableHead>
+            <TableHead>{t("storage.bucketRegion")}</TableHead>
+            <TableHead>{t("storage.access")}</TableHead>
+            <TableHead>{t("storage.directUpload")}</TableHead>
+            <TableHead className="text-right">{t("storage.assetCount")}</TableHead>
+            <TableHead>{t("storage.connectionStatus")}</TableHead>
+            <TableHead>{t("storage.processing")}</TableHead>
+            {canWrite && <TableHead className="px-4 text-right">{t("storage.actions")}</TableHead>}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -147,6 +149,7 @@ function StorageRow({
   processorPresets: ProcessorPreset[];
   actions: StorageRowActions;
 }) {
+  const { t } = useTranslation("admin");
   const where = storageLocation(storage);
   const defaultReason = defaultBlockReason(storage);
   const deleteReason = deleteBlockReason(storage);
@@ -159,7 +162,9 @@ function StorageRow({
     <TableRow
       data-storage-id={storage.id}
       tabIndex={openable ? 0 : undefined}
-      aria-label={openable ? `${canWrite ? "编辑" : "查看"} ${storage.name}` : undefined}
+      aria-label={
+        openable ? `${canWrite ? t("storage.edit") : t("storage.view")} ${storage.name}` : undefined
+      }
       className={cn(
         "align-top",
         openable &&
@@ -178,11 +183,11 @@ function StorageRow({
       <TableCell className="px-4 py-3 whitespace-normal">
         <div className="flex flex-wrap items-center gap-1.5 font-medium">
           {storage.name}
-          {storage.is_default && <Tag tone="info">默认</Tag>}
-          {storage.builtin && <Tag>内置</Tag>}
+          {storage.is_default && <Tag tone="info">{t("storage.default")}</Tag>}
+          {storage.builtin && <Tag>{t("storage.builtin")}</Tag>}
         </div>
         {storage.builtin && (
-          <div className="text-muted-foreground text-xs">来自 config.yaml，只读</div>
+          <div className="text-muted-foreground text-xs">{t("storage.configReadOnly")}</div>
         )}
       </TableCell>
       <TableCell className="py-3">{providerLabel(storage.provider, presets)}</TableCell>
@@ -201,9 +206,9 @@ function StorageRow({
         {storage.provider === "local" ? (
           <span className="text-muted-foreground">—</span>
         ) : storage.direct_upload ? (
-          <Tag tone="success">开</Tag>
+          <Tag tone="success">{t("storage.on")}</Tag>
         ) : (
-          <span className="text-muted-foreground">关</span>
+          <span className="text-muted-foreground">{t("storage.off")}</span>
         )}
       </TableCell>
       <TableCell className="py-3 text-right font-mono tabular-nums">
@@ -227,22 +232,22 @@ function StorageRow({
               variant="ghost"
               size="xs"
               disabled={busy}
-              aria-label={`测试 ${storage.name}`}
+              aria-label={t("storage.testNamed", { name: storage.name })}
               onClick={() => actions.onCheck(storage)}
             >
               {busy ? <Loader2 className="animate-spin" /> : <Activity />}
-              测试
+              {t("storage.test")}
             </Button>
             <ReasonTooltip reason={defaultReason}>
               <Button
                 variant="ghost"
                 size="xs"
                 disabled={!!defaultReason}
-                aria-label={`把 ${storage.name} 设为默认`}
+                aria-label={t("storage.setDefaultNamed", { name: storage.name })}
                 onClick={() => actions.onSetDefault(storage)}
               >
                 <Star />
-                设为默认
+                {t("storage.setDefault")}
               </Button>
             </ReasonTooltip>
             <ReasonTooltip reason={deleteReason}>
@@ -251,7 +256,7 @@ function StorageRow({
                 size="icon-xs"
                 className="text-destructive hover:text-destructive"
                 disabled={!!deleteReason || busy}
-                aria-label={`删除 ${storage.name}`}
+                aria-label={t("storage.deleteNamed", { name: storage.name })}
                 onClick={() => actions.onDelete(storage)}
               >
                 <Trash2 />
@@ -265,9 +270,9 @@ function StorageRow({
 }
 
 const PROCESSING_UI = {
-  published: { label: "已发布", tone: "success" },
-  draft: { label: "草稿", tone: "neutral" },
-  disabled: { label: "已停用", tone: "warning" },
+  published: { label: "storage.published", tone: "success" },
+  draft: { label: "storage.draft", tone: "neutral" },
+  disabled: { label: "storage.disabled", tone: "warning" },
 } as const;
 
 /**
@@ -286,6 +291,7 @@ function ProcessingCell({
   presets: ProcessorPreset[];
   canWrite: boolean;
 }) {
+  const { t } = useTranslation("admin");
   const { published, draft, disabled } = bindingOfStorage(storage.id, processors);
   const current = published ?? draft ?? disabled;
   if (current) {
@@ -294,13 +300,14 @@ function ProcessingCell({
       <Link
         to="/admin/settings/image-processor"
         className="focus-visible:ring-ring/50 inline-flex rounded-md outline-none focus-visible:ring-2"
-        aria-label={`${storage.name} 的图片处理：${ui.label}，前往图片服务`}
+        aria-label={t("storage.processingLink", { name: storage.name, status: t(ui.label) })}
       >
-        <Tag tone={ui.tone}>{ui.label}</Tag>
+        <Tag tone={ui.tone}>{t(ui.label)}</Tag>
       </Link>
     );
   }
-  if (!canWrite) return <span className="text-muted-foreground text-xs">未启用</span>;
+  if (!canWrite)
+    return <span className="text-muted-foreground text-xs">{t("storage.notEnabled")}</span>;
   const { reason } = enableTarget(storage, presets, processors);
   return (
     <ReasonTooltip reason={reason}>
@@ -313,7 +320,7 @@ function ProcessingCell({
           reason ? undefined : <Link to={`/admin/settings/image-processor?new=${storage.id}`} />
         }
       >
-        启用
+        {t("storage.enable")}
       </Button>
     </ReasonTooltip>
   );

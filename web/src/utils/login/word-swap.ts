@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 /**
  * 登录页标题里轮换的词：每过一个间隔换下一个，到头回到第一个。
  * @param elapsed 从开始轮换算起的毫秒数
@@ -16,5 +18,5 @@ export function wordIndexAt(elapsed: number, count: number, interval: number) {
  */
 export function carryLabel(idea: string) {
   const text = idea.trim();
-  return text ? `登录后继续：${text}` : null;
+  return text ? i18n.t("auth:idea.carry", { text }) : null;
 }

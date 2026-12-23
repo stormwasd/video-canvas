@@ -1,4 +1,5 @@
 import type { DramaJob, DramaStep, EpisodeSummary } from "@/api/drama/type";
+import i18n from "i18next";
 
 import { isActiveJob } from "./jobs";
 
@@ -7,11 +8,36 @@ export type WorkspaceStage = "overview" | "script" | "assets" | "studio" | "fina
 
 /** 顶部工序标签，顺序即制作顺序（快捷键 1–5 按此排列） */
 export const STAGES: readonly { key: WorkspaceStage; label: string }[] = [
-  { key: "overview", label: "总览" },
-  { key: "script", label: "剧本" },
-  { key: "assets", label: "资产管理" },
-  { key: "studio", label: "片场" },
-  { key: "final", label: "成片" },
+  {
+    key: "overview",
+    get label() {
+      return i18n.t("presets:start.overview");
+    },
+  },
+  {
+    key: "script",
+    get label() {
+      return i18n.t("presets:start.script");
+    },
+  },
+  {
+    key: "assets",
+    get label() {
+      return i18n.t("presets:start.assets");
+    },
+  },
+  {
+    key: "studio",
+    get label() {
+      return i18n.t("presets:start.studio");
+    },
+  },
+  {
+    key: "final",
+    get label() {
+      return i18n.t("presets:start.final");
+    },
+  },
 ];
 
 /**

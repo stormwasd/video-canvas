@@ -56,7 +56,7 @@ func (s *AssetService) StageCanvasMedia(ctx context.Context, owner uint64, in Up
 		return nil, assetTooLarge(s.MaxUpload())
 	}
 	if errors.As(err, &read) {
-		return nil, errcode.ErrAssetInvalid.WithMsg("上传中断或读取文件失败，请重试")
+		return nil, errcode.ErrAssetInvalid.WithText("errors.canvas.uploadInterrupted", "上传中断或读取文件失败，请重试", nil)
 	}
 	return asset, err
 }

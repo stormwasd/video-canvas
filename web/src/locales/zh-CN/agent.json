@@ -1,0 +1,204 @@
+{
+  "modes": {
+    "all": {
+      "label": "全能创作",
+      "hint": "按你的想法搭建、修改、整理画布，需要时申请生成"
+    },
+    "script": {
+      "label": "剧本创编",
+      "hint": "只写剧本和台词，不拆镜头、不建图片视频节点"
+    },
+    "storyboard": {
+      "label": "分镜搭建",
+      "hint": "把剧本拆成角色组和镜头组，连好参考关系"
+    },
+    "prompt": {
+      "label": "提示词优化",
+      "hint": "只改已有节点的提示词，不新建不删除"
+    }
+  },
+  "tools": {
+    "canvas_get_state": {
+      "label": "读取画布",
+      "verb": "读取"
+    },
+    "canvas_apply_ops": {
+      "label": "修改画布",
+      "verb": "修改"
+    },
+    "canvas_arrange": {
+      "label": "整理布局",
+      "verb": "整理"
+    },
+    "canvas_delete": {
+      "label": "申请删除",
+      "verb": "删除"
+    },
+    "canvas_inspect_image": {
+      "label": "查看图片",
+      "verb": "看图"
+    },
+    "plan_update": {
+      "label": "更新计划",
+      "verb": "计划"
+    },
+    "show_card": {
+      "label": "展示卡片",
+      "verb": "展示"
+    },
+    "ask_user": {
+      "label": "向你提问",
+      "verb": "提问"
+    },
+    "model_list": {
+      "label": "查看可用模型",
+      "verb": "查模型"
+    },
+    "generate_media": {
+      "label": "申请生成",
+      "verb": "生成"
+    },
+    "task_get": {
+      "label": "查询任务",
+      "verb": "查任务"
+    },
+    "skill_search": {
+      "label": "搜索技能",
+      "verb": "技能"
+    },
+    "skill_read": {
+      "label": "读取技能",
+      "verb": "技能"
+    },
+    "canvas_inspect_video": {
+      "label": "查看视频",
+      "verb": "看视频"
+    },
+    "canvas_capture_frame": {
+      "label": "截取视频帧",
+      "verb": "截帧"
+    },
+    "web_search": {
+      "label": "搜索网页",
+      "verb": "搜索"
+    },
+    "web_fetch": {
+      "label": "读取网页",
+      "verb": "读网页"
+    },
+    "codemode": {
+      "label": "运行脚本",
+      "verb": "脚本"
+    },
+    "drama_read": {
+      "label": "读取短剧",
+      "verb": "读取"
+    },
+    "drama_update_outline": {
+      "label": "修改大纲",
+      "verb": "改大纲"
+    },
+    "drama_update_episode": {
+      "label": "修改剧本",
+      "verb": "改剧本"
+    },
+    "drama_update_segment": {
+      "label": "修改片段",
+      "verb": "改片段"
+    },
+    "drama_run_job": {
+      "label": "提交任务",
+      "verb": "提交"
+    }
+  },
+  "runStatus": {
+    "failed": {
+      "title": "运行失败",
+      "hint": "可以换个说法重试"
+    },
+    "timeout": {
+      "title": "运行超时",
+      "hint": "可以继续，或换个说法重试"
+    },
+    "interrupted": {
+      "title": "运行被中断",
+      "hint": "服务重启或运行进程退出了，可以从断点继续"
+    },
+    "budget_exhausted": {
+      "title": "本轮额度用完了",
+      "hint": "追加额度后可以继续"
+    },
+    "step_limit": {
+      "title": "达到本轮步数上限",
+      "hint": "继续的话会再给一轮步数"
+    },
+    "canceled": {
+      "title": "已停止",
+      "hint": "没做完的计划还留着，可以接着让它做"
+    },
+    "expired": {
+      "title": "等待超时",
+      "hint": "你太久没有回应，这一轮已经结束"
+    }
+  },
+  "activity": {
+    "aborted": "已中止",
+    "processed": "已处理",
+    "processedFor": "已处理 {{seconds}}s",
+    "separator": "、",
+    "repeated_one": "{{phrase}} {{count}} 次",
+    "repeated_other": "{{phrase}} {{count}} 次",
+    "andMore": "{{list}}等 {{count}} 项",
+    "phrase": {
+      "read": "读取了画布",
+      "edit": "修改了画布",
+      "arrange": "整理了布局",
+      "delete": "申请了删除",
+      "look": "查看了图片",
+      "plan": "更新了计划",
+      "ask": "向你提了问题",
+      "models": "查看了可用模型",
+      "generate": "申请了生成",
+      "task": "查询了任务",
+      "skill": "查阅了技能",
+      "script": "运行了脚本",
+      "video": "查看了视频",
+      "frame": "截取了视频帧",
+      "search": "搜索了网页",
+      "web": "读取了网页",
+      "unknown": "调用了「{{verb}}」"
+    },
+    "adminPhrase": {
+      "admin_query": "查询了后台记录",
+      "admin_get_resource": "读取了后台资源",
+      "admin_list_models": "查看了模型列表",
+      "admin_get_model": "读取了模型配置",
+      "admin_list_channels": "查看了渠道",
+      "admin_get_pricing_settings": "读取了定价设置",
+      "admin_quote_preview": "预览了价格",
+      "admin_propose_changes": "提交了变更单",
+      "admin_list_plugins": "查看了插件",
+      "admin_get_plugin": "读取了插件代码",
+      "admin_plugin_check": "验证了插件",
+      "admin_request_secret": "请求填写密钥",
+      "admin_test_run": "申请了试跑"
+    },
+    "repeated": "repeated"
+  },
+  "watch": {
+    "taskState": {
+      "running": "生成中",
+      "succeeded": "成功",
+      "failed": "失败"
+    },
+    "queued": "已全部结束 · 等当前运行结束后 Agent 继续",
+    "waiting": "后台等待生成 · {{settled}}/{{total}} 已结束",
+    "titlePending": "⏸ 待批准 · ",
+    "noticeApproval": "{{name}}：Agent 需要你批准一批生成",
+    "noticeSettled": "{{name}}：生成已完成，Agent 正在验收",
+    "failedCount_one": " · {{count}} 项失败",
+    "failedCount_other": " · {{count}} 项失败",
+    "stopWaiting": "不用等了"
+  },
+  "read": "read"
+}

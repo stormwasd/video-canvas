@@ -55,7 +55,7 @@ func (h *MeHandler) UploadAvatar(c *gin.Context) {
 	// 1. 限制请求体：声明的长度已超限就不必读；读取时超限由 MaxBytesReader 报错，service 按 55006 处理
 	maxBody := int64(service.AvatarMaxBytes + avatarMultipartOverhead)
 	if c.Request.ContentLength > maxBody {
-		response.Fail(c, errcode.ErrAvatarTooLarge.WithMsg("头像文件不能超过 2MB"))
+		response.Fail(c, errcode.ErrAvatarTooLarge.WithText("errors.me.avatarTooLarge", "头像文件不能超过 {{size}}", map[string]any{"size": "2MB"}))
 		return
 	}
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxBody)
@@ -63,22 +63,22 @@ func (h *MeHandler) UploadAvatar(c *gin.Context) {
 	// 2. 流式读取 multipart，找到 file 字段交给 service
 	mr, err := c.Request.MultipartReader()
 	if err != nil {
-		response.Fail(c, errcode.ErrInvalidParams.WithMsg("请使用 multipart/form-data 上传文件"))
+		response.Fail(c, errcode.ErrInvalidParams.WithText("errors.upload.needMultipart", "请使用 multipart/form-data 上传文件", nil))
 		return
 	}
 	for {
 		part, err := mr.NextPart()
 		if errors.Is(err, io.EOF) {
-			response.Fail(c, errcode.ErrInvalidParams.WithMsg("请选择要上传的文件（字段名 file）"))
+			response.Fail(c, errcode.ErrInvalidParams.WithText("errors.upload.noFile", "请选择要上传的文件（字段名 file）", nil))
 			return
 		}
 		if err != nil {
 			var mbe *http.MaxBytesError
 			if errors.As(err, &mbe) {
-				response.Fail(c, errcode.ErrAvatarTooLarge.WithMsg("头像文件不能超过 2MB"))
+				response.Fail(c, errcode.ErrAvatarTooLarge.WithText("errors.me.avatarTooLarge", "头像文件不能超过 {{size}}", map[string]any{"size": "2MB"}))
 				return
 			}
-			response.Fail(c, errcode.ErrInvalidParams.WithMsg("上传中断或读取文件失败，请重试"))
+			response.Fail(c, errcode.ErrInvalidParams.WithText("errors.upload.readFailed", "上传中断或读取文件失败，请重试", nil))
 			return
 		}
 		if part.FormName() != assetFormField || part.FileName() == "" {

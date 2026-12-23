@@ -13,6 +13,7 @@ import (
 
 	"video-canvas/internal/model"
 	"video-canvas/internal/pkg/errcode"
+	"video-canvas/internal/pkg/i18n"
 	"video-canvas/internal/pkg/logger"
 	"video-canvas/internal/provider/netguard"
 	"video-canvas/internal/repository"
@@ -115,34 +116,33 @@ func (s *SMTPService) Update(ctx context.Context, actorID uint64, req *model.Upd
 
 // validateConfig 校验 SMTP 配置。启用时主机、端口、发件地址必填；未启用时允许先存一半，但填了主机仍要过内网检查。
 func (s *SMTPService) validateConfig(ctx context.Context, req *model.UpdateSMTPSettingsReq) error {
-	invalid := func(format string, a ...any) error { return errcode.ErrSMTPInvalid.WithMsg(fmt.Sprintf(format, a...)) }
 	switch req.Encryption {
 	case model.SMTPEncNone, model.SMTPEncStartTLS, model.SMTPEncTLS:
 	default:
-		return invalid("加密方式只能是 none、starttls 或 tls")
+		return errcode.ErrSMTPInvalid.WithText("errors.smtp.encryption", "加密方式只能是 none、starttls 或 tls", nil)
 	}
 	// 邮件头相关字段不允许换行（Bcc 注入）；发信层也会再拦一次
 	for _, v := range []string{req.Username, req.FromName, req.FromAddress} {
 		if strings.ContainsAny(v, "\r\n") {
-			return invalid("用户名、发件人名称和发件地址不能包含换行")
+			return errcode.ErrSMTPInvalid.WithText("errors.smtp.headerNewline", "用户名、发件人名称和发件地址不能包含换行", nil)
 		}
 	}
 	if req.Enabled {
 		switch {
 		case req.Host == "":
-			return invalid("启用邮件服务需要填写主机")
+			return errcode.ErrSMTPInvalid.WithText("errors.smtp.hostRequired", "启用邮件服务需要填写主机", nil)
 		case req.Port < 1 || req.Port > 65535:
-			return invalid("启用邮件服务需要填写有效端口（1-65535）")
+			return errcode.ErrSMTPInvalid.WithText("errors.smtp.port", "启用邮件服务需要填写有效端口（1-65535）", nil)
 		}
 	}
 	if req.FromAddress != "" || req.Enabled {
 		if _, err := mail.ParseAddress(req.FromAddress); err != nil {
-			return invalid("发件地址不是有效的邮箱")
+			return errcode.ErrSMTPInvalid.WithText("errors.smtp.sender", "发件地址不是有效的邮箱", nil)
 		}
 	}
 	if req.Host != "" {
 		if !smtpHostRe.MatchString(req.Host) {
-			return invalid("主机只能是域名或 IPv4 地址，不要带协议或路径")
+			return errcode.ErrSMTPInvalid.WithText("errors.smtp.hostFormat", "主机只能是域名或 IPv4 地址，不要带协议或路径", nil)
 		}
 		if err := s.checker(ctx, req.Host); err != nil {
 			return hostRejection(err)
@@ -154,21 +154,21 @@ func (s *SMTPService) validateConfig(ctx context.Context, req *model.UpdateSMTPS
 // hostRejection 把主机校验失败转成对用户友好的 53006。
 func hostRejection(err error) error {
 	if errors.Is(err, netguard.ErrBlockedAddress) {
-		return errcode.ErrSMTPInvalid.WithMsg("主机不能指向内网、回环或链路本地地址")
+		return errcode.ErrSMTPInvalid.WithText("errors.smtp.hostBlocked", "主机不能指向内网、回环或链路本地地址", nil)
 	}
-	return errcode.ErrSMTPInvalid.WithMsg("无法解析主机名，请检查拼写")
+	return errcode.ErrSMTPInvalid.WithText("errors.smtp.hostResolve", "无法解析主机名，请检查拼写", nil)
 }
 
 // SetPassword 设置（覆盖）SMTP 密码：AES-256-GCM 加密入库，只写不读，之后任何接口都读不回明文。
 func (s *SMTPService) SetPassword(ctx context.Context, actorID uint64, password string) error {
 	// 1. 没有主密钥就无法加密：明确报错，绝不悄悄存明文
 	if s.cipher == nil {
-		return errcode.ErrSMTPInvalid.WithMsg("服务端未配置 APP_AI_SECRET_KEY，无法保存密码，请先配置密钥")
+		return errcode.ErrSMTPInvalid.WithText("errors.smtp.keyMissing", "服务端未配置 APP_AI_SECRET_KEY，无法保存密码，请先配置密钥", nil)
 	}
 	// 2. 粘贴密码时常带首尾空白 / 换行，先去掉
 	password = strings.TrimSpace(password)
 	if password == "" || len(password) > smtpPasswordMaxLen {
-		return errcode.ErrInvalidParams.WithMsg(fmt.Sprintf("密码不能为空，且不超过 %d 字节", smtpPasswordMaxLen))
+		return errcode.ErrInvalidParams.WithText("errors.smtp.passwordLength", "密码不能为空，且不超过 {{max}} 字节", map[string]any{"max": smtpPasswordMaxLen})
 	}
 	// 3. 加密并入库；审计只记“改了密码”，不记值
 	ct, nonce, err := s.cipher.seal(smtpPasswordName, password)
@@ -200,10 +200,10 @@ func (s *SMTPService) mailConfig(ctx context.Context, requireEnabled bool) (*mod
 	}
 	if len(row.PasswordEnc) > 0 {
 		if s.cipher == nil {
-			return nil, errcode.ErrSMTPInvalid.WithMsg("服务端未配置 APP_AI_SECRET_KEY，无法解密已保存的密码")
+			return nil, errcode.ErrSMTPInvalid.WithText("errors.smtp.keyMissingDecrypt", "服务端未配置 APP_AI_SECRET_KEY，无法解密已保存的密码", nil)
 		}
 		if cfg.Password, err = s.cipher.open(smtpPasswordName, row.PasswordEnc, row.PasswordNonce); err != nil {
-			return nil, errcode.ErrSMTPInvalid.WithMsg("SMTP 密码解密失败，请确认主密钥未变更并重新设置密码")
+			return nil, errcode.ErrSMTPInvalid.WithText("errors.smtp.decryptFailed", "SMTP 密码解密失败，请确认主密钥未变更并重新设置密码", nil)
 		}
 	}
 	return cfg, nil
@@ -241,7 +241,7 @@ func (s *SMTPService) Test(ctx context.Context, to string) error {
 	}
 	// 2. 发信并记录检查结果；记录失败只记日志，不覆盖发信结果
 	sendErr := s.send(ctx, cfg, model.MailMessage{
-		To: to, Subject: "视频画布邮件服务测试", Body: "这是一封测试邮件。收到它说明邮件服务配置正确。",
+		To: to, Subject: i18n.T(i18n.FromContext(ctx), "mail.test.subject", "视频画布邮件服务测试", nil), Body: i18n.T(i18n.FromContext(ctx), "mail.test.body", "这是一封测试邮件。收到它说明邮件服务配置正确。", nil),
 	})
 	msg := ""
 	if sendErr != nil {
@@ -278,8 +278,8 @@ func (s *SMTPService) SendVerifyCode(ctx context.Context, to, code string) error
 	}
 	return s.send(ctx, cfg, model.MailMessage{
 		To:      to,
-		Subject: "视频画布注册验证码",
-		Body:    fmt.Sprintf("您的注册验证码是 %s，10 分钟内有效。如果不是您本人操作，请忽略这封邮件。", code),
+		Subject: i18n.T(i18n.FromContext(ctx), "mail.register.subject", "视频画布注册验证码", nil),
+		Body:    i18n.T(i18n.FromContext(ctx), "mail.register.body", "您的注册验证码是 {{code}}，10 分钟内有效。如果不是您本人操作，请忽略这封邮件。", map[string]any{"code": code}),
 	})
 }
 
@@ -291,7 +291,7 @@ func (s *SMTPService) SendPasswordResetCode(ctx context.Context, to, code string
 	}
 	return s.send(ctx, cfg, model.MailMessage{
 		To:      to,
-		Subject: "视频画布找回密码验证码",
-		Body:    fmt.Sprintf("您正在找回密码，验证码是 %s，10 分钟内有效。如果不是您本人操作，请忽略这封邮件。", code),
+		Subject: i18n.T(i18n.FromContext(ctx), "mail.reset.subject", "视频画布找回密码验证码", nil),
+		Body:    i18n.T(i18n.FromContext(ctx), "mail.reset.body", "您正在找回密码，验证码是 {{code}}，10 分钟内有效。如果不是您本人操作，请忽略这封邮件。", map[string]any{"code": code}),
 	})
 }

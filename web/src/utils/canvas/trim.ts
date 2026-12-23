@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 import { ANIMATED_EDGE_OPTIONS } from "@/constants/canvas";
 import type { CanvasEdge, CanvasNode, FlowNode } from "@/types";
 
@@ -83,11 +85,12 @@ export function canConfirmTrim(gate: TrimGate): boolean {
 
 /** ✓ 的悬浮提示：点不了时写清为什么 */
 export function confirmHint(gate: TrimGate): string {
-  if (gate.end - gate.start < TRIM_MIN_GAP - 1e-6) return `选区至少 ${TRIM_MIN_GAP} 秒`;
+  if (gate.end - gate.start < TRIM_MIN_GAP - 1e-6)
+    return i18n.t("canvas:trim.minGap", { seconds: TRIM_MIN_GAP });
   if (gate.duration <= 0 || isFullTrim(gate.start, gate.end, gate.duration)) {
-    return "拖动两端选择要保留的片段";
+    return i18n.t("canvas:trim.dragHint");
   }
-  return "确认修剪";
+  return i18n.t("canvas:trim.confirm");
 }
 
 /**
@@ -107,7 +110,7 @@ export function thumbTimes(duration: number, count: number): number[] {
 export function trimFileName(label: string, ext: string): string {
   const safe = label.replace(/[\\/:*?"<>|]/g, "_").trim();
   const head = [...safe].slice(0, MAX_TITLE_CHARS).join("");
-  return `${head}-剪辑.${ext}`;
+  return i18n.t("canvas:trim.fileName", { name: head, ext });
 }
 
 /**
@@ -125,9 +128,6 @@ export function estimatedTrimBytes(
   const ratio = Math.min(Math.max((end - start) / duration, 0), 1);
   return Math.round(sourceBytes * ratio);
 }
-
-/** 剪辑节点的默认标题 */
-export const TRIM_NODE_LABEL = "剪辑";
 
 /**
  * 修剪要建的新节点和它到源节点的连线。
@@ -151,8 +151,9 @@ export function buildTrimNode(input: {
   const newId = input.newId ?? (() => crypto.randomUUID());
   const edgeId = input.edgeId ?? (() => crypto.randomUUID());
 
+  // 剪辑节点的默认标题
   const label = newNodeLabel(
-    TRIM_NODE_LABEL,
+    i18n.t("canvas:trim.nodeLabel"),
     nodes.map((node) => node.data.label),
   );
   const { x, y } = placeBeside({ source, nodes, size: nodeFrameSize(aspect) });

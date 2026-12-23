@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Lock, TriangleAlert } from "lucide-react";
 import { Link } from "react-router";
 
@@ -43,6 +44,7 @@ export function StepStorage({
   disabled: boolean;
   onChange: (storage: StorageOption) => void;
 }) {
+  const { t } = useTranslation("admin");
   const items = storages.map((storage) => ({
     storage,
     choice: evaluateStorage(preset, storage, processors, selfId),
@@ -53,19 +55,21 @@ export function StepStorage({
   return (
     <div className="flex flex-col gap-3">
       <Notice tone="info" title={preset.name}>
-        仅限「{providerName}」存储，绑定后不能更改
+        {t("imageProcessor.onlyStorage", { provider: providerName })}
       </Notice>
 
       {!hasSelectable && (
         <EmptyState>
-          <EmptyStateTitle>没有可绑定的「{providerName}」存储</EmptyStateTitle>
+          <EmptyStateTitle>
+            {t("imageProcessor.noBindable", { provider: providerName })}
+          </EmptyStateTitle>
           <Button variant="outline" size="sm" render={<Link to="/admin/settings/storage" />}>
-            去存储配置新建
+            {t("imageProcessor.newStorage")}
           </Button>
         </EmptyState>
       )}
 
-      <ChoiceCardGroup aria-label="绑定到哪套存储">
+      <ChoiceCardGroup aria-label={t("imageProcessor.pickStorage")}>
         {items.map(({ storage, choice }) => {
           const where = storageLocation(storage);
           return (

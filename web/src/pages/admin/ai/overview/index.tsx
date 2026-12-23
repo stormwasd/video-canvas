@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { MotionConfig, AnimatePresence, motion } from "motion/react";
 import { RefreshCw, TriangleAlert } from "lucide-react";
 import { useRef, useState } from "react";
@@ -28,11 +29,6 @@ import { TaskTrendChart } from "./task-trend-chart";
 import { TodoList } from "./todo-list";
 import { useChannelLoads, useOverview, useOverviewStats } from "./use-overview-stats";
 
-const RANGES: { days: AdminStatsDays; label: string }[] = [
-  { days: 7, label: "近 7 天" },
-  { days: 30, label: "近 30 天" },
-];
-
 /**
  * 总览页（后台首页）：一眼看清“系统健康吗、最近用得怎么样、哪里要处理”。
  * 设计稿见 docs/design/总览页。
@@ -45,6 +41,11 @@ const RANGES: { days: AdminStatsDays; label: string }[] = [
  * 运行类数据来自 GET /admin/ai/stats。点卡片、去渠道页都进渠道与模型主从页（channelsPagePath）。
  */
 export default function OverviewPage() {
+  const { t } = useTranslation("admin");
+  const RANGES: { days: AdminStatsDays; label: string }[] = [
+    { days: 7, label: t("screens.last7") },
+    { days: 30, label: t("screens.last30") },
+  ];
   const { overview, status: overviewStatus, reload: reloadOverview } = useOverview();
   const stats = useOverviewStats();
   const loads = useChannelLoads();
@@ -90,7 +91,7 @@ export default function OverviewPage() {
         <main className="@container/overview px-4 py-6 lg:px-6">
           <PageHeader>
             <PageHeaderHeading>
-              <PageHeaderTitle>总览</PageHeaderTitle>
+              <PageHeaderTitle>{t("screens.overview")}</PageHeaderTitle>
             </PageHeaderHeading>
             <PageHeaderActions>
               <AnimatePresence>
@@ -116,21 +117,21 @@ export default function OverviewPage() {
                     )}
                   >
                     <TriangleAlert className="size-4" />
-                    <span className="tabular-nums">{todos.length}</span> 项待处理
+                    {t("screens.todoCount", { count: todos.length })}
                   </motion.button>
                 )}
               </AnimatePresence>
               <GlassSegmented
                 id="overview-range"
-                label="统计范围"
+                label={t("screens.rangeStats")}
                 value={stats.days}
                 onValueChange={stats.changeDays}
                 items={RANGES.map(({ days, label }) => ({ value: days, label }))}
               />
               <ChromePill>
-                <ChromeTooltip label="刷新" side="bottom">
+                <ChromeTooltip label={t("screens.refresh")} side="bottom">
                   <ChromeButton
-                    aria-label="刷新"
+                    aria-label={t("screens.refresh")}
                     disabled={refreshing}
                     onClick={() => void refresh()}
                   >
@@ -147,7 +148,10 @@ export default function OverviewPage() {
 
           <div className="grid gap-4">
             <Reveal index={1}>
-              <section aria-label="任务概况" className={cn(GLASS_PANEL, "overflow-hidden")}>
+              <section
+                aria-label={t("screens.taskSummary")}
+                className={cn(GLASS_PANEL, "overflow-hidden")}
+              >
                 <KpiRow
                   stats={stats.stats}
                   statsStatus={stats.status}
@@ -174,7 +178,7 @@ export default function OverviewPage() {
             </Reveal>
 
             <section
-              aria-label="调用与渠道"
+              aria-label={t("screens.callsAndChannels")}
               className="grid gap-4 @[38rem]/overview:grid-cols-2 @[60rem]/overview:grid-cols-3"
             >
               <Reveal index={2} className="flex min-w-0 flex-col [&>*]:flex-1">

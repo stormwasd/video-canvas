@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import type {
   AnnouncementAdminItem,
   AnnouncementStatus,
@@ -23,11 +24,21 @@ export const STATUS_META: Record<
   AnnouncementStatus,
   { label: string; tone: "success" | "info" | "neutral" | "warning" }
 > = {
-  live: { label: "展示中", tone: "success" },
-  scheduled: { label: "待上线", tone: "info" },
-  expired: { label: "已过期", tone: "neutral" },
-  disabled: { label: "已停用", tone: "neutral" },
-  overflow: { label: "超出上限", tone: "warning" },
+  get live() {
+    return { label: i18n.t("admin:announcementRules.live"), tone: "success" as const };
+  },
+  get scheduled() {
+    return { label: i18n.t("admin:announcementRules.scheduled"), tone: "info" as const };
+  },
+  get expired() {
+    return { label: i18n.t("admin:announcementRules.expired"), tone: "neutral" as const };
+  },
+  get disabled() {
+    return { label: i18n.t("admin:announcementRules.disabled"), tone: "neutral" as const };
+  },
+  get overflow() {
+    return { label: i18n.t("admin:announcementRules.overflow"), tone: "warning" as const };
+  },
 };
 
 /** 按字符数（不是 UTF-16 码元）算字数，和后端「≤60 字」一致 */
@@ -68,8 +79,8 @@ const shortTime = (iso: string) => {
  * @param endsAt 结束时间
  */
 export function windowLabel(startsAt: string | null, endsAt: string | null): string {
-  if (!startsAt && !endsAt) return "不限";
-  return `${startsAt ? shortTime(startsAt) : "立即"} → ${endsAt ? shortTime(endsAt) : "不限"}`;
+  if (!startsAt && !endsAt) return i18n.t("admin:announcementRules.unlimited");
+  return `${startsAt ? shortTime(startsAt) : i18n.t("admin:announcementRules.immediate")} → ${endsAt ? shortTime(endsAt) : i18n.t("admin:announcementRules.unlimited")}`;
 }
 
 /** 新建表单的默认值：启用、不限时 */
@@ -116,11 +127,12 @@ export function formToBody(form: AnnouncementForm): SaveAnnouncementBody {
 export function validateAnnouncementForm(form: AnnouncementForm): AnnouncementFormErrors {
   const errors: AnnouncementFormErrors = {};
   const titleLen = charCount(form.title.trim());
-  if (titleLen < 1 || titleLen > TITLE_MAX) errors.title = `标题需要 1–${TITLE_MAX} 个字`;
+  if (titleLen < 1 || titleLen > TITLE_MAX)
+    errors.title = i18n.t("admin:announcementRules.titleLength", { max: TITLE_MAX });
   const starts = fromLocalInput(form.startsAt);
   const ends = fromLocalInput(form.endsAt);
   if (starts && ends && Date.parse(ends) <= Date.parse(starts)) {
-    errors.endsAt = "结束时间要晚于开始时间";
+    errors.endsAt = i18n.t("admin:announcementRules.endAfterStart");
   }
   return errors;
 }

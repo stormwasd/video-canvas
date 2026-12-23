@@ -27,6 +27,12 @@
 - 不需要使用 playright 进行端到端测试
 - 前端格式化和 lint 只用仓库自带的 oxfmt / oxlint（`web/` 下 `bun run format`、`bun run format:check`、`bun run lint`），不要用 prettier 或编辑器的默认格式化，否则会把无关代码改成另一种风格。本机默认 node 是 v16，直接跑会报 `ERR_UNKNOWN_FILE_EXTENSION`，改用 `bun node_modules/oxfmt/bin/oxfmt <文件>` 和 `bun node_modules/oxlint/bin/oxlint src`。
 
+## Commit 与 PR 粒度
+
+- **每完成一个功能点就单独提交一次 commit**。检查通过后立即提交，再开始下一个功能点。禁止攒多个功能点一起提交。提交信息写清改了什么、为什么改，方便追溯。
+- **一个 PR 只包含一个功能点**。能独立验收的功能或修复必须拆成不同的 PR，即使已分别提交 commit 也不能合并到同一个 PR。该功能点所需的实现、测试、迁移和文档随功能一起提交。
+- **PR 之间必须保持独立**。每个 PR 都必须基于最新的 `master`，能够独立构建、测试、验收和合并，不得依赖其他尚未合并的 PR，也不得从其他 PR 的分支继续叠加提交。若确有公共前置改动，先将其作为独立 PR 合并到 `master`，再从更新后的 `master` 创建后续 PR，不能以“依赖上一个 PR”为前提交付。
+
 ## 格式与提交前检查
 
 CI 经常因为格式 / lint 挂掉返工，下面几条是硬约束：
@@ -37,7 +43,7 @@ CI 经常因为格式 / lint 挂掉返工，下面几条是硬约束：
 - 写 Go 就按 golangci 限额写：函数 ≤ 80 行、≤ 50 条语句、认知复杂度 ≤ 20；超了就拆函数，不加 `//nolint` 糊过去。
 - 本机 `BUN_OPTIONS` 带 `--preload` 时 `bun run <脚本>` 会只打印帮助并返回 0（假通过），在 `web/` 下跑脚本前先 `unset BUN_OPTIONS`（PowerShell：`$env:BUN_OPTIONS=''`）。
 - 完整流程和常见报错修法见 `.claude/skills/ci-check/SKILL.md`（Codex 直接读该文件）。
-- **版本日志发版时统一整理**：开发时不改 `CHANGELOG.md`。PR 标题按提交信息格式写清楚，用户能感受到的变化写进 PR 描述的「用户能感受到的变化」；发版时由 `video-canvas-release` 技能据此起草日志，维护者确认后写入。规则见 `CONTRIBUTING.md`「版本日志」。
+- **版本日志发版时统一整理**：开发时不改 `CHANGELOG.md`。PR 标题按提交信息格式写清楚，用户能感受到的变化写进 PR 描述的「用户能感受到的变化」；发版时由 `video-canvas-release` 技能据此起草日志，维护者确认后写入。规则见 `CONTRIBUTING.zh-CN.md`「版本日志」。
 
 ## 线上 Agent 观测
 
@@ -46,7 +52,7 @@ CI 经常因为格式 / lint 挂掉返工，下面几条是硬约束：
 
 ## 关键架构记忆
 
-- 仓库根目录 `agent/` 是画布 Agent 服务（TypeScript，Pi Durable + SQLite，独立常驻，零渠道密钥）：会话、运行、审批、事件都在它里面，前端的 Agent 接口由 Go 校验登录态后反向代理过去（`backend/internal/handler/agent/proxy.go`），Go 通过平台 API（`/internal/platform/v1/*`，服务令牌鉴权）提供画布读写、模型代理和计费、生成任务、素材；Go 侧的 Agent 逻辑在 `backend/internal/agent/`、`backend/internal/service/agent/` 和 `backend/internal/handler/agent/`。改动在 `agent/` 下依次跑 `npm run typecheck`、`npm test`、`npm run build`；开发时用 `npm run serve`（Node 22.19+ 的类型剥离，不用先构建，环境变量见 `src/serve.ts` 头部注释），部署镜像里只有 `npm run build` 生成的 `dist/`（`agent/Dockerfile`）。设计与进度见 `docs/design/Agent服务拆分/`，部署、升级备份和恢复见 `docs/docker-production.md`「Agent 服务」。源码只能用「可擦除」的 TS 语法（不用 enum、namespace、参数属性），`tsc` 已通过 `erasableSyntaxOnly` 检查。
+- 仓库根目录 `agent/` 是画布 Agent 服务（TypeScript，Pi Durable + SQLite，独立常驻，零渠道密钥）：会话、运行、审批、事件都在它里面，前端的 Agent 接口由 Go 校验登录态后反向代理过去（`backend/internal/handler/agent/proxy.go`），Go 通过平台 API（`/internal/platform/v1/*`，服务令牌鉴权）提供画布读写、模型代理和计费、生成任务、素材；Go 侧的 Agent 逻辑在 `backend/internal/agent/`、`backend/internal/service/agent/` 和 `backend/internal/handler/agent/`。改动在 `agent/` 下依次跑 `npm run typecheck`、`npm test`、`npm run build`；开发时用 `npm run serve`（Node 22.19+ 的类型剥离，不用先构建，环境变量见 `src/serve.ts` 头部注释），部署镜像里只有 `npm run build` 生成的 `dist/`（`agent/Dockerfile`）。设计与进度见 `docs/design/Agent服务拆分/`，部署、升级备份和恢复见 `docs/docker-production.zh-CN.md`「Agent 服务」。源码只能用「可擦除」的 TS 语法（不用 enum、namespace、参数属性），`tsc` 已通过 `erasableSyntaxOnly` 检查。
 
 - 仓库根目录 `cli/` 是命令行工具（TypeScript，Node >= 22.18，命令名 `video-canvas-cli` / `vc`，经 GitHub Release 分发，不发布到 npm 仓库）：用设备码在网页确认一次登录，之后读写画布、提交生成任务、节点级编辑（`POST /canvas/:id/ops`）；`--json` 输出单行结构化结果供脚本和终端 Agent 解析。后端提供设备授权（`/auth/cli/*`）、业务接口和一键安装脚本（`GET /api/v1/cli/install.sh|.ps1`，内嵌在 `backend/internal/cliinstall/` 的固定文本，不读请求头），不托管安装包。改动在 `cli/` 下依次跑 `npm run format:check`、`npm run lint`、`npm run typecheck`、`npm test`（带 pretest 构建）、`npm run build`，CI 的 cli 任务与之相同。CLI 有独立版本号（`cli/package.json`），与站点版本无关：推 `v*` tag 时 `release-docker.yml` 的 `pack-cli` 任务用 `npm pack` 打包，`release` 任务把 `video-canvas-cli.tgz`、`.tgz.sha256` 和清单 `video-canvas-cli.json` 挂到该 Release 上（文件名固定，`releases/latest/download/…` 永远指向最新一版）。一键安装脚本先校验 sha256 再 `npm i -g` 本地包，最后 `vc skill install`；改脚本时提示文字里的变量写成 `${VAR}`（UTF-8 locale 下 `$VAR）` 会报 unbound variable）。CLI 的升级提示按清单里的 version 判断，所以 CLI 有改动要让用户看到升级提示时，在同一个 PR 里改 `cli/package.json` 的 version。
 - 产品是 React 无限画布 + Go API 的 AI 视频创作应用。

@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import type {
   AgentRunDetail,
   AgentRunEvent,
@@ -179,7 +180,7 @@ export type ToolHeadline = {
   /** 报错 */
   failed: boolean;
   /** 成败文字：成功 / 报错 */
-  outcome: "成功" | "报错";
+  outcome: string;
 };
 
 /**
@@ -191,7 +192,9 @@ export function toolHeadline(tool: AgentRunStepTool): ToolHeadline {
     name: tool.name,
     duration: tool.duration_ms ? formatDuration(tool.duration_ms) : null,
     failed: tool.is_error,
-    outcome: tool.is_error ? "报错" : "成功",
+    outcome: tool.is_error
+      ? i18n.t("admin:agentRuns.toolError")
+      : i18n.t("admin:agentRuns.success"),
   };
 }
 
@@ -222,11 +225,12 @@ export function toolNotes(tool: AgentRunStepTool): ToolNote[] {
     notes.push({
       key: "purged",
       tone: "neutral",
-      text: `已过保留期（${dayText(tool.purged_at)}），参数和结果已清理，摘要和耗时仍在`,
+      text: i18n.t("admin:agentRuns.purged", { date: dayText(tool.purged_at) }),
     });
-  else if (!tool.recorded) notes.push({ key: "unrecorded", tone: "neutral", text: "未记录参数" });
+  else if (!tool.recorded)
+    notes.push({ key: "unrecorded", tone: "neutral", text: i18n.t("admin:agentRuns.unrecorded") });
   else if (tool.truncated)
-    notes.push({ key: "truncated", tone: "warning", text: "已截断，完整内容请下载 JSON" });
+    notes.push({ key: "truncated", tone: "warning", text: i18n.t("admin:agentRuns.truncated") });
   return notes;
 }
 
@@ -318,7 +322,7 @@ export function mutationRows(
 /** 上下文里的一行 */
 export type ContextLine = {
   /** 谁说的 */
-  who: "用户" | "Agent";
+  who: string;
   /** 事件 data.text */
   text: string;
 };
@@ -330,7 +334,12 @@ export type ContextLine = {
 export function contextLines(events: AgentRunEvent[]): ContextLine[] {
   const lines: ContextLine[] = [];
   for (const ev of events) {
-    const who = ev.type === "message.user" ? "用户" : ev.type === "message.done" ? "Agent" : null;
+    const who =
+      ev.type === "message.user"
+        ? i18n.t("admin:agentRuns.user")
+        : ev.type === "message.done"
+          ? "Agent"
+          : null;
     const text = ev.data?.text;
     if (who && typeof text === "string" && text) lines.push({ who, text });
   }

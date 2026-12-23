@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
 import { useSearchParams } from "react-router";
 import NumberFlow from "@number-flow/react";
@@ -48,10 +49,10 @@ import {
 
 /** 筛选项：对应后端 type=all|task|admin|recharge */
 const FILTERS: { value: LedgerFilter; label: string }[] = [
-  { value: "all", label: "全部" },
-  { value: "task", label: "生成任务" },
-  { value: "admin", label: "管理员调整" },
-  { value: "recharge", label: "充值" },
+  { value: "all", label: "all" },
+  { value: "task", label: "taskFilter" },
+  { value: "admin", label: "admin_adjust" },
+  { value: "recharge", label: "recharge" },
 ];
 
 /** 流水类型的图标 */
@@ -113,21 +114,27 @@ function Pager({
   onPageSize: (size: LedgerPageSize) => void;
   onRetry: () => void;
 }) {
+  const { t, i18n } = useTranslation("profile");
   const last = lastPageOf(total, pageSize);
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-2 pt-3 text-xs">
-      <span className="text-muted-foreground tabular-nums">共 {total.toLocaleString()} 条</span>
+      <span className="text-muted-foreground tabular-nums">
+        {t("total", { count: total.toLocaleString(i18n.resolvedLanguage) })}
+      </span>
       {error && (
         <span className="text-destructive flex items-center gap-1.5" role="alert">
-          加载失败，
+          {t("loadFailed")}
           <Button variant="outline" size="xs" onClick={onRetry}>
             <RotateCcw />
-            重试
+            {t("retry")}
           </Button>
         </span>
       )}
       {loading && (
-        <LoaderCircle className="text-muted-foreground size-3.5 animate-spin" aria-label="加载中" />
+        <LoaderCircle
+          className="text-muted-foreground size-3.5 animate-spin"
+          aria-label={t("loading")}
+        />
       )}
       <div className="ml-auto flex flex-wrap items-center gap-1">
         <Select
@@ -135,23 +142,23 @@ function Pager({
           onValueChange={(value) => value && onPageSize(parsePageSize(String(value)))}
           disabled={loading}
         >
-          <SelectTrigger size="sm" className="w-[5.5rem] text-xs" aria-label="每页条数">
-            <SelectValue>{(value: string) => `${value} 条/页`}</SelectValue>
+          <SelectTrigger size="sm" className="w-[5.5rem] text-xs" aria-label={t("pageSize")}>
+            <SelectValue>{(value: string) => t("perPage", { count: value })}</SelectValue>
           </SelectTrigger>
           <SelectContent side="top" alignItemWithTrigger={false}>
             {LEDGER_PAGE_SIZES.map((size) => (
               <SelectItem key={size} value={String(size)}>
-                {size} 条/页
+                {t("perPage", { count: size })}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
         {last > 1 && (
-          <nav aria-label="分页" className="flex items-center gap-1">
+          <nav aria-label={t("pagination")} className="flex items-center gap-1">
             <Button
               variant="outline"
               size="icon-sm"
-              aria-label="上一页"
+              aria-label={t("previous")}
               disabled={loading || page <= 1}
               onClick={() => onPage(page - 1)}
             >
@@ -169,7 +176,7 @@ function Pager({
                   size="sm"
                   className="min-w-8 px-2 tabular-nums"
                   aria-current={slot === page ? "page" : undefined}
-                  aria-label={`第 ${slot} 页`}
+                  aria-label={t("page", { page: slot })}
                   disabled={loading}
                   onClick={() => slot !== page && onPage(slot)}
                 >
@@ -180,7 +187,7 @@ function Pager({
             <Button
               variant="outline"
               size="icon-sm"
-              aria-label="下一页"
+              aria-label={t("next")}
               disabled={loading || page >= last}
               onClick={() => onPage(page + 1)}
             >
@@ -244,6 +251,7 @@ function LedgerRows({ data }: { data: LedgerPageDto }) {
  * 失败保留当前页，在分页条旁「加载失败，重试」；页码超出范围（流水被清理）时跳到末页。
  */
 export function CreditsTab() {
+  const { t } = useTranslation("profile");
   const credits = useCreditsStore((state) => state.credits);
   const refreshCredits = useCreditsStore((state) => state.refresh);
   const payEnabled = usePaymentEnabled();
@@ -336,10 +344,10 @@ export function CreditsTab() {
   } else if (!data && error) {
     body = (
       <div className="text-muted-foreground flex items-center gap-2 py-8 text-sm">
-        积分流水加载失败
+        {t("ledgerFailed")}
         <Button variant="outline" size="sm" onClick={retry}>
           <RotateCcw />
-          重试
+          {t("retry")}
         </Button>
       </div>
     );
@@ -347,7 +355,7 @@ export function CreditsTab() {
     body = (
       <div className="text-muted-foreground grid place-items-center gap-2 py-10 text-sm">
         <Inbox className="size-6" />
-        还没有积分记录
+        {t("noLedger")}
       </div>
     );
   } else if (data) {
@@ -377,13 +385,13 @@ export function CreditsTab() {
   return (
     <div className="grid gap-3">
       <div className="grid grid-cols-3 gap-3">
-        <BalanceCard label="可用" value={credits?.available} hint="可以立即用于生成" />
-        <BalanceCard label="余额" value={credits?.balance} hint="含冻结部分" />
-        <BalanceCard label="冻结" value={credits?.frozen} hint="进行中任务占用" />
+        <BalanceCard label={t("available")} value={credits?.available} hint={t("availableHint")} />
+        <BalanceCard label={t("balance")} value={credits?.balance} hint={t("balanceHint")} />
+        <BalanceCard label={t("freeze")} value={credits?.frozen} hint={t("heldHint")} />
       </div>
       {payEnabled ? (
         <Button className="justify-self-start" onClick={() => openPaymentStore()}>
-          <Wallet /> 充值积分
+          <Wallet /> {t("topUp")}
         </Button>
       ) : null}
       <section
@@ -391,14 +399,14 @@ export function CreditsTab() {
         className="bg-card ring-foreground/10 scroll-mt-16 rounded-xl px-4 pt-4 pb-3 ring-1"
       >
         <div className="flex flex-wrap items-center gap-2 pb-2">
-          <h2 className="text-sm font-semibold">积分流水</h2>
+          <h2 className="text-sm font-semibold">{t("ledger")}</h2>
           <Segmented<LedgerFilter>
             variant="track"
-            label="流水类型"
+            label={t("ledgerType")}
             className="ml-auto"
             value={filter}
             onChange={changeFilter}
-            options={FILTERS}
+            options={FILTERS.map((option) => ({ ...option, label: t(option.label) }))}
           />
         </div>
         {body}

@@ -1,6 +1,8 @@
+import i18n from "i18next";
 import { useEffect, useRef, type MutableRefObject } from "react";
 import { ViewportPortal, useStore, type ReactFlowState } from "@xyflow/react";
 import { Loader2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { cn } from "@/lib/utils";
@@ -11,9 +13,6 @@ import {
   type DoodleEngine,
   type DoodleTool,
 } from "@/utils/canvas/doodle-engine";
-
-/** 加载 Fabric 失败时的提示 */
-const LOAD_FAILED_TEXT = "涂鸦组件加载失败，请检查网络后重试";
 
 /**
  * 涂鸦画布（设计稿 5.3）：在节点位置盖一块与图同大的 Fabric 画布，背景透明，图片就是节点本身。
@@ -56,6 +55,7 @@ export function DoodleStage({
   onReady: (ready: boolean) => void;
   onFail: () => void;
 }) {
+  const { t } = useTranslation("canvas");
   const hostRef = useRef<HTMLDivElement>(null);
 
   // 节点左上角的画布坐标和大小，拼成字符串让选择器只在真的变了时才触发重渲染
@@ -113,7 +113,8 @@ export function DoodleStage({
       .catch((error: unknown) => {
         if (disposed) return;
         console.error("[doodle] 加载 Fabric 失败", error);
-        toast.error(LOAD_FAILED_TEXT);
+        // 加载 Fabric 失败时的提示
+        toast.error(i18n.t("canvas:doodleStage.loadFailed"));
         callbacks.current.onFail();
       });
     return () => {
@@ -151,7 +152,7 @@ export function DoodleStage({
         <div ref={hostRef} className="absolute inset-0" />
         {!ready && (
           <div className="bg-chrome text-muted-foreground pointer-events-none absolute inset-0 grid place-items-center">
-            <Loader2 className="size-5 animate-spin" aria-label="涂鸦画布加载中" />
+            <Loader2 className="size-5 animate-spin" aria-label={t("doodleStage.loading")} />
           </div>
         )}
       </div>

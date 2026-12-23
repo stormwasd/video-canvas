@@ -106,7 +106,7 @@ func (s *UserService) SendRegisterCode(ctx context.Context, email, ip string) er
 		return err
 	}
 	if !locked {
-		return errcode.ErrTooManyReqs.WithMsg("验证码发送过于频繁，请 60 秒后再试")
+		return errcode.ErrTooManyReqs.WithText("errors.auth.codeTooFrequent", "验证码发送过于频繁，请 60 秒后再试", nil)
 	}
 
 	// 4. 生成并保存验证码（覆盖旧码并清零错误次数），再发信
@@ -150,7 +150,7 @@ func (s *UserService) Register(ctx context.Context, req *model.RegisterUserReq, 
 	// 1.5 用户名不能是邮箱格式：登录支持邮箱回退，两者同时存在会产生歧义。
 	//     已有历史数据不受影响（用户名优先），只挡住新建的歧义账号。
 	if strings.Contains(req.Username, "@") {
-		return nil, errcode.ErrInvalidParams.WithMsg("用户名不能包含 @，请用邮箱登录")
+		return nil, errcode.ErrInvalidParams.WithText("errors.auth.usernameHasAt", "用户名不能包含 @，请用邮箱登录", nil)
 	}
 
 	// 2. 密码按统一规则校验（与个人中心改密码同一份实现）。放在验证码之前：

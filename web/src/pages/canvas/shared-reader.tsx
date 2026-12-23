@@ -1,4 +1,5 @@
 import { useCallback, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { CanvasEditor } from "@/components/canvas-editor/canvas-editor";
@@ -22,31 +23,34 @@ export default function SharedCanvasReader() {
 }
 
 function CanvasReader({ id }: { id: string }) {
+  const { t } = useTranslation("collab");
   const navigate = useNavigate();
   const { session, error, refresh } = useSharedCanvasSession(id, () =>
     navigate(back, { replace: true }),
   );
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const openShortcuts = useCallback(() => setShortcutsOpen(true), []);
-  usePageTitle(canvasPageTitle(session?.state.title ?? "共享画布"));
+  usePageTitle(canvasPageTitle(session?.state.title ?? t("shared.title")));
   const viewer = session?.viewer;
   const termination = session?.state.termination;
   if (termination)
-    return <CanvasSessionEnded termination={termination} back={{ to: back, label: "共享给我" }} />;
+    return (
+      <CanvasSessionEnded termination={termination} back={{ to: back, label: t("shared.back") }} />
+    );
   if (error && (!session || !viewer))
     return (
       <main className="grid h-svh place-content-center justify-items-center gap-4 px-4 text-center">
         <p role="status">
-          {error === "access" && "画布不可访问，请确认共享权限。"}
-          {error === "network" && "加载画布失败，请刷新重试。"}
+          {error === "access" && t("shared.noAccess")}
+          {error === "network" && t("shared.loadFailed")}
         </p>
         <div className="flex items-center gap-2">
           <Button variant="ghost" nativeButton={false} render={<Link to={back} />}>
-            共享给我
+            {t("shared.back")}
           </Button>
           {error && (
             <Button variant="outline" onClick={refresh}>
-              刷新
+              {t("shared.refresh")}
             </Button>
           )}
         </div>
@@ -100,6 +104,7 @@ function SharedCanvasWorkbench({
   shortcuts: { open: boolean; onOpenChange: (open: boolean) => void };
   viewer: NonNullable<NonNullable<ReturnType<typeof useSharedCanvasSession>["session"]>["viewer"]>;
 }) {
+  const { t } = useTranslation("collab");
   const progress: ReactNode =
     viewer.live && session.state.epoch ? (
       <CanvasGenerationProgressLayer canvasId={id} epoch={session.state.epoch} />
@@ -111,13 +116,13 @@ function SharedCanvasWorkbench({
       minimap={minimap}
       onMinimapChange={setMinimap}
       header={{
-        back: { to: back, label: "共享给我", tooltip: true },
+        back: { to: back, label: t("shared.back"), tooltip: true },
         below: error === "network" && (
           <span
             role="status"
             className="bg-background text-muted-foreground rounded-full px-3 py-1 text-sm"
           >
-            刷新失败，请重试。
+            {t("shared.refreshFailed")}
           </span>
         ),
       }}

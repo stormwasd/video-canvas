@@ -455,7 +455,13 @@ async function showStatus(ctx: Ctx, args: Args, access: Access, batchID: string)
     }
     const remaining = deadline - Date.now();
     if (remaining <= 0) break;
-    await sleep(Math.min(interval * 1000, remaining));
+    // 到截止时间前不足一个轮询间隔时，等到截止后返回最后一次进度。
+    // 定时器可能提前醒，继续循环会在超时前多查一次。
+    if (remaining <= interval * 1000) {
+      await sleep(remaining);
+      break;
+    }
+    await sleep(interval * 1000);
   }
   throw new APIError(
     -1,

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import NumberFlow from "@number-flow/react";
 import { ShoppingBag } from "lucide-react";
@@ -39,6 +40,7 @@ function Stat({ label, value }: { label: string; value: number | undefined }) {
  * 所有状态在 usePaymentStore 里，弹窗关闭再打开会回到进行中的订单；弹窗只负责展示、轮询和页面可见性的查单。
  */
 export function PaymentStoreDialog({ open, onClose, onExited }: DialogControl) {
+  const { t } = useTranslation("payment");
   const store = usePaymentStore((s) => s.store);
   const pay = usePaymentStore((s) => s.pay);
   const dispatch = usePaymentStore((s) => s.dispatch);
@@ -146,13 +148,13 @@ export function PaymentStoreDialog({ open, onClose, onExited }: DialogControl) {
             <ShoppingBag className="size-4" />
           </span>
           <div>
-            <DialogTitle>积分商城</DialogTitle>
-            <DialogDescription className="text-xs">积分即时到账、长期有效</DialogDescription>
+            <DialogTitle>{t("store")}</DialogTitle>
+            <DialogDescription className="text-xs">{t("description")}</DialogDescription>
           </div>
           <div className="ml-auto flex gap-5">
-            <Stat label="可用积分" value={credits?.available} />
-            <Stat label="总余额" value={credits?.balance} />
-            <Stat label="生成中冻结" value={credits?.frozen} />
+            <Stat label={t("available")} value={credits?.available} />
+            <Stat label={t("balance")} value={credits?.balance} />
+            <Stat label={t("held")} value={credits?.frozen} />
           </div>
         </div>
         <div className="grid gap-4 p-5 lg:grid-cols-[minmax(0,1fr)_300px]">

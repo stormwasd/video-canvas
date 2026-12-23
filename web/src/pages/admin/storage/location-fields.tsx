@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 
@@ -20,6 +21,7 @@ import { fieldLock, type SectionProps } from "./section-props";
  * 已被素材引用的定位字段禁用并带锁图标。
  */
 export function LocationFields(props: SectionProps) {
+  const { t } = useTranslation("admin");
   const { form, patch, errors, readOnly, preset } = props;
   const meta = PROVIDER_META[form.provider];
   const isR2 = form.provider === "r2";
@@ -38,12 +40,12 @@ export function LocationFields(props: SectionProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      <FormField label="名称" htmlFor="storage-name" error={errors.name} required>
+      <FormField label={t("storage.name")} htmlFor="storage-name" error={errors.name} required>
         <Input
           id="storage-name"
           value={form.name}
           maxLength={STORAGE_NAME_MAX * 2}
-          placeholder="例如：OSS 杭州 · 生产"
+          placeholder={t("storage.storageNameExample")}
           disabled={readOnly}
           aria-invalid={!!errors.name}
           onChange={(event) => patch({ name: event.target.value })}
@@ -76,7 +78,12 @@ export function LocationFields(props: SectionProps) {
           </FormField>
         ) : (
           <FormField
-            label={<>地域{region.lock}</>}
+            label={
+              <>
+                {t("storage.region")}
+                {region.lock}
+              </>
+            }
             htmlFor="storage-region"
             error={errors.region}
             required
@@ -84,7 +91,7 @@ export function LocationFields(props: SectionProps) {
             <OptionSelect
               id="storage-region"
               value={form.region}
-              placeholder="请选择"
+              placeholder={t("storage.choose")}
               disabled={region.disabled || regions.length === 0}
               invalid={!!errors.region}
               onValueChange={(value) => patch({ region: value })}
@@ -129,7 +136,8 @@ export function LocationFields(props: SectionProps) {
       <FormField
         label={
           <>
-            路径前缀<span className="text-muted-foreground font-normal">可选</span>
+            {t("storage.prefix")}
+            <span className="text-muted-foreground font-normal">{t("storage.optional")}</span>
             {prefix.lock}
           </>
         }
@@ -155,6 +163,7 @@ export function LocationFields(props: SectionProps) {
  * 已经填过自定义配置时默认展开，免得管理员看不到自己改过的东西。
  */
 export function AdvancedFields(props: SectionProps) {
+  const { t } = useTranslation("admin");
   const { form, patch, errors, readOnly } = props;
   const [open, setOpen] = useState(
     () => form.endpoint.trim() !== "" || form.addressing !== "auto" || !form.useSSL,
@@ -166,14 +175,19 @@ export function AdvancedFields(props: SectionProps) {
     <Collapsible open={open} onOpenChange={setOpen}>
       <CollapsibleTrigger className="text-muted-foreground hover:text-foreground flex w-full items-center gap-1.5 py-1 text-sm font-medium">
         <ChevronRight className={cn("size-4 transition-transform", open && "rotate-90")} />
-        高级
+        {t("storage.advanced")}
       </CollapsibleTrigger>
       <CollapsibleContent className="mt-2 flex flex-col gap-3">
         <FormField
-          label={<>自定义 Endpoint{endpoint.lock}</>}
+          label={
+            <>
+              {t("storage.customEndpoint")}
+              {endpoint.lock}
+            </>
+          }
           htmlFor="storage-custom-endpoint"
           error={errors.endpoint}
-          hint="留空按地域推导 · host:port"
+          hint={t("storage.endpointHint")}
         >
           <Input
             id="storage-custom-endpoint"
@@ -184,7 +198,15 @@ export function AdvancedFields(props: SectionProps) {
             onChange={(event) => patch({ endpoint: event.target.value })}
           />
         </FormField>
-        <FormField label={<>寻址方式{addressing.lock}</>} htmlFor="storage-addressing">
+        <FormField
+          label={
+            <>
+              {t("storage.addressing")}
+              {addressing.lock}
+            </>
+          }
+          htmlFor="storage-addressing"
+        >
           <OptionSelect
             id="storage-addressing"
             value={form.addressing}
@@ -200,7 +222,7 @@ export function AdvancedFields(props: SectionProps) {
             disabled={readOnly}
             onCheckedChange={(checked) => patch({ useSSL: checked })}
           />
-          <Label htmlFor="storage-ssl">使用 HTTPS</Label>
+          <Label htmlFor="storage-ssl">{t("storage.useHttps")}</Label>
         </div>
       </CollapsibleContent>
     </Collapsible>

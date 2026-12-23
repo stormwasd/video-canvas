@@ -1,4 +1,5 @@
 import type { DramaPhase, DramaRatio, DramaStatus } from "@/api/drama/type";
+import i18n from "i18next";
 
 /** 成片比例（宽、高用来画小方块示意） */
 export const RATIOS: { key: Exclude<DramaRatio, "">; w: number; h: number }[] = [
@@ -42,17 +43,17 @@ export const extOf = (name: string): string => {
  */
 export function checkSourceFile(file: Pick<File, "name">): string | null {
   const ext = extOf(file.name);
-  if (ext === "pdf") return "PDF 暂不支持，请转成 txt / md / docx 后再上传";
+  if (ext === "pdf") return i18n.t("presets:start.pdfUnsupported");
   if (!(SOURCE_EXTENSIONS as readonly string[]).includes(ext)) {
-    return "仅支持 txt / md / docx 文件";
+    return i18n.t("presets:start.fileTypesOnly");
   }
   return null;
 }
 
 /** 粘贴文本的本地预检：空白 / 超长 */
 export function checkSourceText(text: string): string | null {
-  if (text.trim().length === 0) return "内容为空，先粘贴剧本或小说正文";
-  if (text.length > SOURCE_MAX_CHARS) return "内容超过 500 万字，请删减后再试";
+  if (text.trim().length === 0) return i18n.t("presets:start.textEmpty");
+  if (text.length > SOURCE_MAX_CHARS) return i18n.t("presets:start.textTooLong");
   return null;
 }
 
@@ -62,19 +63,19 @@ export function dramaStatusLabel(
   phase: DramaPhase = "done",
 ): { text: string; busy: boolean } {
   // 自动规划优先：第一批规划完 status 已是 outlined，但规划还没结束
-  if (phase === "running") return { text: "规划中", busy: true };
-  if (phase === "paused") return { text: "规划已暂停", busy: false };
+  if (phase === "running") return { text: i18n.t("presets:start.planning"), busy: true };
+  if (phase === "paused") return { text: i18n.t("presets:start.planningPaused"), busy: false };
   switch (status) {
     case "analyzing":
-      return { text: "研读中", busy: true };
+      return { text: i18n.t("presets:start.analyzing"), busy: true };
     case "outlined":
-      return { text: "大纲已出", busy: false };
+      return { text: i18n.t("presets:start.outlined"), busy: false };
     case "scripting":
-      return { text: "写剧本中", busy: true };
+      return { text: i18n.t("presets:start.scripting"), busy: true };
     case "ready":
-      return { text: "剧本已就绪", busy: false };
+      return { text: i18n.t("presets:start.ready"), busy: false };
     case "failed":
-      return { text: "失败待重试", busy: false };
+      return { text: i18n.t("presets:start.failed"), busy: false };
   }
 }
 

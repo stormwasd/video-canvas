@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -74,6 +75,7 @@ function OrderSheetBody({
   channels: PaymentChannel[];
   onChanged: () => void;
 }) {
+  const { t } = useTranslation("admin");
   const aliveRef = useAliveRef();
   const [detail, setDetail] = useState<PaymentOrderDetail | null>(null);
   const [status, setStatus] = useState<LoadStatus>("loading");
@@ -112,7 +114,9 @@ function OrderSheetBody({
     return (
       <div className="p-4">
         <EmptyState>
-          <EmptyStateTitle className="text-destructive">订单加载失败</EmptyStateTitle>
+          <EmptyStateTitle className="text-destructive">
+            {t("payment.ui.ordersFailed")}
+          </EmptyStateTitle>
           <EmptyStateActions>
             <Button
               variant="outline"
@@ -122,7 +126,7 @@ function OrderSheetBody({
                 void load();
               }}
             >
-              重试
+              {t("payment.ui.retry")}
             </Button>
           </EmptyStateActions>
         </EmptyState>
@@ -142,7 +146,11 @@ function OrderSheetBody({
     try {
       const result = await queryPaymentOrder(detail.order_no);
       if (!aliveRef.current) return;
-      toast.success(`查单完成：订单${orderStatusTag({ ...detail, status: result.status }).label}`);
+      toast.success(
+        t("payment.ui.queryCompleted", {
+          status: orderStatusTag({ ...detail, status: result.status }).label,
+        }),
+      );
       await load();
       onChanged();
     } catch {
@@ -154,12 +162,12 @@ function OrderSheetBody({
 
   const closeOrder = () =>
     confirm({
-      title: `关闭订单 ${detail.order_no}？`,
+      title: t("payment.ui.closeOrderConfirm", { number: detail.order_no }),
       destructive: true,
-      confirmLabel: "关单",
+      confirmLabel: t("payment.ui.closeOrder"),
       description: (
         <>
-          <p>先向渠道查单，已付款则直接入账，否则关闭。</p>
+          <p>{t("payment.ui.closeOrderDescription")}</p>
           {upstreamWarning && (
             <p className="mt-2 text-amber-700 dark:text-amber-400">{upstreamWarning}</p>
           )}
@@ -168,7 +176,9 @@ function OrderSheetBody({
       onConfirm: async () => {
         const result = await closePaymentOrder(detail.order_no);
         toast.success(
-          `关单完成：订单${orderStatusTag({ ...detail, status: result.status }).label}`,
+          t("payment.ui.closeCompleted", {
+            status: orderStatusTag({ ...detail, status: result.status }).label,
+          }),
         );
         await load();
         onChanged();
@@ -181,38 +191,38 @@ function OrderSheetBody({
     <>
       <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 pb-4">
         {tag.hint && detail.status === "abnormal" && (
-          <Notice tone="danger" title={`异常：${tag.hint}`}>
-            不会自动入账，需人工退款或调整积分
+          <Notice tone="danger" title={t("payment.ui.abnormalTitle", { reason: tag.hint })}>
+            {t("payment.ui.abnormalOrderHint")}
           </Notice>
         )}
         {detail.status === "create_failed" && detail.fail_reason && (
-          <Notice tone="warning" title="渠道下单失败">
+          <Notice tone="warning" title={t("payment.ui.providerOrderFailed")}>
             {detail.fail_reason}
           </Notice>
         )}
 
-        <section aria-label="订单信息">
-          <h3 className="mb-3 text-sm font-semibold">订单信息</h3>
+        <section aria-label={t("payment.ui.orderInfo")}>
+          <h3 className="mb-3 text-sm font-semibold">{t("payment.ui.orderInfo")}</h3>
           <DescriptionList className="grid-cols-2 md:grid-cols-2 2xl:grid-cols-2">
             <DescriptionItem>
-              <DescriptionTerm>用户</DescriptionTerm>
+              <DescriptionTerm>{t("payment.ui.user")}</DescriptionTerm>
               <DescriptionDetails>
                 {detail.username || "—"}
                 <span className="text-muted-foreground text-xs font-normal">#{detail.user_id}</span>
               </DescriptionDetails>
             </DescriptionItem>
             <DescriptionItem>
-              <DescriptionTerm>商品</DescriptionTerm>
+              <DescriptionTerm>{t("payment.ui.product")}</DescriptionTerm>
               <DescriptionDetails>{detail.product_name}</DescriptionDetails>
             </DescriptionItem>
             <DescriptionItem>
-              <DescriptionTerm>应付金额</DescriptionTerm>
+              <DescriptionTerm>{t("payment.ui.amountDue")}</DescriptionTerm>
               <DescriptionDetails className="tabular-nums">
                 {formatYuan(detail.amount_fen)}
               </DescriptionDetails>
             </DescriptionItem>
             <DescriptionItem>
-              <DescriptionTerm>渠道报告实付</DescriptionTerm>
+              <DescriptionTerm>{t("payment.ui.reportedPayment")}</DescriptionTerm>
               <DescriptionDetails
                 className={cn(
                   "tabular-nums",
@@ -225,40 +235,40 @@ function OrderSheetBody({
               </DescriptionDetails>
             </DescriptionItem>
             <DescriptionItem>
-              <DescriptionTerm>到账积分</DescriptionTerm>
+              <DescriptionTerm>{t("payment.ui.creditedCredits")}</DescriptionTerm>
               <DescriptionDetails className="tabular-nums">
                 {formatCredits(detail.credits)}
               </DescriptionDetails>
             </DescriptionItem>
             <DescriptionItem>
-              <DescriptionTerm>状态</DescriptionTerm>
+              <DescriptionTerm>{t("payment.ui.status")}</DescriptionTerm>
               <DescriptionDetails>
                 <Tag tone={tag.tone}>{tag.label}</Tag>
               </DescriptionDetails>
             </DescriptionItem>
             <DescriptionItem>
-              <DescriptionTerm>支付方式</DescriptionTerm>
+              <DescriptionTerm>{t("payment.ui.method")}</DescriptionTerm>
               <DescriptionDetails>
                 {METHOD_LABEL[detail.method] ?? detail.method}
               </DescriptionDetails>
             </DescriptionItem>
             <DescriptionItem>
-              <DescriptionTerm>渠道</DescriptionTerm>
+              <DescriptionTerm>{t("payment.ui.channel")}</DescriptionTerm>
               <DescriptionDetails>
                 {detail.provider_name || detail.provider}
                 <span className="text-muted-foreground text-xs font-normal">
-                  配置 v{detail.channel_version}
+                  {t("payment.ui.configVersion", { version: detail.channel_version })}
                 </span>
               </DescriptionDetails>
             </DescriptionItem>
             <DescriptionItem className="col-span-2">
-              <DescriptionTerm>渠道交易号</DescriptionTerm>
+              <DescriptionTerm>{t("payment.ui.tradeNumber")}</DescriptionTerm>
               <DescriptionDetails className="font-mono text-xs break-all">
                 {detail.provider_trade_no || "—"}
               </DescriptionDetails>
             </DescriptionItem>
             <DescriptionItem className="col-span-2">
-              <DescriptionTerm>到期时间</DescriptionTerm>
+              <DescriptionTerm>{t("payment.ui.expiry")}</DescriptionTerm>
               <DescriptionDetails className="tabular-nums">
                 {formatAbsolute(detail.expires_at)}
               </DescriptionDetails>
@@ -266,8 +276,8 @@ function OrderSheetBody({
           </DescriptionList>
         </section>
 
-        <section aria-label="状态时间线">
-          <h3 className="mb-3 text-sm font-semibold">状态时间线</h3>
+        <section aria-label={t("payment.ui.statusTimeline")}>
+          <h3 className="mb-3 text-sm font-semibold">{t("payment.ui.statusTimeline")}</h3>
           <Timeline>
             {timeline.map((entry) => (
               <TimelineItem key={entry.key}>
@@ -287,15 +297,15 @@ function OrderSheetBody({
           </Timeline>
         </section>
 
-        <section aria-label="渠道通知记录">
+        <section aria-label={t("payment.ui.notifications")}>
           <h3 className="mb-3 text-sm font-semibold">
-            渠道通知记录
+            {t("payment.ui.notifications")}
             <span className="text-muted-foreground ml-1.5 font-normal tabular-nums">
               {detail.notifications.length}
             </span>
           </h3>
           {detail.notifications.length === 0 ? (
-            <p className="text-muted-foreground text-sm">暂无通知</p>
+            <p className="text-muted-foreground text-sm">{t("payment.ui.noNotifications")}</p>
           ) : (
             <ul className="flex flex-col gap-3">
               {detail.notifications.map((note) => {
@@ -331,7 +341,7 @@ function OrderSheetBody({
             onClick={() => void query()}
           >
             {querying && <Loader2 className="animate-spin" />}
-            查单
+            {t("payment.ui.queryOrder")}
           </Button>
         </ReasonTooltip>
         <ReasonTooltip reason={closeReason}>
@@ -340,7 +350,7 @@ function OrderSheetBody({
             disabled={!!closeReason || querying}
             onClick={() => void closeOrder()}
           >
-            关单
+            {t("payment.ui.closeOrder")}
           </Button>
         </ReasonTooltip>
       </SheetFooter>
@@ -369,11 +379,12 @@ export function OrderSheet({
   onClose: () => void;
   onChanged: () => void;
 }) {
+  const { t } = useTranslation("admin");
   return (
     <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
       <SheetContent className="gap-0 data-[side=right]:sm:max-w-[560px]">
         <SheetHeader>
-          <SheetTitle>订单详情</SheetTitle>
+          <SheetTitle>{t("payment.ui.orderDetails")}</SheetTitle>
           <SheetDescription className="font-mono text-xs break-all">{orderNo}</SheetDescription>
         </SheetHeader>
         {orderNo && (

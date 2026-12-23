@@ -73,13 +73,13 @@ func (s *AssetService) Delete(ctx context.Context, userID, id uint64, confirmati
 func (s *AssetService) AudioAvailability(ctx context.Context, userID uint64, ids []uint64) (*model.AssetAudioAvailabilityView, error) {
 	// 1. 限定请求体规模并去重，避免重复查询和过大的批量请求。
 	if len(ids) > MaxAudioAvailabilityIDs {
-		return nil, errcode.ErrInvalidParams.WithMsg("每次最多查询 200 个音色")
+		return nil, errcode.ErrInvalidParams.WithText("errors.asset.voiceLimit", "每次最多查询 200 个音色", nil)
 	}
 	unique := make([]uint64, 0, len(ids))
 	seen := make(map[uint64]bool, len(ids))
 	for _, id := range ids {
 		if id == 0 {
-			return nil, errcode.ErrInvalidParams.WithMsg("音色 ID 必须大于 0")
+			return nil, errcode.ErrInvalidParams.WithText("errors.asset.voiceID", "音色 ID 必须大于 0", nil)
 		}
 		if !seen[id] {
 			seen[id] = true

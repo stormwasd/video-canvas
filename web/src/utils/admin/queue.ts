@@ -1,3 +1,5 @@
+import i18n, { type TFunction } from "i18next";
+
 import type {
   InstanceQueueStat,
   QueueChannel,
@@ -7,26 +9,26 @@ import type {
   ThroughputPoint,
 } from "@/api/admin/queue/type";
 
-/** admin 看「任务队列」页时，并发 / 暂停 / 恢复控件被禁用的原因 */
-export const QUEUE_WRITE_DENY_REASON = "仅运维（super_admin）可修改并发、暂停或恢复队列";
-
-/** admin 看「任务队列」页时，「打开 River UI」被禁用的原因 */
-export const RIVER_UI_DENY_REASON = "仅运维（super_admin）可打开 River UI：它能重试、删除任务";
+/** 纯工具调用默认使用当前语言，组件传入自身订阅的翻译函数。 */
+const queueTranslation = i18n.getFixedT(null, "admin");
 
 /**
  * 并发与暂停控件的禁用原因
  * @param canWrite 当前角色是否可写（super_admin）
  * @returns 不可写时的原因；可写为 null
  */
-export const queueWriteDenyReason = (canWrite: boolean) =>
-  canWrite ? null : QUEUE_WRITE_DENY_REASON;
+export const queueWriteDenyReason = (
+  canWrite: boolean,
+  t: TFunction<"admin"> = queueTranslation,
+) => (canWrite ? null : t("queue.writeDenied"));
 
 /**
  * 「打开 River UI」的禁用原因
  * @param canWrite 当前角色是否可写（super_admin）
  * @returns 不可写时的原因；可写为 null
  */
-export const riverUiDenyReason = (canWrite: boolean) => (canWrite ? null : RIVER_UI_DENY_REASON);
+export const riverUiDenyReason = (canWrite: boolean, t: TFunction<"admin"> = queueTranslation) =>
+  canWrite ? null : t("queue.riverDenied");
 
 /**
  * 校验并发取值：必须是 1 到硬上限的整数（后端同样会校验，越界返回 400）
@@ -34,9 +36,13 @@ export const riverUiDenyReason = (canWrite: boolean) => (canWrite ? null : RIVER
  * @param hardCap 并发硬上限（每实例）
  * @returns 不合法时的原因；合法为 null
  */
-export function validateConcurrency(value: number, hardCap: number): string | null {
-  if (!Number.isInteger(value)) return "并发必须是整数";
-  if (value < 1 || value > hardCap) return `并发范围 1 到 ${hardCap}`;
+export function validateConcurrency(
+  value: number,
+  hardCap: number,
+  t: TFunction<"admin"> = queueTranslation,
+): string | null {
+  if (!Number.isInteger(value)) return t("queue.integer");
+  if (value < 1 || value > hardCap) return t("queue.range", { max: hardCap });
   return null;
 }
 
@@ -69,28 +75,28 @@ export const nextDraft = (value: number, saved: number) => (value === saved ? un
  * @param applied 已生效的实例数
  * @param total 在线实例总数
  */
-export const appliedText = (applied: number, total: number) =>
-  `已生效于 ${applied}/${total} 个实例`;
-
-/**
- * 暂停队列前的确认说明：排队时间照常累计，是暂停的主要代价
- */
-export const PAUSE_CONFIRM_TEXT =
-  "已入队任务保留，但排队时间继续累计，超过排队超时的任务会过期并退款。";
+export const appliedText = (
+  applied: number,
+  total: number,
+  t: TFunction<"admin"> = queueTranslation,
+) => t("queue.applied", { applied, total });
 
 /**
  * 保存失败后给卡片的就地提示
  * @param reason 失败原因
  * @param restored 已还原到的服务端并发
  */
-export const saveFailedText = (reason: string, restored: number) =>
-  `保存失败：${reason}，已还原为 ${restored}`;
+export const saveFailedText = (
+  reason: string,
+  restored: number,
+  t: TFunction<"admin"> = queueTranslation,
+) => t("queue.saveFailed", { reason, restored });
 
 /** 计数格 */
 export type CountCell = {
   /** 计数键 */
   key: keyof QueueCounts;
-  /** 中文标题 */
+  /** 本地化标题 */
   label: string;
   /** 当前数值 */
   value: number;
@@ -102,11 +108,14 @@ export type CountCell = {
  * 队列的四个计数格：排队中、运行中、重试中、近 1 小时丢弃
  * @param counts 各状态计数
  */
-export const countCells = (counts: QueueCounts): CountCell[] => [
-  { key: "waiting", label: "排队中", value: counts.waiting, warn: false },
-  { key: "running", label: "运行中", value: counts.running, warn: false },
-  { key: "retryable", label: "重试中", value: counts.retryable, warn: true },
-  { key: "discarded_1h", label: "近 1 小时丢弃", value: counts.discarded_1h, warn: true },
+export const countCells = (
+  counts: QueueCounts,
+  t: TFunction<"admin"> = queueTranslation,
+): CountCell[] => [
+  { key: "waiting", label: t("queue.waiting"), value: counts.waiting, warn: false },
+  { key: "running", label: t("queue.running"), value: counts.running, warn: false },
+  { key: "retryable", label: t("queue.retryable"), value: counts.retryable, warn: true },
+  { key: "discarded_1h", label: t("queue.discarded_1h"), value: counts.discarded_1h, warn: true },
 ];
 
 /**
@@ -224,18 +233,23 @@ export function throughputBars(points: ThroughputPoint[]): ThroughputBar[] {
 }
 
 /**
- * 秒数显示成“6 分 12 秒”这样的中文时长
+ * 秒数显示成“6 分 12 秒”这样的时长
  * @param seconds 秒；负数按 0
  */
-export function formatDuration(seconds: number): string {
+export function formatDuration(seconds: number, t: TFunction<"admin"> = queueTranslation): string {
   const total = Math.max(0, Math.round(seconds));
-  if (total < 60) return `${total} 秒`;
+  if (total < 60) return t("queue.seconds", { count: total });
   const minutes = Math.floor(total / 60);
   const rest = total % 60;
-  if (minutes < 60) return rest === 0 ? `${minutes} 分` : `${minutes} 分 ${rest} 秒`;
+  if (minutes < 60)
+    return rest === 0
+      ? t("queue.minutes", { count: minutes })
+      : t("queue.minutesSeconds", { minutes, seconds: rest });
   const hours = Math.floor(minutes / 60);
   const restMinutes = minutes % 60;
-  return restMinutes === 0 ? `${hours} 小时` : `${hours} 小时 ${restMinutes} 分`;
+  return restMinutes === 0
+    ? t("queue.hours", { count: hours })
+    : t("queue.hoursMinutes", { hours, minutes: restMinutes });
 }
 
 /** 渠道占用表一行的显示结果 */
@@ -258,16 +272,19 @@ export type ChannelRow = {
  * 渠道占用行：max_running 为 0 表示不限，永远不算满载
  * @param channel 后端的渠道占用
  */
-export function channelRow(channel: QueueChannel): ChannelRow {
+export function channelRow(
+  channel: QueueChannel,
+  t: TFunction<"admin"> = queueTranslation,
+): ChannelRow {
   const limited = channel.max_running > 0;
   return {
     key: channel.key,
     name: channel.name,
-    occupancy: `${channel.occupied} / ${limited ? channel.max_running : "不限"}`,
+    occupancy: `${channel.occupied} / ${limited ? channel.max_running : t("screens.unlimited")}`,
     waiting: channel.waiting,
     oldestWait:
       channel.waiting > 0 && channel.oldest_wait_sec > 0
-        ? formatDuration(channel.oldest_wait_sec)
+        ? formatDuration(channel.oldest_wait_sec, t)
         : null,
     full: limited && channel.occupied >= channel.max_running,
   };
@@ -279,11 +296,15 @@ export function channelRow(channel: QueueChannel): ChannelRow {
  * @param now 当前时间（毫秒）
  * @returns 无法解析时为空串
  */
-export function formatAgo(iso: string, now: number): string {
+export function formatAgo(
+  iso: string,
+  now: number,
+  t: TFunction<"admin"> = queueTranslation,
+): string {
   const time = Date.parse(iso);
   if (Number.isNaN(time)) return "";
   const seconds = Math.max(0, Math.round((now - time) / 1000));
-  return `${formatDuration(seconds)}前`;
+  return t("queue.ago", { duration: formatDuration(seconds, t) });
 }
 
 /** 补零到两位 */
@@ -295,7 +316,11 @@ const pad = (value: number) => String(value).padStart(2, "0");
  * @param now 当前时间（毫秒）
  * @returns 无法解析时为空串
  */
-export function formatStartedAt(iso: string, now: number): string {
+export function formatStartedAt(
+  iso: string,
+  now: number,
+  t: TFunction<"admin"> = queueTranslation,
+): string {
   const time = new Date(iso);
   if (Number.isNaN(time.getTime())) return "";
   const today = new Date(now);
@@ -304,7 +329,9 @@ export function formatStartedAt(iso: string, now: number): string {
     time.getFullYear() === today.getFullYear() &&
     time.getMonth() === today.getMonth() &&
     time.getDate() === today.getDate();
-  return sameDay ? `今天 ${clock}` : `${pad(time.getMonth() + 1)}-${pad(time.getDate())} ${clock}`;
+  return sameDay
+    ? t("queue.todayAt", { time: clock })
+    : `${pad(time.getMonth() + 1)}-${pad(time.getDate())} ${clock}`;
 }
 
 /**

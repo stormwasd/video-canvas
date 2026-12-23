@@ -1,0 +1,3 @@
+[test]
+# 测试前把 i18next 初始化成中文，组件测试照旧按中文文案断言（见 src/tests/setup/i18n.ts）
+preload = ["./src/tests/setup/i18n.ts"]

@@ -131,7 +131,24 @@ describe("接口映射", () => {
       avatarUrl: null,
       createdAt: "2025-03-12T00:00:00Z",
       emailVerifiedAt: null,
+      // 旧版后端没有 locale 字段：当作没选过
+      locale: "",
     });
+  });
+  test("MeView：带上账号里的界面语言", () => {
+    expect(
+      mapMe({
+        id: 1,
+        username: "lin",
+        nickname: "",
+        email: "",
+        role: "user",
+        avatar_url: "",
+        created_at: "2025-03-12T00:00:00Z",
+        email_verified_at: null,
+        locale: "en-US",
+      }).locale,
+    ).toBe("en-US");
   });
   test("统计：snake_case 转 camelCase", () => {
     expect(
@@ -151,4 +168,15 @@ describe("头像上传失败的提示", () => {
       "上传失败：网络异常，请检查后端服务",
     );
   });
+});
+
+test("昵称回退提示随界面语言切换", async () => {
+  const { default: i18n } = await import("i18next");
+  const previous = i18n.language;
+  try {
+    await i18n.changeLanguage("en-US");
+    expect(nicknameState("", "lin").message).toBe("Leave blank to display lin");
+  } finally {
+    await i18n.changeLanguage(previous);
+  }
 });

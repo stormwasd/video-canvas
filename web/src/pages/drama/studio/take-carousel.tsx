@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   animate,
   motion,
@@ -81,6 +82,7 @@ function TakeCard({
   onPick: () => void;
   roleAssetsHref?: string;
 }) {
+  const { t } = useTranslation("presets");
   const offset = useTransform(x, (value) => index * step + value);
   const distance = useTransform(offset, (value) =>
     step > 0 ? Math.min(Math.abs(value) / step, 2) : 0,
@@ -133,12 +135,12 @@ function TakeCard({
             to={roleAssetsHref}
             className="bg-background text-foreground focus-visible:ring-ring absolute right-2 bottom-2 rounded-md px-2.5 py-1.5 text-xs focus-visible:ring-2"
           >
-            去角色资产
+            {t("studio.roleAssets")}
           </Link>
         )}
       {chosen && (
         <span className="bg-primary text-primary-foreground pointer-events-none absolute top-2 left-2 rounded-md px-1.5 py-0.5 text-[11px] font-semibold">
-          采用
+          {t("studio.chosen")}
         </span>
       )}
     </motion.div>
@@ -167,6 +169,7 @@ export function TakeCarousel({
   onChoose: (taskId: string) => void;
   roleAssetsHref?: string;
 }) {
+  const { t } = useTranslation("presets");
   const box = useBoxSize();
   const [focus, setFocus] = useState(() => initialTakeIndex(takes, chosenTaskId));
   const focusRef = useRef(focus);
@@ -239,7 +242,7 @@ export function TakeCarousel({
       ref={box.ref}
       role="group"
       aria-roledescription="carousel"
-      aria-label={`版本 ${focus + 1} / ${takes.length}`}
+      aria-label={t("studio.versions", { number: focus + 1, total: takes.length })}
       tabIndex={0}
       onWheel={onWheel}
       onKeyDown={(event) => {
@@ -295,7 +298,7 @@ export function TakeCarousel({
               key={take.taskId}
               type="button"
               tabIndex={-1}
-              aria-label={`第 ${index + 1} 版`}
+              aria-label={t("studio.version", { number: index + 1 })}
               onClick={() => goTo(index, true)}
               className={cn(
                 "h-1.5 rounded-full transition-all duration-200",

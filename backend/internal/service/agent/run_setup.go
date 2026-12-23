@@ -50,11 +50,12 @@ type PrepareRequest struct {
 	PageContext json.RawMessage `json:"page_context,omitempty"`
 	Message     string          `json:"message"`   // 用户的消息；不传表示续跑，不需要第一条消息
 	MaxSteps    int             `json:"max_steps"` // 写进第一条消息的步数上限，不传取默认 40
+	Locale      string          `json:"locale,omitempty"`
 }
 
 // runSetup 组装模型、系统提示词和工具声明。模型不可用、渠道 Key 没设置、模型配置里没有上下文规格都按「Agent 模型不可用」处理。
 // 技能目录读不出来（数据库故障）不拦住运行，退化成没有目录，模型仍能 skill_search / skill_read。
-func (b *AgentBridge) runSetup(ctx context.Context, run *model.AgentRun, modelKey, mode string, disabled []string) (*RunSetup, error) {
+func (b *AgentBridge) runSetup(ctx context.Context, run *model.AgentRun, modelKey, mode string, disabled []string, locale string) (*RunSetup, error) {
 	snap, _, err := b.resolveModel(ctx, modelKey)
 	if err != nil {
 		return nil, err
@@ -78,9 +79,9 @@ func (b *AgentBridge) runSetup(ctx context.Context, run *model.AgentRun, modelKe
 		tools = slices.DeleteFunc(tools, func(d ToolDecl) bool { return slices.Contains(disabled, d.Name) })
 	}
 	h := b.d.Agent.harness
-	system := prompts.SystemWithSkills(mode, catalog)
+	system := prompts.SystemWithSkillsLocale(mode, catalog, locale)
 	if mode == model.AgentModeAdmin {
-		system = prompts.Admin(modelcfg.JSONSchema())
+		system = prompts.AdminLocale(modelcfg.JSONSchema(), locale)
 	}
 	return &RunSetup{
 		Model:         RunModel{Name: snap.Model.Label, ContextWindow: caps.Context.Window, MaxTokens: caps.Context.Output, Vision: caps.Vision},
@@ -109,7 +110,7 @@ func (b *AgentBridge) PrepareRun(ctx context.Context, rc RunContext, req Prepare
 		return nil, errcode.ErrInvalidParams.WithMsg("max_steps 不能是负数")
 	}
 	run := rc.run()
-	setup, err := b.runSetup(ctx, run, rc.ModelKey, firstNonEmpty(rc.Mode, model.AgentModeAll), b.disabledTools)
+	setup, err := b.runSetup(ctx, run, rc.ModelKey, firstNonEmpty(rc.Mode, model.AgentModeAll), b.disabledTools, req.Locale)
 	if err != nil {
 		return nil, err
 	}

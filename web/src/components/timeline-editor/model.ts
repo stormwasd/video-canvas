@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 import type {
   AudioRole,
   ClipType,
@@ -27,11 +29,13 @@ export const TEXT_DEFAULT_MS = 2000;
 /** 各类附属轨最多几条 */
 export const TRACK_LIMIT = { overlay: 4, text: 4, audio: 6 } as const;
 
-/** 轨道种类的中文名，用在提示里 */
-const KIND_LABEL = { overlay: "叠加轨", text: "字幕轨", audio: "音频轨" } as const;
+/** 轨道种类的名字，用在提示里；调用时按当前语言翻译 */
+const kindLabel = (kind: Exclude<TrackKind, "main">): string =>
+  i18n.t(`timeline:trackKind.${kind}`);
 
-/** 新轨道的默认名字 */
-const NEW_TRACK_NAME = { overlay: "叠加", text: "字幕", audio: "音效" } as const;
+/** 新轨道的默认名字；调用时按当前语言翻译，写进时间线后就是普通数据 */
+const newTrackName = (kind: Exclude<TrackKind, "main">): string =>
+  i18n.t(`timeline:trackName.${kind}`);
 
 /** 叠加轨片段的默认位置：铺满画面 */
 export const DEFAULT_OVERLAY: OverlayParams = { x: 50, y: 50, scale: 100, opacity: 100 };
@@ -73,16 +77,21 @@ const blankTrack = (
 /** 没有任何内容的默认时间线：字幕 → 叠加 → 主轨 → 配音 → BGM */
 export const emptyTimeline = (): EditorTimeline => ({
   tracks: [
-    blankTrack("text1", "text", "字幕"),
-    blankTrack("overlay1", "overlay", "叠加"),
-    blankTrack("main", "main", "主轨"),
-    blankTrack("voice1", "audio", "配音", "voice"),
+    blankTrack("text1", "text", i18n.t("timeline:trackName.text")),
+    blankTrack("overlay1", "overlay", i18n.t("timeline:trackName.overlay")),
+    blankTrack("main", "main", i18n.t("timeline:trackName.main")),
+    blankTrack("voice1", "audio", i18n.t("timeline:trackName.voice"), "voice"),
     blankTrack("music1", "audio", "BGM", "music"),
   ],
 });
 
-/** 没有主轨时（如加载中的空时间线）返回的空主轨；只读，不会被写回时间线 */
-const NO_MAIN: EditorTrack = blankTrack("main", "main", "主轨");
+/** 没有主轨时（如加载中的空时间线）返回的空主轨；只读，不会被写回时间线。名字用 getter 按当前语言翻译 */
+const NO_MAIN: EditorTrack = {
+  ...blankTrack("main", "main", ""),
+  get name() {
+    return i18n.t("timeline:trackName.main");
+  },
+};
 
 /** 主轨；时间线里没有主轨（如还在加载）时返回一条空主轨，调用方不用判空 */
 export const mainTrack = (timeline: EditorTimeline): EditorTrack =>
@@ -233,14 +242,14 @@ export function splitAt(
   makeId: () => string = newId,
 ): { timeline: EditorTimeline; selectId: string } | EditError {
   const found = findClip(timeline, id);
-  if (!found) return { error: "找不到这一段" };
-  if (found.track.locked) return { error: "这条轨已锁定" };
+  if (!found) return { error: i18n.t("timeline:errors.clipNotFound") };
+  if (found.track.locked) return { error: i18n.t("timeline:errors.trackLocked") };
   const { clip } = found;
   const offset = t - clip.startMs;
   const len = clipLength(clip);
-  if (offset <= 0 || offset >= len) return { error: "播放头不在这一段上" };
+  if (offset <= 0 || offset >= len) return { error: i18n.t("timeline:errors.playheadOutside") };
   if (offset < MIN_CLIP_MS || len - offset < MIN_CLIP_MS) {
-    return { error: "离段边缘太近（每段至少 0.5 秒）" };
+    return { error: i18n.t("timeline:errors.tooCloseToEdge") };
   }
   const flat = isFlat(clip);
   const first: EditorClip = { ...clip, outMs: flat ? offset : clip.inMs + offset, fadeOutMs: 0 };
@@ -268,14 +277,15 @@ export function trimToPlayhead(
   side: "left" | "right",
 ): { timeline: EditorTimeline; playhead: number } | EditError {
   const found = findClip(timeline, id);
-  if (!found) return { error: "先选中一段，或把播放头放到段上" };
-  if (found.track.locked) return { error: "这条轨已锁定" };
+  if (!found) return { error: i18n.t("timeline:errors.selectClipOrPlayhead") };
+  if (found.track.locked) return { error: i18n.t("timeline:errors.trackLocked") };
   const { clip } = found;
   const offset = t - clip.startMs;
   const len = clipLength(clip);
-  if (offset <= 0 || offset >= len) return { error: "播放头要落在这一段中间" };
+  if (offset <= 0 || offset >= len)
+    return { error: i18n.t("timeline:errors.playheadMustBeInside") };
   const keep = side === "left" ? len - offset : offset;
-  if (keep < MIN_CLIP_MS) return { error: "裁完不足 0.5 秒，请改用删除" };
+  if (keep < MIN_CLIP_MS) return { error: i18n.t("timeline:errors.trimTooShort") };
   const flat = isFlat(clip);
   let next: EditorClip;
   if (side === "left") {
@@ -351,15 +361,15 @@ export function moveAttached(
 ): { timeline: EditorTimeline } | EditError {
   const found = findClip(timeline, id);
   const target = timeline.tracks.find((track) => track.id === trackId);
-  if (!found || !target) return { error: "找不到这一段" };
-  if (found.track.kind === "main") return { error: "主轨的片段请拖动排序" };
-  if (found.track.locked || target.locked) return { error: "这条轨已锁定" };
+  if (!found || !target) return { error: i18n.t("timeline:errors.clipNotFound") };
+  if (found.track.kind === "main") return { error: i18n.t("timeline:errors.mainDragToReorder") };
+  if (found.track.locked || target.locked) return { error: i18n.t("timeline:errors.trackLocked") };
   if (target.kind !== found.track.kind || !accepts(target.kind, found.clip.type)) {
-    return { error: "这类片段不能放到这条轨" };
+    return { error: i18n.t("timeline:errors.wrongTrack") };
   }
   const start = Math.max(0, Math.round(startMs));
   if (overlapsAt(target, start, clipLength(found.clip), id)) {
-    return { error: "这里已有片段，换个位置" };
+    return { error: i18n.t("timeline:errors.occupied") };
   }
   const moved = { ...found.clip, startMs: start };
   const without = withTrack(timeline, found.track.id, (track) => ({
@@ -403,10 +413,12 @@ export function addAttached(
   clip: EditorClip,
 ): { timeline: EditorTimeline } | EditError {
   const track = timeline.tracks.find((item) => item.id === trackId);
-  if (!track || track.kind === "main") return { error: "这类片段不能放到这条轨" };
-  if (track.locked) return { error: "这条轨已锁定" };
-  if (!accepts(track.kind, clip.type)) return { error: "这类片段不能放到这条轨" };
-  if (overlapsAt(track, clip.startMs, clipLength(clip))) return { error: "这里已有片段，换个位置" };
+  if (!track || track.kind === "main") return { error: i18n.t("timeline:errors.wrongTrack") };
+  if (track.locked) return { error: i18n.t("timeline:errors.trackLocked") };
+  if (!accepts(track.kind, clip.type)) return { error: i18n.t("timeline:errors.wrongTrack") };
+  if (overlapsAt(track, clip.startMs, clipLength(clip))) {
+    return { error: i18n.t("timeline:errors.occupied") };
+  }
   const placed = clampClip({
     ...clip,
     overlay: track.kind === "overlay" ? (clip.overlay ?? DEFAULT_OVERLAY) : null,
@@ -423,16 +435,17 @@ export function addTrack(
   timeline: EditorTimeline,
   kind: TrackKind,
 ): { timeline: EditorTimeline; trackId: string } | EditError {
-  if (kind === "main") return { error: "不能新增这种轨道" };
+  if (kind === "main") return { error: i18n.t("timeline:errors.cannotAddTrack") };
   const count = timeline.tracks.filter((track) => track.kind === kind).length;
-  if (count >= TRACK_LIMIT[kind])
-    return { error: `${KIND_LABEL[kind]}最多 ${TRACK_LIMIT[kind]} 条` };
-  const track = blankTrack(
-    newId("tk"),
-    kind,
-    NEW_TRACK_NAME[kind],
-    kind === "audio" ? "sfx" : null,
-  );
+  if (count >= TRACK_LIMIT[kind]) {
+    return {
+      error: i18n.t("timeline:errors.trackLimit", {
+        kind: kindLabel(kind),
+        count: TRACK_LIMIT[kind],
+      }),
+    };
+  }
+  const track = blankTrack(newId("tk"), kind, newTrackName(kind), kind === "audio" ? "sfx" : null);
   const tracks = [...timeline.tracks];
   if (kind === "overlay") {
     const first = tracks.findIndex((item) => item.kind === "overlay");
@@ -497,7 +510,7 @@ export const textClip = (startMs: number, makeId: () => string = newId): EditorC
   fadeInMs: 0,
   fadeOutMs: 0,
   overlay: null,
-  text: { text: "新字幕", style: "subtitle", pos: "bottom", size: 100 },
+  text: { text: i18n.t("timeline:newSubtitle"), style: "subtitle", pos: "bottom", size: 100 },
   host: null,
 });
 

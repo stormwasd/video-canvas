@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 
@@ -8,7 +9,7 @@ import { ReasonTooltip } from "@/components/admin-ui/reason-tooltip";
 import { Button } from "@/components/ui/button";
 import { SheetFooter } from "@/components/admin-ui/sheet";
 import { errorMessage } from "@/utils/admin/errors";
-import { OPS_ONLY_REASON } from "@/utils/admin/payment/channel";
+import { opsOnlyReason } from "@/utils/admin/payment/channel";
 import { formatAbsolute } from "@/utils/admin/user-rules";
 
 import { useAliveRef } from "../use-admin";
@@ -42,6 +43,7 @@ export function ChannelValidateStep({
   onNext: () => void;
   replace: (view: PaymentChannel) => void;
 }) {
+  const { t } = useTranslation("admin");
   const aliveRef = useAliveRef();
   const [validating, setValidating] = useState(false);
   const [result, setResult] = useState<ValidateResult | null>(null);
@@ -57,7 +59,8 @@ export function ChannelValidateStep({
       setResult({ kind: "ok", probeSkipped: view.probe_skipped });
     } catch (error) {
       // 全局 toast 已弹，这里把原因翻译成面板内的就地提示
-      if (aliveRef.current) setResult({ kind: "fail", message: errorMessage(error, "校验失败") });
+      if (aliveRef.current)
+        setResult({ kind: "fail", message: errorMessage(error, t("payment.ui.validationFailed")) });
     } finally {
       if (aliveRef.current) setValidating(false);
     }
@@ -70,43 +73,45 @@ export function ChannelValidateStep({
         {validating && (
           <div className="text-muted-foreground flex items-center gap-2 text-sm" role="status">
             <Loader2 className="size-4 animate-spin" />
-            校验中…
+            {t("payment.ui.validating")}
           </div>
         )}
         {result?.kind === "ok" && (
           <>
-            <Notice tone="success">校验通过</Notice>
+            <Notice tone="success">{t("payment.ui.validationPassed")}</Notice>
             {result.probeSkipped && (
-              <Notice tone="warning">无法在线校验，启用后请先小额实单测试</Notice>
+              <Notice tone="warning">{t("payment.ui.offlineValidationHint")}</Notice>
             )}
           </>
         )}
         {result?.kind === "fail" && (
-          <Notice tone="danger" title="校验未通过">
+          <Notice tone="danger" title={t("payment.ui.validationNotPassed")}>
             {result.message}
           </Notice>
         )}
         {!result && !validating && channel.validated && (
-          <Notice tone="success">已于 {formatAbsolute(channel.validated_at)} 通过校验</Notice>
+          <Notice tone="success">
+            {t("payment.ui.validatedAt", { time: formatAbsolute(channel.validated_at) })}
+          </Notice>
         )}
       </div>
       <SheetFooter className="flex-row justify-end border-t">
         <Button variant="outline" className="mr-auto" onClick={onBack}>
-          上一步
+          {t("payment.ui.previous")}
         </Button>
-        <ReasonTooltip reason={canWrite ? null : OPS_ONLY_REASON}>
+        <ReasonTooltip reason={canWrite ? null : opsOnlyReason()}>
           <Button
             variant={channel.validated ? "outline" : "default"}
             disabled={!canWrite || validating}
             onClick={() => void validate()}
           >
             {validating && <Loader2 className="animate-spin" />}
-            {channel.validated ? "重新校验" : "开始校验"}
+            {channel.validated ? t("payment.ui.revalidate") : t("payment.ui.startValidation")}
           </Button>
         </ReasonTooltip>
-        <ReasonTooltip reason={channel.validated ? null : "请先通过校验"}>
+        <ReasonTooltip reason={channel.validated ? null : t("payment.ui.validateFirst")}>
           <Button disabled={!channel.validated || validating} onClick={onNext}>
-            下一步
+            {t("payment.ui.next")}
           </Button>
         </ReasonTooltip>
       </SheetFooter>

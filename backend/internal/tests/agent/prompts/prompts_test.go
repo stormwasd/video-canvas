@@ -292,3 +292,17 @@ func TestPrompts_ShowCardRule(t *testing.T) {
 		t.Error("后台提示词应点明插件、渠道、模型的关系与状态用 summary 卡表达")
 	}
 }
+
+func TestReplyLanguage(t *testing.T) {
+	for name, prompt := range map[string]string{
+		"canvas": prompts.SystemWithSkillsLocale("all", nil, "en-US"),
+		"admin":  prompts.AdminLocale(nil, "en-US"),
+	} {
+		if !strings.Contains(prompt, "Reply concisely in English") || strings.Contains(prompt, "回复用中文") {
+			t.Errorf("%s: English prompt must contain only the English reply instruction", name)
+		}
+	}
+	if !strings.Contains(prompts.SystemWithSkills("all", nil), "回复用中文") {
+		t.Fatal("default canvas prompt must retain the Chinese reply instruction")
+	}
+}

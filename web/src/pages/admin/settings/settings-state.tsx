@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { EmptyState, EmptyStateActions, EmptyStateTitle } from "@/components/admin-ui/empty-state";
 
@@ -17,12 +18,13 @@ export function SettingsSkeleton() {
  * @param onRetry 重试
  */
 export function SettingsError({ onRetry }: { onRetry: () => void }) {
+  const { t } = useTranslation("admin");
   return (
     <EmptyState>
-      <EmptyStateTitle className="text-destructive">加载失败</EmptyStateTitle>
+      <EmptyStateTitle className="text-destructive">{t("shell.loadFailed")}</EmptyStateTitle>
       <EmptyStateActions>
         <Button variant="outline" size="sm" onClick={onRetry}>
-          重试
+          {t("shell.retry")}
         </Button>
       </EmptyStateActions>
     </EmptyState>

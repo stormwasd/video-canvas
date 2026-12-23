@@ -108,3 +108,17 @@
 - 入口之间只允许在「提交到哪里、结果往哪放」上不同：画布放进节点，对话放进记录。
 - 新增入口时：在 gateway 里加一个 `submitXxxTasks`，内部复用 `submitWithRetry` 和 `acceptTasks`。
 - `src/tests/utils/tasks/gateway-guard.test.ts` 会检查：除 gateway 外没有代码直接调用 `createGenerationTask`、`cancelGenerationTask`、`submitConversationRecord`、`submitWithRetry`，`handleTaskView` 只有 gateway 和 `utils/ws` 能调用。
+
+## 8. 国际化：界面文案走 t()
+
+界面支持简体中文和英文（设计见 `docs/design/国际化/国际化.md`，用词见 `docs/i18n/glossary.md`）。
+
+- 文案放在 `src/locales/<语言>/<命名空间>.json`：中文是源语言，英文的 key 必须和中文完全一致，`{{占位}}`、`$t(引用)`、`<标签>` 也要一致。新增命名空间时，同时登记到 `src/i18n/index.ts` 的 `NAMESPACES` 和 `src/i18n/i18next.d.ts`。
+- 组件里用 `const { t } = useTranslation("auth")`。要用其他命名空间的 key（比如品牌名 `common:brand.name`）时，写成 `useTranslation(["auth", "common"])`，否则类型检查不过。key 用英文语义的小驼峰，按组件分组，不要拿中文原文当 key。
+- 模块顶层不能把翻译结果算好存成常量，那样切换语言后不会更新。常量里只存 key，到渲染时再 `t()`；或者用 getter（见 `constants/creation.ts`）。在渲染或事件处理时才调用的工具函数，可以直接 `import i18n from "i18next"` 再调 `i18n.t()`。
+- 不要用 `useState` 或 `useMemo` 缓存翻译后的文案。要缓存就缓存原始值（比如小时数），每次渲染时再翻译。
+- 不要拿界面文案做逻辑判断，比如 `hint.startsWith("余额")`，换了语言就会失效。改成判断数据本身。
+- 日期、相对时间、数字、时长一律用 `src/i18n/format.ts`，不要手拼“分钟前”“10月9日”。
+- 品牌名写成 `t("common:brand.name")`（中文是连镜，英文是 Kule），不要写死。
+- `i18n-migrated.json` 列出的文件不能写死中文文案，`bun run i18n:check` 会检查（CI 也会跑）。注释和 `console.*` 不算。确实需要保留的行，加 `// i18n-ignore: 原因`。迁移完一个模块，就把它加进这份清单。
+- 测试运行前会把 i18n 初始化成中文（`bunfig.toml` 预加载 `src/tests/setup/i18n.ts`），组件测试照常按中文断言。要测英文时，在用例里调 `i18n.changeLanguage("en-US")`，结束后切回中文。

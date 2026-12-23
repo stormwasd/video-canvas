@@ -50,7 +50,7 @@ type DramaPreflightView struct {
 func (s *DramaService) Preflight(ctx context.Context, userID uint64, req *DramaPreflightInput) (*DramaPreflightView, error) {
 	// 1. 先对提取原文执行五百万字上限，不能依靠去噪绕过限制。
 	if req.Filename != "" && strings.TrimSpace(req.Text) != "" {
-		return nil, errcode.ErrDramaSourceInvalid.WithMsg("文件和文本只能选一个")
+		return nil, errcode.ErrDramaSourceInvalid.WithText("errors.drama.oneSource", "文件和文本只能选一个", nil)
 	}
 	filename, data := req.Filename, req.Data
 	if filename == "" {
@@ -160,7 +160,7 @@ func (s *DramaService) estimateSource(ctx context.Context, p drama.PreflightResu
 		end = len(p.Units)
 	}
 	if end < 1 || end > len(p.Units) {
-		return nil, errcode.ErrInvalidParams.WithMsg("规划范围超出原文单元")
+		return nil, errcode.ErrInvalidParams.WithText("errors.drama.planningRange", "规划范围超出原文单元", nil)
 	}
 	if seconds == 0 {
 		seconds = 60
@@ -251,7 +251,7 @@ func dramaBatchBudget(snap *provider.Snapshot, choices ...model.DramaPromptSetti
 func checkUnitsFit(snap *provider.Snapshot, units []drama.Unit, choices ...model.DramaPromptSetting) error {
 	budget := dramaBatchBudget(snap, choices...)
 	if budget <= 0 {
-		return errcode.ErrDramaContext.WithMsg("这个模型的上下文太小，放不下提示词，请换上下文更大的模型")
+		return errcode.ErrDramaContext.WithText("errors.drama.contextPromptLimit", "这个模型的上下文太小，放不下提示词，请换上下文更大的模型", nil)
 	}
 	longest, n := drama.LongestUnit(units)
 	if n <= budget {
@@ -261,7 +261,7 @@ func checkUnitsFit(snap *provider.Snapshot, units []drama.Unit, choices ...model
 	if name == "" {
 		name = fmt.Sprintf("第 %d 段", longest.No)
 	}
-	return errcode.ErrDramaContext.WithMsg(fmt.Sprintf("「%s」约 %d 字，超过这个模型一次能读的 %d 字，请换上下文更大的模型", name, n, budget))
+	return errcode.ErrDramaContext.WithText("errors.drama.contextSourceLimit", "「{{name}}」约 {{length}} 字，超过这个模型一次能读的 {{budget}} 字，请换上下文更大的模型", map[string]any{"name": name, "length": n, "budget": budget})
 }
 
 // unitModels 复制纯单元到模型，目录不带正文。

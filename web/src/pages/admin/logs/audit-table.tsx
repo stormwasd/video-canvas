@@ -1,5 +1,6 @@
 import { Eye } from "lucide-react";
 import type { KeyboardEvent } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { AuditItem } from "@/api/admin/logs/type";
 import { TableSkeletonRows } from "@/components/admin-ui/table-skeleton-rows";
@@ -49,6 +50,7 @@ function AuditTable({
   loading: boolean;
   onOpen: (item: AuditItem) => void;
 }) {
+  const { t } = useTranslation("admin");
   const now = useNow(false);
   const onKey = (event: KeyboardEvent, item: AuditItem) => {
     if (event.target !== event.currentTarget) return;
@@ -61,12 +63,12 @@ function AuditTable({
     <Table data-slot="audit-table">
       <TableHeader>
         <TableRow className="bg-muted/50 hover:bg-muted/50">
-          <TableHead className="pl-4">时间</TableHead>
-          <TableHead>操作者</TableHead>
-          <TableHead>动作</TableHead>
-          <TableHead>对象</TableHead>
-          <TableHead>变化</TableHead>
-          <TableHead className="pr-4 text-right">操作</TableHead>
+          <TableHead className="pl-4">{t("audit.time")}</TableHead>
+          <TableHead>{t("audit.actor")}</TableHead>
+          <TableHead>{t("audit.action")}</TableHead>
+          <TableHead>{t("audit.target")}</TableHead>
+          <TableHead>{t("audit.changes")}</TableHead>
+          <TableHead className="pr-4 text-right">{t("audit.operations")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -74,9 +76,9 @@ function AuditTable({
           <TableSkeletonRows columns={6} rows={8} />
         ) : (
           items.map((item) => {
-            const actor = auditActorView(item.actor_id, item.actor_name);
-            const action = actionView(item.action);
-            const target = auditTargetView(item);
+            const actor = auditActorView(item.actor_id, item.actor_name, t);
+            const action = actionView(item.action, t);
+            const target = auditTargetView(item, t);
             const summary = auditSummary(item.action, item.detail_json);
             return (
               <TableRow
@@ -101,7 +103,7 @@ function AuditTable({
                     main={
                       <span className="inline-flex items-center gap-1.5">
                         {actor.name}
-                        {actor.auto && <Tag>自动</Tag>}
+                        {actor.auto && <Tag>{t("screens.auto")}</Tag>}
                       </span>
                     }
                     sub={auditActorRole(item.actor_id)}
@@ -112,7 +114,7 @@ function AuditTable({
                     main={
                       <span className="inline-flex flex-wrap items-center gap-1.5">
                         {action.label}
-                        {action.legacy && <Tag>历史</Tag>}
+                        {action.legacy && <Tag>{t("screens.legacy")}</Tag>}
                       </span>
                     }
                     sub={
@@ -152,7 +154,7 @@ function AuditTable({
                     onKeyDown={(event) => event.stopPropagation()}
                   >
                     <Eye />
-                    详情
+                    {t("screens.details")}
                   </Button>
                 </TableCell>
               </TableRow>

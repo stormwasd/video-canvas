@@ -207,8 +207,9 @@ test("prepare：POST /runs/prepare，请求体 message 和 max_steps；不传请
     const r = await p.prepare(rc, { message: "拆分镜", max_steps: 30 });
     assert.equal(r.system_prompt, "你是小镜");
     assert.deepEqual(f.seen[0].body, { message: "拆分镜", max_steps: 30 });
-    await p.prepare(rc);
+    await p.prepare({ ...rc, locale: "en-US" });
     assert.deepEqual(f.seen[1].body, {});
+    assert.equal(f.seen[1].headers["accept-language"], "en-US");
   }));
 
 test("审批三接口：propose / resolve / execute 的路径和请求体；审批 id 是字符串", () =>

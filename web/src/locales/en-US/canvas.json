@@ -1,0 +1,565 @@
+{
+  "characterUi": {
+    "namedPlayPause": "{{label}} (click to preview or pause)",
+    "pauseNamed": "Pause preview: {{label}}",
+    "pauseVoice": "Pause preview",
+    "playNamed": "Preview voice: {{label}}",
+    "playVoice": "Preview voice",
+    "addExtraCount": "Add extra images ({{count}}/{{max}})",
+    "episodeRange": "Episode(s) {{episodes}}",
+    "episodeSource": "Source drama · {{source}}",
+    "listSeparator": ", ",
+    "noAppearanceYet": "No appearance yet",
+    "viewCharacter": "View character",
+    "withVoice": "With voice",
+    "detailsAndVoice": "Character details and voice",
+    "playPause": "Click to preview or pause",
+    "generateAppearanceHint": "Select the card and enter a prompt to generate an appearance",
+    "directGenerationHint": "Or select the card and generate below",
+    "openVoiceDetails": "Voice: open detailed settings",
+    "addExtra": "Add extra image",
+    "editCharacter": "Edit character card",
+    "editCharacterHint": "Edit character card (or double-click the node)",
+    "episodesLabel": "Appears in episodes: ",
+    "uncategorized": "Uncategorized",
+    "allEpisodes": "All episodes",
+    "notRecorded": "Not recorded",
+    "canvasEpisodes": "Episodes used on this canvas",
+    "extraLabel": "{{name}} extra image {{number}}",
+    "extraLimit": "Up to {{max}} extra images",
+    "previewExtra": "Enlarge extra image {{number}}",
+    "cancelProgress": "{{progress}}% · Cancel",
+    "generationProgress": "Generating {{progress}}%",
+    "upload": "Upload",
+    "generateAI": "AI generation",
+    "library": "Asset library",
+    "voiceUnavailable": "Voice reference unavailable",
+    "unavailableSuffix": "· Unavailable",
+    "pause": "Pause",
+    "play": "Preview",
+    "audio": "Audio",
+    "voice": "Voice",
+    "extra": "Extra image",
+    "detail": "Character details",
+    "detailDescription": "Edit character name, appearance name, extra images and voice",
+    "previewMain": "Enlarge appearance image",
+    "preview": "Enlarge preview",
+    "uploadingEllipsis": "Uploading…",
+    "noAppearance": "No appearance yet",
+    "replaceUpload": "Replace by upload",
+    "replaceLibrary": "Replace from library",
+    "history": "History",
+    "humans": "Real-person library",
+    "importHuman": "Import from real-person library",
+    "importHumanHint": "Import from real-person library (replace main and extra images)",
+    "selectExtra": "Select extra images from library",
+    "mainFirst": "Add a main image first",
+    "selectLibrary": "Select from library",
+    "removeExtra": "Remove extra image",
+    "uploadExtra": "Upload extra image",
+    "characterName": "Character name",
+    "appearanceName": "Appearance name",
+    "episodes": "Appears in episodes",
+    "sound": "Voice",
+    "uploading": "Uploading",
+    "bindExisting": "Link existing voice",
+    "noVoice": "No voice yet",
+    "deleteVoice": "Delete voice",
+    "voicePrompt": "Describe the voice and include a sample line, e.g. a young female voice, low pitch, slow pace and gentle endings: “I am back.”",
+    "loading": "Loading…",
+    "noAudioModel": "No audio model",
+    "cancel": "Cancel",
+    "voiceAfterImage": "Generate voice after the image is ready",
+    "retry": "Retry",
+    "regenerate": "Regenerate",
+    "generateVoice": "Generate voice",
+    "appearance": "Appearance image",
+    "pickMain": "Select main appearance image",
+    "pickExtra": "Select extra image",
+    "pickVoice": "Select voice audio",
+    "alreadyMain": "Already the main image",
+    "alreadyAdded": "Already added",
+    "confirm": "Confirm",
+    "generating": "Generating",
+    "canceled": "Canceled",
+    "current": "Current",
+    "useVoice": "Use as voice",
+    "versions": "Version history"
+  },
+  "cutNode": {
+    "coverUnavailable": "Cover unavailable",
+    "cover": "Edit cover",
+    "output": "Final video output",
+    "audioOnly": "Audio only",
+    "noVisual": "No visible footage",
+    "empty": "Timeline is empty",
+    "summary_one": "{{count}} clip · {{duration}}",
+    "summary_other": "{{count}} clips · {{duration}}",
+    "exporting": "Exporting",
+    "openEditor": "Open editor"
+  },
+  "selectionFan": {
+    "label": "Generate using selected nodes",
+    "hint": "Drag or click to generate using selected nodes"
+  },
+  "groupToolbar": {
+    "red": "Red",
+    "orange": "Orange",
+    "yellow": "Yellow",
+    "green": "Green",
+    "cyan": "Cyan",
+    "blue": "Blue",
+    "purple": "Purple",
+    "pink": "Pink",
+    "none": "None",
+    "color": "Color",
+    "background": "Background color",
+    "labelColor": "Label color",
+    "arrange": "Arrange layout",
+    "ungroup": "Ungroup",
+    "ungroupHint": "Ungroup this group and keep nodes in place",
+    "delete": "Delete group",
+    "deleteHint": "Delete group and its nodes",
+    "swatchLabel": "{{label}}: {{color}}"
+  },
+  "addNodeMenu": {
+    "items": {
+      "image": {
+        "title": "Image generation",
+        "description": "Generate an image"
+      },
+      "video": {
+        "title": "Video generation",
+        "description": "Generate a video"
+      },
+      "script": {
+        "title": "Text",
+        "description": "Write a prompt"
+      },
+      "audio": {
+        "title": "Audio",
+        "description": "Generate audio"
+      },
+      "director": {
+        "title": "Director Studio",
+        "description": "Design scenes and shots"
+      },
+      "character": {
+        "title": "Character card",
+        "description": "Create a character"
+      },
+      "storyboard": {
+        "title": "Storyboard",
+        "description": "Manage shots"
+      },
+      "cut": {
+        "title": "Trim",
+        "description": "Trim a video"
+      }
+    }
+  },
+  "paste": {
+    "pastedImage": "Pasted image"
+  },
+  "importedRelations": {
+    "outsideScope": "The other endpoint was outside the import scope",
+    "incompatible": "The original edge was incompatible with canvas rules",
+    "promptOutsideScope": "A node referenced by the prompt was not imported",
+    "referenceOutsideScope": "A referenced node was not imported",
+    "legacy": "Original relation record",
+    "unknownNode": "Unknown node",
+    "copied": "Relation record copied",
+    "copyFailed": "Could not copy",
+    "title": "Import details",
+    "summary": "Original relations kept · {{count}}",
+    "copy": "Copy record"
+  },
+  "cutEditor": {
+    "saving": "Saving",
+    "saved": "Saved",
+    "loading": "Loading",
+    "error": "Save failed · Retry",
+    "conflict": "Conflict",
+    "ended": "Session ended",
+    "backToCanvas": "Back to canvas",
+    "exporting": "Exporting…",
+    "export": "Export to canvas",
+    "opening": "Opening trim editor…"
+  },
+  "selectionToolbar": {
+    "activeDescription": "Approved by a channel",
+    "unknown": "Unknown",
+    "retryQuery": "Status unknown. Retry query",
+    "checking": "Checking",
+    "filingChecking": "Checking filing status",
+    "unfiled": "To file",
+    "batchLimit": "At most {{limit}} images per batch. Narrow the selection",
+    "batchFile": "File {{count}} images",
+    "attention": "Needs attention",
+    "handleIssues": "Handle issues",
+    "inProgress": "In progress",
+    "viewProgress": "View progress",
+    "active": "Filed",
+    "viewFiling": "View filing",
+    "generating": "Generating",
+    "noResult": "Awaiting image",
+    "noFilingImage": "No images can be filed",
+    "arrangeRow": "Arrange horizontally",
+    "arrangeColumn": "Arrange vertically",
+    "arrangeGrid": "Arrange as grid",
+    "countUnit": "images",
+    "noDownload": "The selected nodes have no downloadable media",
+    "deleted": "Deleted {{count}} nodes",
+    "undo": "{{shortcut}} to undo",
+    "nodeCount": "{{count}} nodes",
+    "group": "Group",
+    "arrange": "Arrange layout",
+    "copy": "Copy",
+    "copySelected": "Copy selected nodes",
+    "delete": "Delete",
+    "deleteSelected": "Delete selected nodes"
+  },
+  "audioPlayer": {
+    "progress": "Playback progress",
+    "loading": "Loading",
+    "pause": "Pause",
+    "play": "Play"
+  },
+  "doodleOverlay": {
+    "empty": "Nothing annotated yet",
+    "uploadFailed": "Couldn't upload the annotated image. You can retry on the node.",
+    "saveFailed": "Couldn't save. Try again later."
+  },
+  "doodleStage": {
+    "loadFailed": "Couldn't load the annotation tool. Check your network and try again.",
+    "loading": "Loading annotation canvas"
+  },
+  "doodleToolbar": {
+    "tools": {
+      "pen": "Pen",
+      "rect": "Box",
+      "text": "Text"
+    },
+    "undo": "Undo",
+    "nothingToUndo": "Nothing to undo",
+    "redo": "Redo",
+    "nothingToRedo": "Nothing to redo",
+    "toolbar": "Image annotation toolbar",
+    "close": "Close annotation",
+    "closeHint": "Close annotation (without saving)",
+    "title": "Annotate",
+    "color": "Color",
+    "colorOption": "Color {{color}}",
+    "width": "Stroke width",
+    "save": "Save",
+    "saveHint": "Save as a new image node"
+  },
+  "lightboxVideo": {
+    "play": "Play (Space)",
+    "pause": "Pause (Space)",
+    "progress": "Playback progress",
+    "speed": "Playback speed",
+    "loop": "Loop",
+    "unmute": "Unmute (M)",
+    "mute": "Mute (M)"
+  },
+  "mediaLightbox": {
+    "imageFailed": "Couldn't load the original image",
+    "retry": "Retry",
+    "videoFailed": "Can't play this video",
+    "loadingVideo": "Loading video…",
+    "loadingImage": "Loading original image…",
+    "title": "Media preview",
+    "download": "Download original file",
+    "closeHint": "Close (Esc)",
+    "close": "Close",
+    "prevHint": "Previous (←)",
+    "prev": "Previous",
+    "nextHint": "Next (→)",
+    "next": "Next",
+    "countLabel": "Nearby nodes",
+    "switch": "Switch",
+    "locate": "Go to node"
+  },
+  "mediaPreview": {
+    "imageFailed": "Couldn't load image"
+  },
+  "nodeImage": {
+    "unavailable": "Media unavailable"
+  },
+  "nodeVideoBody": {
+    "processing": "Processing",
+    "uploading": "Uploading",
+    "saving": "Upload complete. Saving…"
+  },
+  "officialVoicePicker": {
+    "library": "Voice library",
+    "empty": "No voices yet",
+    "loading": "Loading…",
+    "voice": "Voice"
+  },
+  "textEditorDialog": {
+    "toolbar": {
+      "heading1": "Heading 1",
+      "heading2": "Heading 2",
+      "heading3": "Heading 3",
+      "bold": "Bold",
+      "italic": "Italic",
+      "strike": "Strikethrough",
+      "code": "Inline code",
+      "bulletList": "Bulleted list",
+      "orderedList": "Numbered list",
+      "blockquote": "Quote",
+      "divider": "Divider",
+      "undo": "Undo",
+      "redo": "Redo"
+    },
+    "contentLabel": "Text content",
+    "clipped_one": "The text was too long. Only the first {{count}} character was saved.",
+    "clipped_other": "The text was too long. Only the first {{count}} characters were saved."
+  },
+  "trimOverlay": {
+    "uploadFailed": "Couldn't upload the trimmed clip. You can retry on the node.",
+    "confirmAbort": "Stop encoding? The encoded part won't be kept."
+  },
+  "trimPanel": {
+    "inPoint": "In point",
+    "outPoint": "Out point",
+    "title": "Trim video",
+    "abortEncoding": "Stop encoding",
+    "close": "Close",
+    "closeTrim": "Close trim",
+    "loading": "Loading…",
+    "keepAudio": "Keep audio",
+    "removeAudio": "Remove audio",
+    "noAudio": "This video has no audio",
+    "muteTrack": "Remove audio track",
+    "confirm": "Confirm trim",
+    "encoding": "Encoding {{progress}}%"
+  },
+  "trimStage": {
+    "unreadable": "Can't read video frames",
+    "play": "Play",
+    "pause": "Pause",
+    "unmute": "Unmute preview",
+    "mute": "Mute preview"
+  },
+  "useCanvasExport": {
+    "cancelled": "Export canceled"
+  },
+  "useCanvasImport": {
+    "cancelled": "Import canceled",
+    "imported": "Imported \"{{title}}\""
+  },
+  "useFillUpload": {
+    "onlyEmptyNode": "You can only upload to an empty node",
+    "kindMismatch": "This media type doesn't match the node",
+    "imageBusy": "This image is still generating or uploading. Replace it when it's done.",
+    "imageOnly": "This node only accepts images",
+    "someRejected_one": "{{count}} file wasn't accepted: {{reason}}",
+    "someRejected_other": "{{count}} files weren't accepted: {{reason}}",
+    "someRejected": "someRejected"
+  },
+  "useFrameNodes": {
+    "uploadFailedOne": "Couldn't upload the frame. You can retry on the node.",
+    "uploadFailedMany_one": "Couldn't upload {{count}} frame. You can retry on the node.",
+    "uploadFailedMany_other": "Couldn't upload {{count}} frames. You can retry on the nodes.",
+    "busy": "Capturing. Please wait.",
+    "failed": "Couldn't capture the frame. Try again later.",
+    "uploadFailedMany": "uploadFailedMany"
+  },
+  "useGridSplitNodes": {
+    "busy": "Splitting. Please wait.",
+    "failedOne": "1 tile couldn't be processed. You can retry on the node.",
+    "failedMany_one": "{{count}} tile couldn't be processed. You can retry on the node.",
+    "failedMany_other": "{{count}} tiles couldn't be processed. You can retry on the nodes.",
+    "failedMany": "failedMany"
+  },
+  "cutExport": {
+    "label": "{{label}} · Final cut"
+  },
+  "cutTimeline": {
+    "broken": "Media unavailable",
+    "noAdopted": "No version selected",
+    "canvasMedia": "Canvas media"
+  },
+  "directorExport": {
+    "firstFrameSuffix": "·First frame"
+  },
+  "doodleExport": {
+    "noCanvas": "Couldn't export the annotated image: your browser doesn't support canvas",
+    "failed": "Couldn't export the annotated image"
+  },
+  "doodleNode": {
+    "label": "{{label}} annotated"
+  },
+  "exportFlow": {
+    "unsaved": "Some changes aren't saved yet. Export after they're saved.",
+    "exported": "Exported \"{{title}}\"",
+    "skippedAssets_one": "{{count}} media file couldn't be read and was skipped. Its node will have no media after import.",
+    "skippedAssets_other": "{{count}} media files couldn't be read and were skipped. Their nodes will have no media after import.",
+    "skippedAssets": "skippedAssets"
+  },
+  "gridPicker": {
+    "title": "Custom grid",
+    "disabled": "At least 2 cells. 1×1 cannot be selected."
+  },
+  "trimRun": {
+    "busy": "Only one video can be trimmed at a time",
+    "failed": "Trimming failed. Try again.",
+    "errors": {
+      "unsupported": "This video cannot be trimmed",
+      "no-video": "The video has no picture",
+      "undecodable": "This video format cannot be trimmed",
+      "cors": "The video could not be read. It may be blocked by CORS or the network.",
+      "too-large": "The estimated output exceeds 200 MB and cannot be uploaded"
+    }
+  },
+  "transferStages": {
+    "export": {
+      "build": "Build file",
+      "save": "Save latest content",
+      "collect": "Organize media"
+    },
+    "import": {
+      "copy": "Copy media",
+      "create": "Create canvas",
+      "check": "Check file"
+    }
+  },
+  "trim": {
+    "confirm": "Confirm trim",
+    "nodeLabel": "Trim",
+    "minGap": "The selected segment must be at least {{seconds}} seconds",
+    "dragHint": "Drag both ends to choose the segment to keep",
+    "fileName": "{{name}}-trim.{{ext}}"
+  },
+  "7:c2": "7:c2",
+  "7:c1": "7:c1",
+  "shared-refresh-seconds": "shared refresh seconds",
+  "historyDialog": {
+    "failed": "Generation failed",
+    "zoomLabel": "{{name}} · Version {{n}}",
+    "generating": "Generating",
+    "runningHint": "Generating. You can switch after the first image is ready."
+  },
+  "1f": "1f",
+  "fillUpload": {
+    "noFiles": "Choose a file",
+    "onlyAccepts": "This node only accepts {{media}}",
+    "media": {
+      "image": "images",
+      "video": "videos",
+      "audio": "audio"
+    }
+  },
+  "c1": "c1",
+  "outpaintCompose": {
+    "badStatus": "Could not read the source image (HTTP {{status}}).",
+    "noCanvas": "noCanvas",
+    "undecodable": "Could not decode the image",
+    "blocked": "Could not read the source image. It may be blocked by CORS.",
+    "exportFailed": "Could not export the composed image"
+  },
+  "gridSplit": {
+    "noCanvas": "Could not split the image: canvas unavailable",
+    "exportFailed": "Could not split the image: image export failed"
+  },
+  "transferFile": {
+    "newerVersion": "This file comes from a newer version. Upgrade before importing",
+    "invalidJson": "This is not a valid JSON file",
+    "untitled": "Untitled canvas",
+    "notCanvasFile": "This is not a canvas file exported by this system",
+    "tooLarge": "File is too large. The limit is 10 MB"
+  },
+  "outpaintRun": {
+    "uploadFailed": "The composed image upload failed. Try again.",
+    "composeFailed": "Could not compose the image. Try again.",
+    "unsyncedEdits": "The canvas has unsaved changes. Save it first",
+    "tooLarge": "The composed image exceeds the model reference image limit ({{maxMb}} MB)"
+  },
+  "frame": {
+    "nodeLabel": "Frame",
+    "last": "last frame",
+    "first": "first frame"
+  },
+  "importFlow": {
+    "readFailed": "Could not read the file"
+  },
+  "7:c1:takeover": "7:c1:takeover",
+  "c2": "c2",
+  "media": {
+    "unsupportedType": "Only images, videos, and audio are accepted",
+    "tooLarge": "File exceeds {{size}} MB. Choose a smaller file"
+  },
+  "uploadRunner": {
+    "prepareFailed": "Could not prepare the upload. Try again.",
+    "failed": "Upload failed. Try again."
+  },
+  "gridSplitRun": {
+    "unreadable": "unreadable",
+    "failed": "failed"
+  },
+  "frameRun": {
+    "failed": "Could not capture the frame. Try again.",
+    "decodePrefix": "Could not read the video: {{message}}"
+  },
+  "shared-auto-refresh": "shared auto refresh",
+  "versions": {
+    "timedOut": "Generation timed out"
+  },
+  "outpaintNode": {
+    "labelSuffix": "-outpaint"
+  },
+  "nodeLibrary": {
+    "script": {
+      "label": "Text"
+    },
+    "image": {
+      "label": "Image",
+      "placeholder": "Describe the image you want to generate."
+    },
+    "video": {
+      "label": "Video",
+      "placeholder": "Describe the video you want to generate."
+    },
+    "audio": {
+      "label": "Audio",
+      "placeholder": "Describe the audio you want to generate."
+    },
+    "director": {
+      "label": "Director"
+    },
+    "character": {
+      "label": "Character",
+      "placeholder": "Describe the character you want to generate."
+    },
+    "storyboard": {
+      "label": "Storyboard"
+    },
+    "cut": {
+      "label": "Trim"
+    }
+  },
+  "mediaNode": {
+    "upload": "Upload",
+    "assetLibrary": "Asset library",
+    "empty": {
+      "image": "Select and enter a prompt to generate an image",
+      "video": "Select and enter a prompt to generate a video",
+      "audio": "Select and enter a prompt to generate audio"
+    },
+    "sharedEmpty": {
+      "image": "No image yet",
+      "video": "No video yet",
+      "audio": "No audio yet"
+    },
+    "promptMention": "{{prompt}} Type @ to reference canvas media.",
+    "upstreamPrompt": "Text from “{{name}}” is included automatically. Type @ to add references.",
+    "promptFallback": "Describe what you want to create.",
+    "generate": "Generate",
+    "expandPrompt": "Expand prompt editor",
+    "editPrompt": "Edit prompt",
+    "noPermission": "You can edit the prompt and settings. Generating requires the canvas owner's permission."
+  }
+}

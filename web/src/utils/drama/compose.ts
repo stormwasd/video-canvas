@@ -1,4 +1,5 @@
 import type { DramaJob, EpisodeSummary, Segment } from "@/api/drama/type";
+import i18n from "i18next";
 
 import { isActiveJob } from "./jobs";
 import { hasVideo } from "./segments";
@@ -15,7 +16,7 @@ export function composeCheck(
   busyReason: string | null,
 ): ComposeCheck {
   if (!segments.some(hasVideo)) {
-    return { enabled: false, reason: "至少要有一个片段采用了视频才能合成" };
+    return { enabled: false, reason: i18n.t("presets:start.composeNeedsVideo") };
   }
   if (busyReason) return { enabled: false, reason: busyReason };
   return { enabled: true, reason: null };
@@ -27,7 +28,7 @@ export function composeCheckEpisode(
   busyReason: string | null,
 ): ComposeCheck {
   if (episode.doneSegmentCount <= 0) {
-    return { enabled: false, reason: "至少要有一个片段采用了视频才能合成" };
+    return { enabled: false, reason: i18n.t("presets:start.composeNeedsVideo") };
   }
   if (busyReason) return { enabled: false, reason: busyReason };
   return { enabled: true, reason: null };
@@ -42,7 +43,9 @@ export const missingVideoSeqs = (segments: readonly Segment[]): number[] =>
 
 /** 把 seq 列表写成界面上的序号：`[1, 3]` → 「02、04」 */
 export const skippedText = (seqs: readonly number[]): string =>
-  seqs.map((seq) => String(seq + 1).padStart(2, "0")).join("、");
+  seqs
+    .map((seq) => String(seq + 1).padStart(2, "0"))
+    .join(i18n.t("presets:start.skippedSeparator"));
 
 /** 一集成片的状态：none 没有；fresh 最新；stale 成片之后片段改过（提示可重新合成） */
 export type FinalState = "none" | "fresh" | "stale";
@@ -66,5 +69,7 @@ export function composeNotice(job: DramaJob): string | null {
   const skipped = job.result?.skippedSeqs ?? [];
   if (skipped.length === 0) return null;
   const no = job.episodes[0];
-  return `${no ? `第 ${no} 集` : "整集"}已合成，跳过了没有采用视频的片段 ${skippedText(skipped)}`;
+  return no
+    ? i18n.t("presets:start.episodeComposed", { episode: no, skipped: skippedText(skipped) })
+    : i18n.t("presets:start.wholeComposed", { skipped: skippedText(skipped) });
 }

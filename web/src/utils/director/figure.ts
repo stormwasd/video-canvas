@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import {
   Box3,
   CapsuleGeometry,
@@ -119,7 +120,8 @@ export async function readWithProgress(
 
 const fetchModel: ModelLoader = async (model, onProgress) => {
   const response = await fetch(modelUrl(model));
-  if (!response.ok) throw new Error(`人物模型请求失败：${response.status}`);
+  if (!response.ok)
+    throw new Error(i18n.t("director:figureModel.requestFailed", { status: response.status }));
   return readWithProgress(response, onProgress);
 };
 
@@ -154,13 +156,13 @@ export function measureFigure(group: Object3D): Box3 {
 /** 把加载好的 glTF 整理成模板：套转向外壳、记下静止姿势、算出缩放 */
 function prepareTemplate(scene: Object3D, model: FigureModel): Template {
   const skinned = findSkinned(scene);
-  if (!skinned) throw new Error("人物模型里没有带骨骼的网格");
+  if (!skinned) throw new Error(i18n.t("director:figureModel.noSkinnedMesh"));
   const holder = new Group();
   holder.rotation.y = Math.PI;
   holder.add(scene);
   const rest = captureRest(skinned.skeleton);
   const height = measureFigure(holder).getSize(new Vector3()).y;
-  if (!(height > 0)) throw new Error("人物模型的尺寸不对");
+  if (!(height > 0)) throw new Error(i18n.t("director:figureModel.badSize"));
   return { holder, rest, scale: FIGURE_HEIGHT[model] / height };
 }
 

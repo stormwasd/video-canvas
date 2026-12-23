@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   ArrowRightLeft,
   Copy,
@@ -32,39 +33,45 @@ import { cn } from "@/lib/utils";
 import type { DialogControl } from "@/store/dialog";
 
 const canvasDetails = {
-  view: "对方能查看已保存的节点、提示词和媒体。你可以随时收回权限。",
-  editor: "对方可以与其他成员实时编辑同一张画布，查看节点、提示词和媒体。",
-  copy: "发送可独立编辑的画布和素材。此后双方各自修改。",
-  transfer: "对方接手画布。你和现有查看者将无法再打开原画布。",
+  view: "shareDialog.viewCanvas",
+  editor: "shareDialog.editorCanvas",
+  copy: "shareDialog.copyCanvas",
+  transfer: "shareDialog.transferCanvas",
 };
 
 const modes = [
   {
     mode: "view",
-    label: "仅可查看",
+    label: "shareDialog.viewLabel",
     Icon: Eye,
-    detail: "对方从「共享给我」进入完整工作台，查看最新资产和分集。你可以随时收回权限。",
-    action: "授予查看权限",
+    detail: "shareDialog.viewDrama",
+    action: "shareDialog.viewAction",
   },
   {
     mode: "copy",
-    label: "发送副本",
+    label: "shareDialog.copyLabel",
     Icon: Copy,
-    detail: "对方在「我的短剧」收到可继续创作的完整副本，双方各自编辑。",
-    action: "发送副本",
+    detail: "shareDialog.copyDrama",
+    action: "shareDialog.copyLabel",
   },
   {
     mode: "transfer",
-    label: "转移所有权",
+    label: "shareDialog.transferLabel",
     Icon: ArrowRightLeft,
-    detail: "对方接手创作，你的账号将移除这部短剧。",
-    action: "核对转移信息",
+    detail: "shareDialog.transferDrama",
+    action: "shareDialog.transferAction",
   },
 ] as const;
 
 const collaborationModes = [
   modes[0],
-  { mode: "editor", label: "协作模式（可编辑）", Icon: Pencil, detail: "", action: "邀请编辑" },
+  {
+    mode: "editor",
+    label: "shareDialog.editorLabel",
+    Icon: Pencil,
+    detail: "",
+    action: "shareDialog.editorAction",
+  },
   modes[1],
   modes[2],
 ] as const;
@@ -87,6 +94,7 @@ export function DramaShareDialog({
   canvasAdapter?: CanvasSharingAdapter;
   transferred: () => void;
 } & DialogControl) {
+  const { t } = useTranslation("collab");
   const canvas = !!canvasAdapter;
   const collaborative = canvasAdapter?.collaborative ?? false;
   const memberAdapter = canvasAdapter?.members;
@@ -142,20 +150,18 @@ export function DramaShareDialog({
       }
       toast.success(
         mode === "editor"
-          ? "已授予编辑权限"
+          ? t("shareDialog.editorGranted")
           : mode === "view"
-            ? "已授予查看权限"
+            ? t("shareDialog.viewerGranted")
             : mode === "copy"
-              ? "已发送副本"
-              : "已转移所有权",
-        canvas && !invite
-          ? { description: "对方可在「我的作品 → 个人画布」继续编辑。" }
-          : undefined,
+              ? t("shareDialog.copySent")
+              : t("shareDialog.ownershipTransferred"),
+        canvas && !invite ? { description: t("shareDialog.personalCanvas") } : undefined,
       );
       if (mode === "transfer") transferred();
       onClose();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "共享失败，请重试");
+      toast.error(error instanceof Error ? error.message : t("shareDialog.failed"));
       setTransfer(undefined);
     } finally {
       setBusy(false);
@@ -175,7 +181,9 @@ export function DramaShareDialog({
               : member,
           ) ?? null,
       );
-      toast.success(role === "editor" ? "已授予编辑权限" : "已改为仅可查看");
+      toast.success(
+        role === "editor" ? t("shareDialog.editorGranted") : t("shareDialog.viewOnlySet"),
+      );
     } finally {
       setBusy(false);
     }
@@ -191,7 +199,9 @@ export function DramaShareDialog({
           items?.map((member) => (member.id === item.id ? { ...member, canGenerate } : member)) ??
           null,
       );
-      toast.success(canGenerate ? "已授予生成权限，使用该成员自己的积分" : "已收回生成权限");
+      toast.success(
+        canGenerate ? t("shareDialog.generationGranted") : t("shareDialog.generationRevoked"),
+      );
     } finally {
       setBusy(false);
     }
@@ -209,9 +219,7 @@ export function DramaShareDialog({
           ) ?? null,
       );
       toast.success(
-        canCopyToLibrary
-          ? "已允许将画布素材保存为个人副本"
-          : "已收回收藏权限，已保存的副本仍可使用",
+        canCopyToLibrary ? t("shareDialog.libraryGranted") : t("shareDialog.libraryRevoked"),
       );
     } finally {
       setBusy(false);
@@ -222,11 +230,18 @@ export function DramaShareDialog({
     try {
       await api.remove(id, member);
       setMembers((items) => items?.filter((item) => item.id !== member) ?? null);
-      toast.success(collaborative ? "已收回访问权限" : "已收回查看权限");
+      toast.success(collaborative ? t("shareDialog.accessRevoked") : t("shareDialog.viewRevoked"));
     } finally {
       setBusy(false);
     }
   };
+  const selectedOption = options.find((item) => item.mode === mode);
+  const transferImpact = members
+    ? t(collaborative ? "shareDialog.memberImpact" : "shareDialog.viewerImpact", {
+        count: members.length,
+      })
+    : t(collaborative ? "shareDialog.allMemberImpact" : "shareDialog.allViewerImpact");
+
   return (
     <Dialog
       open={open}
@@ -244,14 +259,23 @@ export function DramaShareDialog({
       >
         <DialogHeader className="shrink-0 gap-1.5 px-6 pt-6 pb-5 sm:px-8">
           <DialogTitle className="truncate pr-8 text-xl font-semibold tracking-tight">
-            {confirm ? "确认转移所有权" : `共享《${title}》`}
+            {confirm ? t("shareDialog.transferConfirmTitle") : t("shareDialog.title", { title })}
           </DialogTitle>
           <DialogDescription>
             {confirm
-              ? `将《${title}》转移给 ${email.trim()}。你的账号将移除${canvas ? "原画布" : "该剧"}，${members ? `现有 ${members.length} 位${collaborative ? "成员" : "查看者"}` : collaborative ? "已有成员" : "已有查看者"}的权限将被收回。`
+              ? t(
+                  canvas
+                    ? "shareDialog.canvasTransferDescription"
+                    : "shareDialog.dramaTransferDescription",
+                  {
+                    title,
+                    email: email.trim(),
+                    impact: transferImpact,
+                  },
+                )
               : canvas
-                ? "用接收方的注册邮箱共享这张画布。"
-                : "用接收方的注册邮箱共享这部短剧。"}
+                ? t("shareDialog.canvasDescription")
+                : t("shareDialog.dramaDescription")}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -267,11 +291,11 @@ export function DramaShareDialog({
                 <div className="ring-chrome-border flex items-center gap-4 rounded-2xl p-5 ring-1 [corner-shape:squircle]">
                   <ArrowRightLeft className="text-destructive size-5 shrink-0" aria-hidden="true" />
                   <div className="min-w-0">
-                    <p className="text-muted-foreground text-xs">接收方</p>
+                    <p className="text-muted-foreground text-xs">{t("shareDialog.recipient")}</p>
                     <p className="truncate text-base font-medium">{email.trim()}</p>
                     {transfer?.revision !== undefined && (
                       <p className="text-muted-foreground text-xs">
-                        已同步版本 {transfer.revision}
+                        {t("shareDialog.syncedRevision", { revision: transfer.revision })}
                       </p>
                     )}
                   </div>
@@ -279,7 +303,9 @@ export function DramaShareDialog({
               ) : (
                 <fieldset disabled={busy} className="grid min-w-0 gap-5">
                   <label className="grid gap-2">
-                    <span className="text-muted-foreground text-xs">接收方邮箱</span>
+                    <span className="text-muted-foreground text-xs">
+                      {t("shareDialog.recipientEmail")}
+                    </span>
                     <Input
                       type="email"
                       required
@@ -291,7 +317,9 @@ export function DramaShareDialog({
                     />
                   </label>
                   <fieldset className={cn("grid min-w-0 gap-2", collaborative && "md:grid-cols-2")}>
-                    <legend className="text-muted-foreground mb-2 text-xs">共享方式</legend>
+                    <legend className="text-muted-foreground mb-2 text-xs">
+                      {t("shareDialog.shareMode")}
+                    </legend>
                     {options.map(({ mode: value, label, detail, Icon }) => (
                       <label
                         key={value}
@@ -317,9 +345,9 @@ export function DramaShareDialog({
                           aria-hidden="true"
                         />
                         <span className="grid gap-1">
-                          <span className="text-sm font-medium">{label}</span>
+                          <span className="text-sm font-medium">{t(label)}</span>
                           <span className="text-muted-foreground text-xs leading-5">
-                            {canvas ? canvasDetails[value] : detail}
+                            {canvas ? t(canvasDetails[value]) : t(detail)}
                           </span>
                         </span>
                       </label>
@@ -330,7 +358,11 @@ export function DramaShareDialog({
             </div>
             <section className="border-chrome-border flex min-w-0 flex-col border-t px-5 py-5 sm:border-t-0 sm:border-l">
               <h3 className="mb-2 flex items-center gap-2 text-sm font-medium">
-                {collaborative ? "协作成员" : canvas ? "可查看原画布的人" : "可查看此剧的人"}
+                {collaborative
+                  ? t("shareDialog.collaborators")
+                  : canvas
+                    ? t("shareDialog.canvasViewers")
+                    : t("shareDialog.dramaViewers")}
                 {members && (
                   <span className="bg-chrome-hover text-muted-foreground rounded-full px-2 py-0.5 text-xs tabular-nums">
                     {members.length}
@@ -347,17 +379,19 @@ export function DramaShareDialog({
                     setReload((value) => value + 1);
                   }}
                 >
-                  重新加载成员
+                  {t("shareDialog.reloadMembers")}
                 </Button>
               ) : !members ? (
-                <p className="text-muted-foreground text-sm">加载中…</p>
+                <p className="text-muted-foreground text-sm">{t("shareDialog.loading")}</p>
               ) : members.length === 0 ? (
                 <p className="text-muted-foreground text-sm">
-                  {collaborative ? "暂无成员" : "暂无查看成员"}
+                  {collaborative ? t("shareDialog.noMembers") : t("shareDialog.noViewers")}
                 </p>
               ) : (
                 members.map((item) => {
-                  const name = canvas ? item.username?.trim() || "账号不可用" : item.email;
+                  const name = canvas
+                    ? item.username?.trim() || t("shareDialog.accountUnavailable")
+                    : item.email;
                   return (
                     <div
                       key={item.id}
@@ -373,10 +407,14 @@ export function DramaShareDialog({
                         <div className="font-medium wrap-anywhere">{name}</div>
                         {collaborative && (
                           <div className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-2 text-xs">
-                            {item.role === "editor" ? "可编辑" : "仅可查看"}
-                            {item.role === "editor" && item.canGenerate && <span>可生成</span>}
+                            {item.role === "editor"
+                              ? t("shareDialog.canEdit")
+                              : t("shareDialog.viewLabel")}
+                            {item.role === "editor" && item.canGenerate && (
+                              <span>{t("shareDialog.canGenerate")}</span>
+                            )}
                             {item.role === "editor" && item.canCopyToLibrary && (
-                              <span>可收藏素材</span>
+                              <span>{t("shareDialog.canSaveAssets")}</span>
                             )}
                           </div>
                         )}
@@ -384,7 +422,7 @@ export function DramaShareDialog({
                       {collaborative ? (
                         <DropdownMenu modal={false}>
                           <DropdownMenuTrigger
-                            aria-label={`管理${name}的权限`}
+                            aria-label={t("shareDialog.manageAccess", { name })}
                             disabled={busy || confirm}
                             render={
                               <Button
@@ -405,7 +443,9 @@ export function DramaShareDialog({
                               onClick={() => void changeMemberRole(item).catch(() => undefined)}
                             >
                               {item.role === "editor" ? <Eye /> : <Pencil />}
-                              {item.role === "editor" ? "改为仅查看" : "允许编辑"}
+                              {item.role === "editor"
+                                ? t("shareDialog.makeViewOnly")
+                                : t("shareDialog.allowEdit")}
                             </DropdownMenuItem>
                             {item.role === "editor" && (
                               <>
@@ -413,7 +453,9 @@ export function DramaShareDialog({
                                   onClick={() => void changeGeneration(item).catch(() => undefined)}
                                 >
                                   <Zap />
-                                  {item.canGenerate ? "收回生成权限" : "允许生成"}
+                                  {item.canGenerate
+                                    ? t("shareDialog.revokeGeneration")
+                                    : t("shareDialog.allowGeneration")}
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                   onClick={() =>
@@ -421,7 +463,9 @@ export function DramaShareDialog({
                                   }
                                 >
                                   <FolderPlus />
-                                  {item.canCopyToLibrary ? "收回收藏权限" : "允许收藏素材"}
+                                  {item.canCopyToLibrary
+                                    ? t("shareDialog.revokeAssetSaving")
+                                    : t("shareDialog.allowAssetSaving")}
                                 </DropdownMenuItem>
                               </>
                             )}
@@ -431,7 +475,7 @@ export function DramaShareDialog({
                               onClick={() => void remove(item.id).catch(() => undefined)}
                             >
                               <UserRoundMinus />
-                              移除成员
+                              {t("shareDialog.removeMember")}
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -444,7 +488,7 @@ export function DramaShareDialog({
                           className="text-muted-foreground rounded-full"
                           onClick={() => void remove(item.id).catch(() => undefined)}
                         >
-                          移除
+                          {t("shareDialog.remove")}
                         </Button>
                       )}
                     </div>
@@ -461,7 +505,7 @@ export function DramaShareDialog({
               disabled={busy}
               onClick={() => (confirm ? setTransfer(undefined) : onClose())}
             >
-              {confirm ? "返回核对" : "取消"}
+              {confirm ? t("shareDialog.backToReview") : t("shareDialog.cancel")}
             </Button>
             <Button
               type="submit"
@@ -470,10 +514,10 @@ export function DramaShareDialog({
               disabled={busy}
             >
               {busy
-                ? "处理中…"
+                ? t("shareDialog.processing")
                 : confirm
-                  ? "确认转移"
-                  : options.find((item) => item.mode === mode)?.action}
+                  ? t("shareDialog.confirmTransfer")
+                  : selectedOption && t(selectedOption.action)}
             </Button>
           </div>
         </form>

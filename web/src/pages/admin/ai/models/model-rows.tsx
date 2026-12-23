@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, type ReactNode } from "react";
 import { Reorder, useDragControls } from "motion/react";
 import { FlaskConical, GripVertical, Trash2 } from "lucide-react";
@@ -20,7 +21,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import { HEALTH_UI_TONE, MODEL_STATUS_LABEL, MODEL_STATUS_TONE } from "@/utils/admin/health";
+import { HEALTH_UI_TONE, MODEL_STATUS_TONE } from "@/utils/admin/health";
 import { reorderKeepsGroups } from "@/utils/admin/model-list";
 
 import { KindTag } from "../kind";
@@ -46,6 +47,7 @@ function StatusCell({
   label: string;
   onToggle: (enabled: boolean) => void;
 }) {
+  const { t } = useTranslation("admin");
   const pending = health.status === "pending";
   const tone = HEALTH_UI_TONE[MODEL_STATUS_TONE[health.status]];
   return (
@@ -61,7 +63,7 @@ function StatusCell({
       <div className="flex min-w-0 flex-col items-start gap-1">
         <Tag tone={tone}>
           <StatusDot tone={tone} />
-          {MODEL_STATUS_LABEL[health.status]}
+          {t(`screens.${health.status === "pending" ? "needsConfig" : health.status}`)}
         </Tag>
         {health.reason && (
           <span
@@ -82,8 +84,10 @@ function StatusCell({
 
 /** 请求协议列：“插件名 @版本”；Agent 走宿主网关；没选协议是黄色“待配置” */
 function ProtocolCell({ item }: { item: ModelListItem }) {
-  if (item.kind === "agent") return <span className="text-muted-foreground text-sm">宿主网关</span>;
-  if (!item.plugin) return <Tag tone="warning">待配置</Tag>;
+  const { t } = useTranslation("admin");
+  if (item.kind === "agent")
+    return <span className="text-muted-foreground text-sm">{t("screens.hostGateway")}</span>;
+  if (!item.plugin) return <Tag tone="warning">{t("screens.needsConfig")}</Tag>;
   return (
     <span className="text-sm">
       {item.plugin_name || item.plugin}
@@ -115,7 +119,7 @@ export function ModelRows({
   className,
   selected,
   onSelectedChange,
-  empty = "没有匹配的模型",
+  empty,
   busyKey,
   onReorder,
   onEdit,
@@ -143,6 +147,7 @@ export function ModelRows({
   onDelete?: (item: ModelListItem) => void;
   onRetry?: () => void;
 }) {
+  const { t } = useTranslation("admin");
   const selectable = !!selected && !!onSelectedChange;
   const keys = models.map((item) => item.key);
   const [local, setLocal] = useState(models);
@@ -180,7 +185,7 @@ export function ModelRows({
               <button
                 type="button"
                 aria-label={`拖动排序 ${label}`}
-                title="拖动排序"
+                title={t("screens.reorder")}
                 onPointerDown={startDrag}
                 className="text-muted-foreground hover:bg-background hover:text-foreground focus-visible:ring-ring/50 grid h-8 w-5 cursor-grab touch-none place-items-center rounded-md outline-none focus-visible:ring-2 active:cursor-grabbing"
               >
@@ -219,7 +224,11 @@ export function ModelRows({
           </div>
         </TableCell>
         <TableCell className="px-3 py-3">
-          {item.kind ? <KindTag kind={item.kind} /> : <Tag tone="warning">待配置</Tag>}
+          {item.kind ? (
+            <KindTag kind={item.kind} />
+          ) : (
+            <Tag tone="warning">{t("screens.needsConfig")}</Tag>
+          )}
         </TableCell>
         <TableCell className="px-3 py-3">
           <ProtocolCell item={item} />
@@ -235,11 +244,21 @@ export function ModelRows({
         </TableCell>
         <TableCell className="px-3 py-3" onClick={(event) => event.stopPropagation()}>
           <div className="flex items-center justify-end gap-0.5">
-            <RowIconAction label="测试" deny={deny} target={label} onClick={() => onTest(item.key)}>
+            <RowIconAction
+              label={t("screens.test")}
+              deny={deny}
+              target={label}
+              onClick={() => onTest(item.key)}
+            >
               <FlaskConical />
             </RowIconAction>
             {onDelete && (
-              <RowIconAction label="删除" destructive target={label} onClick={() => onDelete(item)}>
+              <RowIconAction
+                label={t("screens.delete")}
+                destructive
+                target={label}
+                onClick={() => onDelete(item)}
+              >
                 <Trash2 />
               </RowIconAction>
             )}
@@ -258,7 +277,7 @@ export function ModelRows({
             {selectable && (
               <TableHead className="w-10 pl-3">
                 <Checkbox
-                  aria-label="选择当前页全部模型"
+                  aria-label={t("screens.selectAllModels")}
                   checked={all}
                   indeterminate={!all && some}
                   onCheckedChange={(value) =>
@@ -271,11 +290,21 @@ export function ModelRows({
                 />
               </TableHead>
             )}
-            <TableHead className="text-muted-foreground px-3 text-xs">模型</TableHead>
-            <TableHead className="text-muted-foreground px-3 text-xs">能力</TableHead>
-            <TableHead className="text-muted-foreground px-3 text-xs">请求协议</TableHead>
-            <TableHead className="text-muted-foreground px-3 text-xs">状态</TableHead>
-            <TableHead className="text-muted-foreground px-3 text-right text-xs">操作</TableHead>
+            <TableHead className="text-muted-foreground px-3 text-xs">
+              {t("screens.model")}
+            </TableHead>
+            <TableHead className="text-muted-foreground px-3 text-xs">
+              {t("screens.capability")}
+            </TableHead>
+            <TableHead className="text-muted-foreground px-3 text-xs">
+              {t("screens.protocol")}
+            </TableHead>
+            <TableHead className="text-muted-foreground px-3 text-xs">
+              {t("screens.status")}
+            </TableHead>
+            <TableHead className="text-muted-foreground px-3 text-right text-xs">
+              {t("screens.actions")}
+            </TableHead>
           </TableRow>
         </TableHeader>
         {draggable ? (
@@ -312,10 +341,10 @@ export function ModelRows({
             {status === "error" && (
               <TableRow>
                 <TableCell colSpan={columns} className="text-destructive h-32 text-center">
-                  加载失败
+                  {t("screens.loadFailed")}
                   {onRetry && (
                     <button type="button" className="ml-1 underline" onClick={onRetry}>
-                      重试
+                      {t("screens.retry")}
                     </button>
                   )}
                 </TableCell>
@@ -327,7 +356,7 @@ export function ModelRows({
                   colSpan={columns}
                   className="text-muted-foreground h-32 text-center text-sm"
                 >
-                  {empty}
+                  {empty ?? t("screens.noMatchingModels")}
                 </TableCell>
               </TableRow>
             )}

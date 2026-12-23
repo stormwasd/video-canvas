@@ -155,7 +155,7 @@ func (s *DramaService) CreateScriptEntity(ctx context.Context, userID, id uint64
 		}
 		name := strings.TrimSpace(req.Name)
 		if !validScriptName(name) {
-			return errcode.ErrInvalidParams.WithMsg("名字不能为空")
+			return errcode.ErrInvalidParams.WithText("errors.drama.entityNameRequired", "名字不能为空", nil)
 		}
 		ent := scriptEntity{Name: name, Aliases: cleanAliases(name, req.Aliases), Note: req.Note, Confirmed: true, Position: len(all) + 1}
 		if nameTaken(all, 0, ent.Name, ent.Aliases) {
@@ -229,7 +229,7 @@ func patchScriptEntity(all []scriptEntity, entityID uint64, req *UpdateDramaScri
 	if req.Name != nil {
 		name := strings.TrimSpace(*req.Name)
 		if !validScriptName(name) {
-			return nil, false, errcode.ErrInvalidParams.WithMsg("名字不能为空")
+			return nil, false, errcode.ErrInvalidParams.WithText("errors.drama.entityNameRequired", "名字不能为空", nil)
 		}
 		if name != ent.Name {
 			ent.Aliases = append([]string{ent.Name}, ent.Aliases...)
@@ -327,5 +327,5 @@ func (s *DramaService) refsError(ctx context.Context, tx repository.DramaTx, use
 			nos = append(nos, fmt.Sprint(ep.No))
 		}
 	}
-	return errcode.ErrDramaScriptRefs.WithMsg("第 " + strings.Join(nos, "、") + " 集仍在引用，先在这些集里改掉")
+	return errcode.ErrDramaScriptRefs.WithText("errors.drama.scriptRefs", "第 {{episodes}} 集仍在引用，先在这些集里改掉", map[string]any{"episodes": strings.Join(nos, "、")})
 }

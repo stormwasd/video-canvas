@@ -1,4 +1,8 @@
+import i18n from "i18next";
+
 import type { TaskView } from "@/api/generation-task/type";
+import { getCurrentLocale } from "@/i18n/current";
+import { formatDuration } from "@/i18n/format";
 import type { CanvasNodeData } from "@/types";
 import { isUploading } from "@/utils/canvas/upload-state";
 import { isTerminalStatus } from "@/utils/tasks/status";
@@ -45,10 +49,7 @@ export function deriveTaskStatus(
   if (status && isTerminalStatus(status) && status !== "succeeded") {
     return {
       phase: "failed",
-      message:
-        snapshot?.error_message ||
-        fallback?.error_message ||
-        (status === "canceled" ? "已取消" : status === "expired" ? "生成超时" : "生成失败"),
+      message: snapshot?.error_message || fallback?.error_message || fallbackFailureText(status),
       refunded: snapshot?.charged_credits === 0,
       taskRef: snapshot?.task_ref ?? null,
     };
@@ -103,7 +104,7 @@ export function deriveVideoNodeView(
     case "error":
       return {
         phase: "failed",
-        message: data.error || "生成失败",
+        message: data.error || i18n.t("generation:task.status.failed"),
         // 有 taskId 说明是任务失败，后端已经把冻结的积分退回
         refunded: !!data.taskId,
         // 任务编号用来到后端日志里定位：节点里存的是失败那一刻记下的，重开画布后也在；
@@ -116,10 +117,17 @@ export function deriveVideoNodeView(
   }
 }
 
-/** 89000 -> 「1分29秒」，不到一分钟只显示秒 */
+/** 89000 -> 「1分29秒」（英文「1m 29s」），不到一分钟只显示秒；不足一秒的部分舍去 */
 export function formatElapsed(ms: number): string {
-  const total = Math.max(0, Math.floor(ms / 1000));
-  const minutes = Math.floor(total / 60);
-  const seconds = total % 60;
-  return minutes > 0 ? `${minutes}分${String(seconds).padStart(2, "0")}秒` : `${seconds}秒`;
+  return formatDuration(Math.max(0, Math.floor(ms / 1000)), getCurrentLocale());
+}
+
+/**
+ * 任务没给失败原因时的兜底说法
+ * @param status 任务终态（非成功）
+ */
+export function fallbackFailureText(status: string): string {
+  if (status === "canceled") return i18n.t("generation:task.status.canceled");
+  if (status === "expired") return i18n.t("generation:task.status.expired");
+  return i18n.t("generation:task.status.failed");
 }

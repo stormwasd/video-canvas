@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 import type { ModelInfo, RefKind } from "@/api/model/type";
 import { fanoutCount, quote } from "@/utils/pricing/quote";
 import {
@@ -6,6 +8,7 @@ import {
   OP_LABEL,
   priceSpecOf,
   REF_KEYS,
+  refKindName,
   toAssetNumber,
 } from "@/utils/tasks/capabilities";
 
@@ -90,9 +93,10 @@ export function evaluateSend(args: SendArgs): SendState {
   if (!model) return blocked(null, null);
 
   // 2. 参考图：上传中要等，失败要处理
-  if (refs.some((ref) => ref.status === "uploading")) return blocked("等待参考上传完成", "warn");
+  if (refs.some((ref) => ref.status === "uploading"))
+    return blocked(i18n.t("generation:send.waitUpload"), "warn");
   if (refs.some((ref) => ref.status === "error"))
-    return blocked("有参考上传失败，重试或移除后再发送", "bad");
+    return blocked(i18n.t("generation:send.uploadFailed"), "bad");
 
   // 3. 按模型能力组装 input 并校验：提示词、生成方式、参数、参考素材数量——直接用画布同一个 buildTaskInput，
   //    参考素材当作「手动添加的素材」放进 images / videos / audios，生成方式取用户设的（没设按模型规则）
@@ -128,7 +132,11 @@ export function evaluateSend(args: SendArgs): SendState {
 
   // 5. 余额：拿到了余额又不够才拦；还没拿到时交给后端兜底
   if (available !== null && creditsTotal > available)
-    return blocked(`余额不足（需 ${creditsTotal}，可用 ${available}）`, "bad", result);
+    return blocked(
+      i18n.t("generation:send.insufficient", { need: creditsTotal, available }),
+      "bad",
+      result,
+    );
 
   return { canSend: true, hint: null, tone: null, ...result };
 }
@@ -145,10 +153,12 @@ export function refIdsByKind(refs: ComposerRef[]): Record<RefKind, number[]> {
 
 /** 参考素材被丢弃时的提示：模型根本不收这种素材，还是当前生成方式不收（切换生成方式就行） */
 function droppedHint(model: ModelInfo, kind: RefKind, op: unknown): string {
-  const label = REF_KEYS.find((ref) => ref.kind === kind)?.label.replace("参考", "") ?? "素材";
+  const label = refKindName(kind);
   if (!acceptableRefKinds(model.capabilities).includes(kind))
-    return `当前模型不支持${label}参考，请移除或换个模型`;
+    return i18n.t("generation:send.modelRejects", { kind: label });
   const name =
-    typeof op === "string" && op in OP_LABEL ? OP_LABEL[op as keyof typeof OP_LABEL] : "当前方式";
-  return `「${name}」不接收${label}参考，请切换生成方式或移除`;
+    typeof op === "string" && op in OP_LABEL
+      ? OP_LABEL[op as keyof typeof OP_LABEL]
+      : i18n.t("generation:send.currentOp");
+  return i18n.t("generation:send.opRejects", { op: name, kind: label });
 }

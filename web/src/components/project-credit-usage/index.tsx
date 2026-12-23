@@ -1,3 +1,6 @@
+import { useTranslation } from "react-i18next";
+import { formatNumber } from "@/i18n/format";
+import { SOURCE_LOCALE, toLocale } from "@/i18n/locale";
 import { ArrowLeftRight, ChartNoAxesColumnIncreasing, Layers3, UserRound } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { useRef, useState } from "react";
@@ -23,15 +26,15 @@ import { cn } from "@/lib/utils";
 
 import { useProjectCreditUsage } from "./use-project-credit-usage";
 
-const categories = [
-  ["image", "图片"],
-  ["video", "视频"],
-  ["text", "文本"],
-  ["audio", "音频"],
-  ["other", "其他"],
-] as const;
-const categoryNames = Object.fromEntries(categories);
-const number = new Intl.NumberFormat("zh-CN");
+const categories = ["image", "video", "text", "audio", "other"] as const;
+
+function useCreditAmount() {
+  const { t, i18n } = useTranslation("generation");
+  const locale = toLocale(i18n.resolvedLanguage) ?? SOURCE_LOCALE;
+  const amount = (count: number) =>
+    t("creditUsage.amount", { count, value: formatNumber(count, locale) });
+  return { t, locale, amount };
+}
 
 /** 消耗面板的模型分类筛选。 */
 type Filter = "all" | ProjectCreditKind;
@@ -61,6 +64,7 @@ export function ProjectCreditUsagePill(props: UsageProps) {
 }
 
 function CreditUsagePill({ scope, projectId, room, collaborationRole }: UsageProps) {
+  const { t, locale, amount } = useCreditAmount();
   const [view, setView] = useState<CanvasCreditView>(
     collaborationRole === "editor" ? "personal" : "canvas",
   );
@@ -79,17 +83,29 @@ function CreditUsagePill({ scope, projectId, room, collaborationRole }: UsagePro
   if (denied) return null;
 
   const personal = canSwitch && view === "personal";
-  const subject = isDrama ? "全剧" : "本画布";
-  const title = canSwitch
-    ? personal
-      ? "我在本画布的积分消耗"
-      : "画布总消耗"
-    : `${subject}积分消耗`;
-  const badge = usage ? number.format(usage.totalCredits) : failed ? "暂不可用" : "—";
+  const title = t(
+    canSwitch
+      ? personal
+        ? "creditUsage.personalTitle"
+        : "creditUsage.collabTitle"
+      : isDrama
+        ? "creditUsage.dramaTitle"
+        : "creditUsage.canvasTitle",
+  );
+  const badge = usage
+    ? formatNumber(usage.totalCredits, locale)
+    : failed
+      ? t("creditUsage.unavailable")
+      : "—";
   const stale = !!usage && failed;
-  const summary = canSwitch ? title : `${subject}消耗`;
-  const label = `${summary} ${badge}${usage ? " 积分" : ""}${stale ? "（待刷新）" : ""}`;
-  const switchLabel = personal ? "切换到画布总消耗" : "切换到我的消耗";
+  const summary = t("creditUsage.summary", {
+    title: canSwitch
+      ? title
+      : t(isDrama ? "creditUsage.dramaSummary" : "creditUsage.canvasSummary"),
+    value: usage ? amount(usage.totalCredits) : badge,
+  });
+  const label = stale ? t("creditUsage.staleSummary", { summary }) : summary;
+  const switchLabel = t(personal ? "creditUsage.switchCanvas" : "creditUsage.switchPersonal");
   const Icon = personal ? UserRound : ChartNoAxesColumnIncreasing;
 
   return (
@@ -122,8 +138,14 @@ function CreditUsagePill({ scope, projectId, room, collaborationRole }: UsagePro
           >
             <Icon aria-hidden className="text-muted-foreground" />
             <span className="font-mono text-sm font-semibold tabular-nums">{badge}</span>
-            {usage && <span className="text-muted-foreground text-xs">积分</span>}
-            {stale && <span className="text-muted-foreground text-xs">待刷新</span>}
+            {usage && (
+              <span className="text-muted-foreground text-xs">
+                {t("creditUsage.unit", { count: usage.totalCredits })}
+              </span>
+            )}
+            {stale && (
+              <span className="text-muted-foreground text-xs">{t("creditUsage.stale")}</span>
+            )}
           </PopoverTrigger>
         </ChromeTooltip>
         <PopoverContent
@@ -140,7 +162,7 @@ function CreditUsagePill({ scope, projectId, room, collaborationRole }: UsagePro
             <PopoverTitle className="text-muted-foreground text-sm">{title}</PopoverTitle>
             {usage && (
               <span className="font-mono text-xl font-semibold tabular-nums">
-                {number.format(usage.totalCredits)} 积分
+                {amount(usage.totalCredits)}
               </span>
             )}
           </div>
@@ -186,9 +208,10 @@ export function CreditUsageBody({
   failed: boolean;
   retry: () => void;
 }) {
+  const { t } = useTranslation("generation");
   if (!usage && !failed) {
     return (
-      <div role="status" aria-label="正在加载积分消耗" className="space-y-2 px-4 pb-4">
+      <div role="status" aria-label={t("creditUsage.loading")} className="space-y-2 px-4 pb-4">
         <Skeleton className="h-5 w-full" />
         <Skeleton className="h-5 w-2/3" />
       </div>
@@ -199,7 +222,7 @@ export function CreditUsageBody({
       {usage && <UsageBreakdown usage={usage} filter={filter} onFilter={onFilter} />}
       {usage?.partialHistory && (
         <p className="text-muted-foreground border-border border-t px-4 py-3 text-xs">
-          已核实积分。历史归属可能不完整。
+          {t("creditUsage.partial")}
         </p>
       )}
       {failed && (
@@ -207,9 +230,11 @@ export function CreditUsageBody({
           role="status"
           className="border-border flex items-center justify-between border-t px-4 py-2"
         >
-          <span className="text-muted-foreground text-xs">{usage ? "待刷新" : "暂不可用"}</span>
+          <span className="text-muted-foreground text-xs">
+            {usage ? t("creditUsage.stale") : t("creditUsage.unavailable")}
+          </span>
           <Button variant="ghost" size="sm" onClick={retry}>
-            重试
+            {t("creditUsage.retry")}
           </Button>
         </div>
       )}
@@ -226,40 +251,44 @@ function UsageBreakdown({
   filter: Filter;
   onFilter: (filter: Filter) => void;
 }) {
+  const { t, amount } = useCreditAmount();
   if (usage.models.length === 0) {
     return (
       <p className="text-muted-foreground border-border border-t px-4 py-4 text-sm">
-        {usage.partialHistory ? "暂无可核实的已结算积分" : "暂无已结算的积分消耗"}
+        {usage.partialHistory ? t("creditUsage.emptyVerified") : t("creditUsage.empty")}
       </p>
     );
   }
   const totals = new Map(usage.categories.map(({ kind, credits }) => [kind, credits]));
   const visibleKinds = categories.filter(
-    ([kind]) => kind !== "other" || totals.has(kind) || filter === kind,
+    (kind) => kind !== "other" || totals.has(kind) || filter === kind,
   );
   const models = usage.models.filter((row) => filter === "all" || filter === row.kind);
   return (
     <>
       <dl className="border-border grid grid-cols-2 gap-x-3 gap-y-2 border-t px-4 py-3 text-xs">
-        {visibleKinds.map(([kind, title]) => (
+        {visibleKinds.map((kind) => (
           <div key={kind} className="flex flex-wrap items-center justify-between gap-x-1">
-            <dt className="text-muted-foreground shrink-0">{title}</dt>
-            <dd className="font-mono tabular-nums">{number.format(totals.get(kind) ?? 0)} 积分</dd>
+            <dt className="text-muted-foreground shrink-0">{t(`creditUsage.${kind}`)}</dt>
+            <dd className="font-mono tabular-nums">{amount(totals.get(kind) ?? 0)}</dd>
           </div>
         ))}
       </dl>
       <Segmented<Filter>
         variant="chrome"
-        label="按消费类型筛选模型"
+        label={t("creditUsage.filter")}
         value={filter}
         onChange={onFilter}
         options={[
-          { value: "all", label: "全部" },
-          ...visibleKinds.map(([value, label]) => ({ value, label })),
+          { value: "all", label: t("creditUsage.all") },
+          ...visibleKinds.map((value) => ({ value, label: t(`creditUsage.${value}`) })),
         ]}
         className="mx-4 mb-2 max-w-[calc(100%-2rem)] self-start overflow-x-auto [&_button]:h-7! [&_button]:px-2.5"
       />
-      <ul aria-label="模型积分消耗" className="max-h-[min(16rem,35vh)] overflow-y-auto px-4 pb-2">
+      <ul
+        aria-label={t("creditUsage.modelUsage")}
+        className="max-h-[min(16rem,35vh)] overflow-y-auto px-4 pb-2"
+      >
         {models.map((row) => (
           <li
             key={`${row.kind}:${row.modelKey}`}
@@ -279,22 +308,22 @@ function UsageBreakdown({
             )}
             <div className="min-w-0">
               <span className="block text-[13px] leading-[1.35] font-medium wrap-anywhere">
-                {row.modelName || "模型未记录"}
+                {row.modelName || t("creditUsage.unknownModel")}
               </span>
               {filter === "all" && (
                 <span className="text-muted-foreground mt-0.5 block text-xs">
-                  {categoryNames[row.kind]}
+                  {t(`creditUsage.${row.kind}`)}
                 </span>
               )}
             </div>
             <span className="text-credit text-right font-mono text-xs font-medium whitespace-nowrap tabular-nums">
-              {number.format(row.credits)} 积分
+              {amount(row.credits)}
             </span>
           </li>
         ))}
         {models.length === 0 && (
           <li className="text-muted-foreground border-border border-t py-3 text-xs">
-            该类型暂无消耗
+            {t("creditUsage.emptyKind")}
           </li>
         )}
       </ul>

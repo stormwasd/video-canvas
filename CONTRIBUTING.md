@@ -1,65 +1,65 @@
-# 贡献指南
+# Contributing guide
 
-感谢你愿意为连镜（`video-canvas`）出力。本文说明如何提 Issue、提交代码和发起 Pull Request。开发环境、架构和检查命令见 [开发指南](docs/development.md)。
+Thanks for helping improve Kule (`video-canvas`). This guide explains how to file issues, commit code and open pull requests. For environment setup, architecture and check commands, see the [development guide](docs/development.md). Some linked documents are in Chinese.
 
-[English](CONTRIBUTING.en.md)
+[简体中文](CONTRIBUTING.zh-CN.md)
 
-## 开始之前
+## Before you start
 
-- **小改动**（错别字、明确的 bug、文档补充）可以直接提 PR。
-- **大改动**（新功能、改动现有交互、重构、新增依赖、改数据库结构）请先开 Issue 讨论方案，确认方向后再动手，避免白做。
-- 动手前先搜一下已有的 Issue 和 PR，避免重复。
-- **安全漏洞不要公开提 Issue**。请使用仓库 Security 页的 “Report a vulnerability” 私密报告，或直接联系维护者。
+- **Small changes** (typos, clear bugs, documentation fixes) can go straight to a pull request.
+- **Large changes** (new features, changes to existing interactions, refactors, new dependencies, database schema changes): please open an issue first and agree on the approach before writing code.
+- Search existing issues and pull requests first to avoid duplicates.
+- **Do not report security vulnerabilities in public issues.** Use the repository's Security tab ("Report a vulnerability") or contact a maintainer directly.
 
-## 提 Issue
+## Filing issues
 
-请用仓库提供的模板选择类型，按模板填写。
+Pick a type from the issue templates and fill it in.
 
-| 类型     | 适用场景                           | 标题写法              |
-| -------- | ---------------------------------- | --------------------- |
-| Bug 报告 | 功能异常、报错、结果与预期不符     | `[Bug] 现象的一句话`  |
-| 功能建议 | 新功能、体验改进、新的模型插件需求 | `[建议] 想要什么`     |
+| Type            | Use for                                                | Title format                    |
+| --------------- | ------------------------------------------------------ | ------------------------------- |
+| Bug report      | Something is broken, errors, results differ from spec  | `[Bug] one-line symptom`        |
+| Feature request | New features, UX improvements, new model plugin needs  | `[Feature] what you want`       |
 
-好的 Issue 应该做到：
+A good issue:
 
-1. **一个 Issue 只说一件事**。多个问题请分开提交。
-2. **标题具体**：写“视频节点修剪后导出的时长不对”，不要写“视频有问题”。
-3. **Bug 要能复现**：写清版本号（管理后台版本设置页或 `VERSION`）、部署方式（Docker / 本地）、浏览器、复现步骤、实际结果与期望结果。涉及生成失败时，附上任务 ID、使用的插件和模型（不是密钥）。
-4. **附上证据**：截图、录屏、浏览器控制台报错、后端日志的相关片段。
-5. **功能建议先讲问题**：你想解决什么场景、现在怎么做、为什么不方便，再讲希望的方案。
-6. **不要贴敏感信息**：API Key、令牌、`.env`、数据库连接串、用户隐私数据一律打码或删除。
+1. **Covers one topic.** File separate issues for separate problems.
+2. **Has a specific title**: "Exported duration is wrong after trimming a video node", not "video is broken".
+3. **Is reproducible (bugs)**: version (admin version settings page or `VERSION`), deployment (Docker / local), browser, steps to reproduce, actual and expected results. For failed generations include the task ID, plugin and model (never the key).
+4. **Includes evidence**: screenshots, screen recordings, browser console errors, relevant backend log lines.
+5. **Starts with the problem (feature requests)**: the scenario, how you do it today and why that hurts, then the solution you have in mind.
+6. **Contains no secrets**: mask or remove API keys, tokens, `.env`, database connection strings and personal data.
 
-维护者可能会打上 `bug`、`enhancement`、`question`、`good first issue`、`needs-info` 等标签。标了 `needs-info` 的 Issue 在补充信息前不会推进，长期无回应会被关闭。
+Maintainers may apply labels such as `bug`, `enhancement`, `question`, `good first issue` and `needs-info`. Issues labelled `needs-info` will not move forward until the information is provided, and are closed after a long silence.
 
-## 分支
+## Branches
 
-1. Fork 仓库（有写权限的成员直接建分支），从最新的 `master` 切出分支。
-2. 分支名 `类型/简短描述`，类型与提交信息一致，描述可以用中文或英文：
+1. Fork the repository (members with write access can branch directly) and branch from the latest `master`.
+2. Name the branch `type/short-description`, with the same types as commit messages:
 
    ```text
-   feature/canvas-group      # 新功能
-   fix/video-trim-duration   # 修复
-   docs/contributing         # 文档
-   refactor/task-queue       # 重构
+   feature/canvas-group      # new feature
+   fix/video-trim-duration   # bug fix
+   docs/contributing         # documentation
+   refactor/task-queue       # refactor
    ```
 
-3. 一个分支只做一件事。无关的改动拆成多个 PR。
-4. 不要直接向 `master` 提交，也不要对已经合并的分支继续追加无关改动。
+3. One branch, one purpose. Split unrelated changes into separate pull requests.
+4. Never commit directly to `master`, and do not keep adding unrelated changes to a branch that has been merged.
 
-## 提交信息
+## Commit messages
 
-使用 [Conventional Commits](https://www.conventionalcommits.org/zh-hans/)：
+Use [Conventional Commits](https://www.conventionalcommits.org/):
 
 ```text
-<type>(<scope>): <中文描述>
+<type>(<scope>): <description>
 ```
 
-- **type 后面用半角冒号 `:`**，冒号后空一格。
-- **type**：`feat` 新功能 · `fix` 修复 · `perf` 性能 · `refactor` 重构 · `docs` 文档 · `test` 测试 · `build` 构建 · `ci` 持续集成 · `chore` 杂项 · `revert` 回滚。
-- **scope** 写模块名，可省略。常用：`web`、`canvas`、`agent`、`plugin`、`queue`、`task`、`backend`、`scripts`、`design`（设计文档）。
-- **描述**用中文，说清“做了什么”，不写句号，不超过一行。
-- 需要解释原因或取舍时，空一行写正文。
-- 破坏性变更在 type 后加 `!`，并在正文写 `BREAKING CHANGE:` 说明影响。
+- **Use an ASCII colon `:` after the type**, followed by a space.
+- **type**: `feat` · `fix` · `perf` · `refactor` · `docs` · `test` · `build` · `ci` · `chore` · `revert`.
+- **scope** is the module name and optional. Common ones: `web`, `canvas`, `agent`, `plugin`, `queue`, `task`, `backend`, `scripts`, `design` (design docs).
+- **Description**: the project's commit history is written in Chinese, so write descriptions in Chinese where you can. English is accepted from contributors, but keep it to one line, no trailing period, saying what was done.
+- Add a body after a blank line when the reason or trade-off needs explaining.
+- Mark breaking changes with `!` after the type and a `BREAKING CHANGE:` paragraph in the body.
 
 ```text
 feat(canvas): 图片节点新增标注（涂鸦）与宫格切分
@@ -67,71 +67,71 @@ fix(queue): 排队中 / 运行中按任务口径统计，并发为 1 时不再�
 docs(design): 3D 导演台补充面板可拖动调节的设计记录
 ```
 
-要点：
+Notes:
 
-- 提交信息要写得让人看懂，不要写“修改一下”“wip”“fix bug”。
-- 一个提交做一件可以独立理解的事。表结构改动要和它的迁移文件、测试放在同一个提交里。
-- **不要手改** `VERSION`，它由发版流程维护。
+- Write commit messages people can understand. No "wip", "fix bug" or "update".
+- **Commit each feature or fix separately as soon as it passes its checks.** Explain what changed and why in the commit message. A schema change goes in the same commit as its migration file and tests.
+- **Do not edit** `VERSION` by hand; the release process maintains it.
 
-### 版本日志（CHANGELOG）
+### Changelog
 
-版本日志在发版时统一整理，开发时**不用改** `CHANGELOG.md`。维护者发版时会读上个版本以来合并的 PR 标题、描述和改动，写成面向用户的版本日志。为了让日志写得准，请：
+The changelog is written at release time, so **do not edit** `CHANGELOG.md` during development. When releasing, maintainers read the titles, descriptions and changes of the PRs merged since the last version and turn them into user-facing notes. To keep the notes accurate:
 
-- PR 标题按提交信息格式写清楚，例如 `fix(storyboard): 旧画布的资产在分镜里不再丢失`。
-- 用户能感受到的改动，在 PR 描述的「用户能感受到的变化」里用一两句大白话写结果，例如「提取资产时遇到模型繁忙，会自动稍等再试，不再直接失败。」不用写函数名、文件名这类实现细节；没有就写「无」。
-- 不要改 `CHANGELOG.md` 和 `VERSION`。
+- Give the PR a clear title in commit-message format, e.g. `fix(storyboard): 旧画布的资产在分镜里不再丢失`.
+- For user-visible changes, describe the result in a sentence or two of plain language under "用户能感受到的变化" (user-visible changes) in the PR description. Skip function and file names; write "无" (none) if there is nothing.
+- Do not edit `CHANGELOG.md` or `VERSION`.
 
-## 提交前自检
+## Pre-submit checks
 
-按改动范围运行（命令的完整说明见 [开发指南](docs/development.md#测试与检查)）：
+Run what matches your change (details in the [development guide](docs/development.md#tests-and-checks)):
 
 ```bash
-# 后端（在 backend/ 下）
+# Backend (in backend/)
 make fmt && make lint && make test
 
-# 前端（在 web/ 下）
+# Frontend (in web/)
 bun run typecheck && bun run lint && bun run format:check && bun test
 
-# Agent 运行时（在 agent/ 下，仅改动它时）
+# Agent runtime (in agent/, only when you change it)
 npm test
 ```
 
-同时确认：
+Also confirm:
 
-- 功能、修复、行为变化和重构都带了测试，且先有能复现问题的失败测试。
-- 没有提交密钥、令牌、真实连接串或运行时数据。
-- 改了表结构就新增了迁移文件，**没有修改已发布的旧迁移**。
-- 改了接口、配置项或用户可见行为，同步更新了相关文档。
-- 前端只用仓库自带的 oxfmt / oxlint 格式化和检查，不要用 Prettier。
+- Features, fixes, behaviour changes and refactors come with tests, written failing first.
+- No secrets, tokens, real connection strings or runtime data are committed.
+- Schema changes add a new migration file and **never modify a released migration**.
+- Changes to APIs, configuration or user-visible behaviour update the related docs.
+- The frontend is formatted and linted only with the bundled oxfmt / oxlint, not Prettier.
 
-推荐执行 `pre-commit install`，提交时自动运行其中大部分检查。
+Running `pre-commit install` is recommended; it runs most of these checks on commit.
 
-## 发起 Pull Request
+## Opening a pull request
 
-1. 把分支推到你的 Fork，向 `zaylora/video-canvas` 的 `master` 发起 PR。
-2. **标题**沿用提交信息格式：`feat(canvas): 支持节点分组`。
-3. **描述**按 PR 模板填写，至少说清：
-   - **为什么改**：关联的 Issue（`Closes #123`）或要解决的问题；
-   - **改了什么**：关键改动和取舍，不必复述每一行 diff；
-   - **怎么验证**：你跑了哪些命令、手动验证了什么，结果如何；
-   - **界面改动**附前后截图或录屏；
-   - **风险与兼容性**：是否有迁移、是否改了接口或配置、是否影响已有数据。
-4. **保持 PR 小而聚焦**。建议一个 PR 只做一件事、改动尽量能在一次评审里看完；很大的改动拆成多个 PR，或先发草稿 PR 让大家看方向。
-5. 还没做完的 PR 请标记为 **Draft**，准备好后再 Ready for review。
-6. 提交 PR 后 CI 会运行前后端检查和测试，**CI 不通过不会合并**。请自己先看一遍失败原因。
+1. Push your branch to your fork and open a PR against `master` of `zaylora/video-canvas`.
+2. **Title** follows the commit format: `feat(canvas): 支持节点分组`.
+3. **Description** follows the PR template and must at least cover:
+   - **Why**: the linked issue (`Closes #123`) or the problem being solved;
+   - **What**: key changes and trade-offs, not a line-by-line recap;
+   - **How verified**: commands you ran, what you checked by hand, and the results;
+   - **UI changes**: before / after screenshots or a recording;
+   - **Risk and compatibility**: migrations, API or configuration changes, effect on existing data.
+4. **Limit each PR to one feature or fix.** Open separate PRs for changes that can be accepted independently, even if they already have separate commits. For a large feature, you can open a draft PR early to discuss direction.
+5. Mark unfinished work as **Draft** and switch to Ready for review when done.
+6. CI runs backend and frontend checks and tests. **A PR with failing CI is not merged**, so look at the failure yourself first.
 
-### 评审与合并
+### Review and merge
 
-- 维护者会尽量在几天内回复。评审意见都是对代码的，请不要有压力；不同意时直接说明理由。
-- 按评审意见继续在原分支追加提交即可，不要为此关闭重开 PR。意见处理完后回复“已处理”或说明为什么不改。
-- 合并前分支需要包含最新的 `master`，且没有冲突。
-- 合并使用 **Merge commit**，所以分支里每个提交都会留在历史里，提交前请把“fix typo”“再改一下”这类零碎提交整理掉。
-- 合并后 Issue 如果由 `Closes #xx` 关联，会被自动关闭。
+- Maintainers aim to respond within a few days. Review comments are about the code; if you disagree, say why.
+- Address feedback by pushing more commits to the same branch; do not close and reopen the PR. Reply once handled, or explain why you did not change it.
+- Before merging the branch must include the latest `master` and have no conflicts.
+- PRs are merged with a **merge commit**, so every commit on the branch stays in history. Squash noise such as "fix typo" before submitting.
+- Issues linked with `Closes #xx` are closed automatically on merge.
 
-## 发版
+## Releases
 
-发版由维护者完成（整理版本日志写入 `CHANGELOG.md`、更新 `VERSION`、打 `v*` 标签）。贡献者只需在 PR 描述里写清用户能感受到的变化，不要改 `CHANGELOG.md` 和 `VERSION`。流程说明见 [开发指南](docs/development.md#持续集成与发布)。
+Maintainers handle releases (writing the release notes into `CHANGELOG.md`, updating `VERSION`, tagging `v*`). In a PR, describe user-visible changes in the description; do not touch `CHANGELOG.md` or `VERSION`. See the [development guide](docs/development.md#ci-and-releases).
 
-## 行为准则
+## Code of conduct
 
-请友善、就事论事地讨论。对人保持尊重，对代码保持严格。
+Be kind and stay on topic. Be respectful to people and rigorous with code.

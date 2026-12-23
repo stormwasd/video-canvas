@@ -1,4 +1,5 @@
 import { PenLine } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import type { Project, Round } from "@/api/marketing/type";
 import { ModelMenu } from "@/components/drama/video-model-menu";
@@ -75,6 +76,7 @@ export function RoundSettingsMenus({
   actions: MarketingActions;
   onComposer: () => void;
 }) {
+  const { t } = useTranslation("home");
   const video = useRemoteModels("video");
   const settings = round.settings;
   const spec = roundSpec(settings);
@@ -116,7 +118,7 @@ export function RoundSettingsMenus({
   ]
     .filter(Boolean)
     .join(" · ");
-  const lockedTitle = "决定分镜，改它请再写一轮";
+  const lockedTitle = t("marketingPage.lockedSpec");
 
   return (
     <>
@@ -132,9 +134,9 @@ export function RoundSettingsMenus({
           onPick={pickModel}
           support={support}
           summary={modelSummary}
-          kindName="视频"
+          kindName={t("marketingPage.videoModel")}
           variant="chip"
-          title="出片用的视频模型"
+          title={t("marketingPage.videoModelTitle")}
         />
       )}
       {specLabel && (
@@ -142,20 +144,20 @@ export function RoundSettingsMenus({
           variant="chip"
           label={specLabel}
           disabled={disabled}
-          title="出片规格"
+          title={t("marketingPage.outputSpec")}
           width="w-72"
         >
           {(close) => (
             <div className="grid gap-3.5 p-1.5">
               {spec.aspectRatio && (
-                <Row label="画幅">
+                <Row label={t("marketingPage.aspectRatio")}>
                   <Option active locked title={lockedTitle}>
                     {spec.aspectRatio}
                   </Option>
                 </Row>
               )}
               {resolutions.length > 0 && (
-                <Row label="分辨率">
+                <Row label={t("marketingPage.resolution")}>
                   {resolutions.map((item) => (
                     <Option
                       key={item}
@@ -171,7 +173,7 @@ export function RoundSettingsMenus({
                 </Row>
               )}
               {spec.duration !== undefined && (
-                <Row label="时长">
+                <Row label={t("marketingPage.duration")}>
                   <Option active locked title={lockedTitle}>
                     {spec.duration}s
                   </Option>
@@ -186,7 +188,7 @@ export function RoundSettingsMenus({
                 className="text-muted-foreground hover:text-foreground hover:bg-chrome-hover inline-flex h-8 items-center gap-1.5 justify-self-start rounded-full px-2.5 text-[13px] transition-colors [&_svg]:size-3.5"
               >
                 <PenLine />
-                换画幅或时长，再写一轮
+                {t("marketingPage.changeShotSpec")}
               </button>
             </div>
           )}

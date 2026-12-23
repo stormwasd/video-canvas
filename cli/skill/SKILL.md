@@ -32,6 +32,8 @@ agent_created: true
 
 ```bash
 vc --version          # 需要 Node 22.18+；没有这个命令就先装（见下）
+vc status --json      # 先核对站点、登录状态和可用积分
+vc doctor --json      # 排查连接或本机依赖时查看 data.ok 和 data.items
 vc whoami             # 令牌是否有效，失效会立刻报错
 vc credits            # 余额 / 冻结 / 可用：花钱之前先看
 ```
@@ -88,6 +90,8 @@ vc credits                                     # 余额 / 冻结 / 可用
 ```
 
 用户提到的模型不在清单里，就如实说「当前站点没有这个模型」，并给出 `model list` 里的候选。
+
+检查画幅、时长、音轨时用 `vc canvas media inspect <画布> <节点> --json`，先对照返回的 `assetId`。已知素材编号可直接用 `--asset ID`。封面不算视频流，探测结果不能保证完整解码。
 
 **本地文件先上传再引用**：`generate` 的 `--ref-*` 只认纯数字素材 id，不认本地路径。手里有图片 / 视频 / 音频文件时先传：
 
@@ -151,7 +155,9 @@ vc generate video --model <模型> --prompt "..." --canvas <画布> --node <节�
 
 - 复杂参数用 `--input '<json>'`、`--input @file.json` 或 `--input -`（读标准输入）。
 
-**产物由服务端写回节点**：任务进入终态后，服务端把产物写进节点并推 `canvas.patch`，
+**临时任务不回填画布**。省略 `--canvas` 和 `--node` 时，用 `vc task get <任务号>` 查看结果，或用 `vc task wait <任务号>` 等待完成。
+
+**同时指定 `--canvas` 和 `--node` 时**，生成成功后服务端把产物写进节点并推 `canvas.patch`，
 已打开的编辑器直接合并。所以提交成功后节点会自己长出结果，**不需要**也用不着 `canvas node set`
 去改 `src` / `assetId` / `outputs`（CLI 也不提供这些字段）。刚提交完节点还是空的，是任务还没跑完，
 用 `task get` 看状态，**不要重投**——重投会再冻结一次积分。
@@ -173,6 +179,8 @@ vc canvas node add <画布编号> --kind script --label "旁白" --text "第一�
 vc canvas node set <画布编号> <节点id> --label "新标题"
 vc canvas node rm <画布编号> <节点id>          # 连带清理连线、分镜挂接、成片顺序
 ```
+
+协作画布的 `canvas node add` 省略 `--at` 时，新节点放在顶层内容右侧，和已有组框或节点相隔 120。空画布从原点开始。需要精确落位时传 `--at x,y`。个人画布仍由服务端安排。
 
 同样**必须由人在终端确认**，没有 `--yes`、不能与 `--json` 同用。能建的种类只有 `script` / `image` /
 `video` / `audio`；角色卡、分镜表、成片、导演台要填内嵌结构，回网页建。

@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 import type { CreateTaskItem } from "@/api/generation-task/type";
 import type { CanvasNodeData, NodeKind } from "@/types";
 import { readOutputs } from "@/utils/canvas/outputs";
@@ -27,23 +29,27 @@ export function describeSubmitError(error: unknown): SubmitErrorInfo {
 
   switch (e.code) {
     case SUBMIT_ERROR_CODE.insufficientCredits:
-      return { kind: "credits", message: "积分不足，无法生成" };
+      return { kind: "credits", message: i18n.t("generation:submitError.credits") };
     case SUBMIT_ERROR_CODE.tooManyTasks:
-      return { kind: "limit", message: "排队任务已达上限，请等前面的任务完成后再试" };
+      return { kind: "limit", message: i18n.t("generation:submitError.limit") };
     case SUBMIT_ERROR_CODE.modelUnavailable:
-      return { kind: "unavailable", message: "该模型暂不可用，换一个模型试试" };
+      return { kind: "unavailable", message: i18n.t("generation:submitError.unavailable") };
     case SUBMIT_ERROR_CODE.invalidParam:
-      return { kind: "invalid", message: msg ? `参数不合法：${msg}` : "参数不合法，请检查后重试" };
+      return {
+        kind: "invalid",
+        message: msg
+          ? i18n.t("generation:submitError.invalidWithDetail", { detail: msg })
+          : i18n.t("generation:submitError.invalid"),
+      };
     case SUBMIT_ERROR_CODE.assetNotFound:
-      return { kind: "asset", message: "所选素材不存在或已失效，请重新选择" };
+      return { kind: "asset", message: i18n.t("generation:submitError.asset") };
   }
-  if (status === 402) return { kind: "credits", message: "积分不足，无法生成" };
-  if (status === 429)
-    return { kind: "limit", message: "排队任务已达上限，请等前面的任务完成后再试" };
+  if (status === 402) return { kind: "credits", message: i18n.t("generation:submitError.credits") };
+  if (status === 429) return { kind: "limit", message: i18n.t("generation:submitError.limit") };
   if (e.code === "NETWORK_ERROR" || e.code === "TIMEOUT") {
-    return { kind: "network", message: "网络异常，提交没有成功，请重试" };
+    return { kind: "network", message: i18n.t("generation:submitError.network") };
   }
-  return { kind: "unknown", message: msg || "提交失败，请稍后重试" };
+  return { kind: "unknown", message: msg || i18n.t("generation:submitError.unknown") };
 }
 
 /** 只有「请求没到服务端 / 服务端 5xx」才值得原样重试；4xx 都是确定的答复 */

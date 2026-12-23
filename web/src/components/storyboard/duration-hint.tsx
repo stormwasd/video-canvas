@@ -1,4 +1,5 @@
 import { useStore } from "@xyflow/react";
+import { useTranslation } from "react-i18next";
 
 import { useRemoteModels } from "@/hooks/use-models";
 import type { CanvasNodeData, StoryboardShot } from "@/types";
@@ -29,6 +30,7 @@ function useVideoNodeDuration(nodeId: string | undefined) {
  * 悬停说明模型支持哪些时长。
  */
 export function DurationHint({ shot }: { shot: StoryboardShot }) {
+  const { t } = useTranslation("storyboard");
   const { model, seconds } = useVideoNodeDuration(shot.videoNodeId);
   const { models } = useRemoteModels("video", model !== undefined);
   const field = (models.find((m) => m.key === model) ?? models[0])?.capabilities?.params?.duration;
@@ -36,7 +38,7 @@ export function DurationHint({ shot }: { shot: StoryboardShot }) {
   if (!hint) return null;
   return (
     <span title={hint.title} className="text-status-warning px-2 text-right text-xs tabular-nums">
-      实际 {hint.actual}s
+      {t("duration.actual", { seconds: hint.actual })}
     </span>
   );
 }

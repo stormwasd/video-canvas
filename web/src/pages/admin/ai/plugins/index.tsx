@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useState } from "react";
 import { Upload } from "lucide-react";
 import { useNavigate } from "react-router";
@@ -46,6 +47,7 @@ type PluginDialogOpen = { key: string; tab?: PluginTab };
  * 删除插件时先关详情弹窗再开删除对话框，两个弹窗不叠着。
  */
 export default function PluginsPage() {
+  const { t } = useTranslation("admin");
   const { catalog } = useAdminCatalogOptions();
   const role = useAdminStore((state) => state.role);
   const canWrite = canManageInfra(role);
@@ -108,13 +110,13 @@ export default function PluginsPage() {
     <DataPage>
       <PageHeader>
         <PageHeaderHeading>
-          <PageHeaderTitle>插件</PageHeaderTitle>
+          <PageHeaderTitle>{t("screens.plugins")}</PageHeaderTitle>
         </PageHeaderHeading>
         <PageHeaderActions>
           <ReasonTooltip reason={canWrite ? null : SUPER_ONLY}>
             <Button disabled={!canWrite} onClick={() => setUploadOpen(true)}>
               <Upload />
-              上传插件
+              {t("screens.uploadPlugin")}
             </Button>
           </ReasonTooltip>
         </PageHeaderActions>

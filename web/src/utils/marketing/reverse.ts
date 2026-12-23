@@ -1,4 +1,5 @@
 import type { Reverse, ReverseShot, Round } from "@/api/marketing/type";
+import i18n from "i18next";
 
 import { isScriptBusy } from "./script";
 
@@ -52,12 +53,14 @@ export function refollowState(
   available: number | null,
   cost: number | null,
 ): { disabled: boolean; reason: string } {
-  if (!reverseEditable(round)) return { disabled: true, reason: "跟拍版正在生成或出片" };
-  if (!isReverseDirty(round, draft)) return { disabled: true, reason: "拆解没有改动" };
+  if (!reverseEditable(round))
+    return { disabled: true, reason: i18n.t("home:marketingPage.reverseGenerating") };
+  if (!isReverseDirty(round, draft))
+    return { disabled: true, reason: i18n.t("home:marketingPage.reverseUnchanged") };
   if (available !== null && cost !== null && available < cost) {
-    return { disabled: true, reason: "余额不足" };
+    return { disabled: true, reason: i18n.t("home:marketingPage.balanceInsufficient") };
   }
-  return { disabled: false, reason: "只重跑跟拍改写" };
+  return { disabled: false, reason: i18n.t("home:marketingPage.rerunReverse") };
 }
 
 /** 改某个镜头的字段，返回新拆解，不改原对象 */
@@ -75,8 +78,7 @@ export function patchReverseShot(
 /** 动作能不能保存；返回不能的原因 */
 export function validateAction(action: string): string | null {
   const text = action.trim();
-  if (text.length < ACTION_MIN_CHARS)
-    return "动作写得太短，拆解没保存（主体 + 动作，写到发力过程）";
+  if (text.length < ACTION_MIN_CHARS) return i18n.t("home:marketingPage.actionTooShort");
   return null;
 }
 

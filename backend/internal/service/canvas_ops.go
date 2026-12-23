@@ -85,11 +85,11 @@ type CanvasOpsResult struct {
 //nolint:gocognit,funlen // 校验 → 应用 ops → 删节点 → 写回，四步各有前置条件，平铺比拆函数清楚
 func (s *CanvasProjectService) ApplyOps(ctx context.Context, userID, id uint64, req *CanvasOpsReq) (*CanvasOpsResult, error) {
 	if req.Revision == 0 {
-		return nil, errcode.ErrInvalidParams.WithMsg("必须带 revision：节点级修改只在你看过的版本上生效")
+		return nil, errcode.ErrInvalidParams.WithText("errors.canvas.revisionRequired", "必须带 revision：节点级修改只在你看过的版本上生效", nil)
 	}
 	hasOps := len(bytes.TrimSpace(req.Ops)) > 0
 	if !hasOps && len(req.DeleteNodeIDs) == 0 {
-		return nil, errcode.ErrInvalidParams.WithMsg("ops 与 deleteNodeIds 至少给一个")
+		return nil, errcode.ErrInvalidParams.WithText("errors.canvas.noNodeEdits", "ops 与 deleteNodeIds 至少给一个", nil)
 	}
 
 	cv, err := s.repo.GetByID(ctx, userID, id)
@@ -101,7 +101,7 @@ func (s *CanvasProjectService) ApplyOps(ctx context.Context, userID, id uint64, 
 	}
 	// 短剧画布的节点由短剧服务按剧本结构维护（回填也不写它），命令行按差异改会破坏结构，一律拒绝。
 	if cv.DramaID != nil {
-		return nil, errcode.ErrInvalidParams.WithMsg("短剧画布的节点由短剧项目维护，请在网页里编辑")
+		return nil, errcode.ErrInvalidParams.WithText("errors.canvas.dramaNodesReadOnly", "短剧画布的节点由短剧项目维护，请在网页里编辑", nil)
 	}
 	if cv.CollaborationActive {
 		return nil, errcode.ErrCanvasCollaborationActive
@@ -121,7 +121,7 @@ func (s *CanvasProjectService) ApplyOps(ctx context.Context, userID, id uint64, 
 		}
 		for _, op := range ops {
 			if op.AssetID != "" {
-				return nil, errcode.ErrInvalidParams.WithMsg("不支持按 assetId 建节点：素材归属不在这里校验，请改用连线引用已有节点")
+				return nil, errcode.ErrInvalidParams.WithText("errors.canvas.assetIdUnsupported", "不支持按 assetId 建节点：素材归属不在这里校验，请改用连线引用已有节点", nil)
 			}
 		}
 		res, err := canvasgraph.Apply(g, ops, canvasgraph.Options{ModelOps: s.modelOpsLookup(ctx)})

@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 import type { AssetDto } from "@/api/asset/type";
 import type { CanvasNodeData, MediaType, NodeKind } from "@/types";
 
@@ -12,8 +14,6 @@ const FILL_MEDIA: Partial<Record<NodeKind, MediaType>> = {
   audio: "audio",
   character: "image",
 };
-
-const MEDIA_LABEL: Record<MediaType, string> = { image: "图片", video: "视频", audio: "音频" };
 
 /** 图片素材的 DTO 类型，供替换路径在编译期排除视频和音频。 */
 export type ImageAssetDto = Omit<AssetDto, "kind"> & { kind: "image" };
@@ -49,8 +49,14 @@ export function takeFillFile(
   file: File,
 ): { mediaType: MediaType } | { error: string } {
   const want = FILL_MEDIA[kind];
-  if (!want) return { error: "这个节点不收文件" };
-  if (!file.type.startsWith(`${want}/`)) return { error: `这个节点只收${MEDIA_LABEL[want]}` };
+  if (!want) return { error: i18n.t("canvas:fillUpload.noFiles") };
+  if (!file.type.startsWith(`${want}/`)) {
+    return {
+      error: i18n.t("canvas:fillUpload.onlyAccepts", {
+        media: i18n.t(`canvas:fillUpload.media.${want}`),
+      }),
+    };
+  }
   const taken = takeUploadFile(file);
   return "error" in taken ? { error: taken.error } : { mediaType: taken.mediaType };
 }

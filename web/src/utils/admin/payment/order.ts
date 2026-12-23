@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import type {
   PaymentChannel,
   PaymentOrderAdmin,
@@ -6,27 +7,37 @@ import type {
 import type { TagTone } from "@/components/admin-ui/tag";
 
 /** 订单状态分段筛选：值为空表示全部；creating 是瞬时状态，不单独放，包含在「全部」里 */
-export const ORDER_STATUS_FILTERS: ReadonlyArray<readonly [value: string, label: string]> = [
-  ["", "全部"],
-  ["pending", "待支付"],
-  ["credited", "已入账"],
-  ["closed", "已关闭"],
-  ["abnormal", "异常"],
-  ["create_failed", "下单失败"],
-];
+export function orderStatusFilters(): ReadonlyArray<readonly [value: string, label: string]> {
+  return [
+    ["", i18n.t("admin:payment.orderAll")],
+    ["pending", i18n.t("admin:payment.orderPending")],
+    ["credited", i18n.t("admin:payment.orderCredited")],
+    ["closed", i18n.t("admin:payment.orderClosed")],
+    ["abnormal", i18n.t("admin:payment.orderAbnormal")],
+    ["create_failed", i18n.t("admin:payment.orderCreateFailed")],
+  ];
+}
 
 /** 支付方式筛选下拉 */
-export const ORDER_METHOD_FILTERS: ReadonlyArray<readonly [value: string, label: string]> = [
-  ["", "全部方式"],
-  ["wechat", "微信"],
-  ["alipay", "支付宝"],
-];
+export function orderMethodFilters(): ReadonlyArray<readonly [value: string, label: string]> {
+  return [
+    ["", i18n.t("admin:payment.orderAllMethods")],
+    ["wechat", i18n.t("admin:payment.wechat")],
+    ["alipay", i18n.t("admin:payment.alipay")],
+  ];
+}
 
 /** 异常原因的中文说明 */
 const ABNORMAL_LABEL: Record<string, string> = {
-  amount_mismatch: "金额不符",
-  identity_mismatch: "商户身份不符",
-  trade_no_conflict: "交易号冲突",
+  get amount_mismatch() {
+    return i18n.t("admin:payment.amountMismatch");
+  },
+  get identity_mismatch() {
+    return i18n.t("admin:payment.identityMismatch");
+  },
+  get trade_no_conflict() {
+    return i18n.t("admin:payment.tradeNoConflict");
+  },
 };
 
 /**
@@ -37,9 +48,15 @@ export const abnormalReasonLabel = (reason: string): string => ABNORMAL_LABEL[re
 
 /** 关单原因的中文说明 */
 const CLOSE_LABEL: Record<string, string> = {
-  timeout: "到期自动关闭",
-  user: "用户取消",
-  admin: "管理员关单",
+  get timeout() {
+    return i18n.t("admin:payment.closeTimeout");
+  },
+  get user() {
+    return i18n.t("admin:payment.closeUser");
+  },
+  get admin() {
+    return i18n.t("admin:payment.closeAdmin");
+  },
 };
 
 /**
@@ -67,23 +84,31 @@ export function orderStatusTag(
 ): OrderStatusTag {
   switch (order.status) {
     case "creating":
-      return { label: "下单中", tone: "neutral", hint: null };
+      return { label: i18n.t("admin:payment.creating"), tone: "neutral", hint: null };
     case "pending":
-      return { label: "待支付", tone: "info", hint: null };
+      return { label: i18n.t("admin:payment.orderPending"), tone: "info", hint: null };
     case "credited":
       return order.late_paid
-        ? { label: "已入账·迟到", tone: "gold", hint: "订单关闭后才收到付款通知，仍已入账" }
-        : { label: "已入账", tone: "success", hint: null };
+        ? {
+            label: i18n.t("admin:payment.creditedLate"),
+            tone: "gold",
+            hint: i18n.t("admin:payment.creditedLateHint"),
+          }
+        : { label: i18n.t("admin:payment.orderCredited"), tone: "success", hint: null };
     case "closed":
-      return { label: "已关闭", tone: "neutral", hint: null };
+      return { label: i18n.t("admin:payment.orderClosed"), tone: "neutral", hint: null };
     case "abnormal":
       return {
-        label: "异常",
+        label: i18n.t("admin:payment.orderAbnormal"),
         tone: "danger",
-        hint: abnormalReasonLabel(order.abnormal_reason) || "异常订单，需要人工处理",
+        hint: abnormalReasonLabel(order.abnormal_reason) || i18n.t("admin:payment.abnormalManual"),
       };
     case "create_failed":
-      return { label: "下单失败", tone: "orange", hint: order.fail_reason || null };
+      return {
+        label: i18n.t("admin:payment.orderCreateFailed"),
+        tone: "orange",
+        hint: order.fail_reason || null,
+      };
     default:
       return { label: String(order.status), tone: "neutral", hint: null };
   }
@@ -91,14 +116,30 @@ export function orderStatusTag(
 
 /** 渠道通知处理结果的文案与语气 */
 const NOTIFY_RESULT: Record<string, { label: string; tone: TagTone }> = {
-  credited: { label: "已入账", tone: "success" },
-  duplicate: { label: "重复通知", tone: "neutral" },
-  unpaid: { label: "未付款", tone: "neutral" },
-  amount_mismatch: { label: "金额不符", tone: "danger" },
-  identity_mismatch: { label: "商户身份不符", tone: "danger" },
-  trade_no_conflict: { label: "交易号冲突", tone: "danger" },
-  not_found: { label: "订单不存在", tone: "warning" },
-  state_rejected: { label: "状态不允许入账", tone: "warning" },
+  get credited(): { label: string; tone: TagTone } {
+    return { label: i18n.t("admin:payment.orderCredited"), tone: "success" };
+  },
+  get duplicate(): { label: string; tone: TagTone } {
+    return { label: i18n.t("admin:payment.notifyDuplicate"), tone: "neutral" };
+  },
+  get unpaid(): { label: string; tone: TagTone } {
+    return { label: i18n.t("admin:payment.notifyUnpaid"), tone: "neutral" };
+  },
+  get amount_mismatch(): { label: string; tone: TagTone } {
+    return { label: i18n.t("admin:payment.amountMismatch"), tone: "danger" };
+  },
+  get identity_mismatch(): { label: string; tone: TagTone } {
+    return { label: i18n.t("admin:payment.identityMismatch"), tone: "danger" };
+  },
+  get trade_no_conflict(): { label: string; tone: TagTone } {
+    return { label: i18n.t("admin:payment.tradeNoConflict"), tone: "danger" };
+  },
+  get not_found(): { label: string; tone: TagTone } {
+    return { label: i18n.t("admin:payment.orderNotFound"), tone: "warning" };
+  },
+  get state_rejected(): { label: string; tone: TagTone } {
+    return { label: i18n.t("admin:payment.stateRejected"), tone: "warning" };
+  },
 };
 
 /**
@@ -127,14 +168,26 @@ export interface OrderTimelineEntry {
  */
 export function orderTimeline(order: PaymentOrderAdmin): OrderTimelineEntry[] {
   const entries: OrderTimelineEntry[] = [
-    { key: "created", label: "创建订单", at: order.created_at, tone: "default" },
+    {
+      key: "created",
+      label: i18n.t("admin:payment.timelineCreated"),
+      at: order.created_at,
+      tone: "default",
+    },
   ];
   if (order.paid_at)
-    entries.push({ key: "paid", label: "渠道报告已付款", at: order.paid_at, tone: "default" });
+    entries.push({
+      key: "paid",
+      label: i18n.t("admin:payment.timelinePaid"),
+      at: order.paid_at,
+      tone: "default",
+    });
   if (order.credited_at)
     entries.push({
       key: "credited",
-      label: order.late_paid ? "积分入账（迟到付款）" : "积分入账",
+      label: order.late_paid
+        ? i18n.t("admin:payment.timelineLateCredited")
+        : i18n.t("admin:payment.timelineCredited"),
       at: order.credited_at,
       tone: "success",
     });
@@ -142,7 +195,9 @@ export function orderTimeline(order: PaymentOrderAdmin): OrderTimelineEntry[] {
     const reason = closeReasonLabel(order.close_reason);
     entries.push({
       key: "closed",
-      label: reason ? `订单关闭 · ${reason}` : "订单关闭",
+      label: reason
+        ? i18n.t("admin:payment.timelineClosedReason", { reason })
+        : i18n.t("admin:payment.timelineClosed"),
       at: order.closed_at,
       tone: "default",
     });
@@ -151,7 +206,9 @@ export function orderTimeline(order: PaymentOrderAdmin): OrderTimelineEntry[] {
     const reason = abnormalReasonLabel(order.abnormal_reason);
     entries.push({
       key: "abnormal",
-      label: reason ? `标记异常 · ${reason}，不自动入账` : "标记异常，不自动入账",
+      label: reason
+        ? i18n.t("admin:payment.timelineAbnormalReason", { reason })
+        : i18n.t("admin:payment.timelineAbnormal"),
       at: null,
       tone: "danger",
     });
@@ -159,7 +216,9 @@ export function orderTimeline(order: PaymentOrderAdmin): OrderTimelineEntry[] {
   if (order.status === "create_failed")
     entries.push({
       key: "create_failed",
-      label: order.fail_reason ? `渠道下单失败 · ${order.fail_reason}` : "渠道下单失败",
+      label: order.fail_reason
+        ? i18n.t("admin:payment.timelineCreateFailedReason", { reason: order.fail_reason })
+        : i18n.t("admin:payment.timelineCreateFailed"),
       at: null,
       tone: "danger",
     });
@@ -188,9 +247,12 @@ export function queryBlockReason(
   order: Pick<PaymentOrderAdmin, "status" | "provider_name">,
   channel: Pick<PaymentChannel, "can_query" | "name"> | undefined,
 ): string | null {
-  if (!QUERYABLE_STATUS.includes(order.status)) return "只有待支付或已关闭的订单可以查单";
+  if (!QUERYABLE_STATUS.includes(order.status))
+    return i18n.t("admin:payment.queryOnlyPendingClosed");
   if (channel && !channel.can_query)
-    return `${channel.name || order.provider_name}不支持查单，只能等渠道回调`;
+    return i18n.t("admin:payment.queryUnsupported", {
+      channel: channel.name || order.provider_name,
+    });
   return null;
 }
 
@@ -200,7 +262,7 @@ export function queryBlockReason(
  * @returns 禁用原因；可用时为 null
  */
 export function closeBlockReason(order: Pick<PaymentOrderAdmin, "status">): string | null {
-  return order.status === "pending" ? null : "只有待支付的订单可以关单";
+  return order.status === "pending" ? null : i18n.t("admin:payment.closeOnlyPending");
 }
 
 /**
@@ -212,7 +274,7 @@ export function closeUpstreamWarning(
   channel: Pick<PaymentChannel, "can_close_upstream" | "name"> | undefined,
 ): string | null {
   if (!channel || channel.can_close_upstream) return null;
-  return `${channel.name}只能在本地关单：关单后用户仍可能付款成功，系统收到通知后照样入账（标记为迟到入账）。`;
+  return i18n.t("admin:payment.localCloseWarning", { channel: channel.name });
 }
 
 /**

@@ -75,3 +75,23 @@ test("request：查询参数拼进 URL", async () => {
   assert.match(seen, /page=2/);
   assert.doesNotMatch(seen, /empty=/);
 });
+
+test("request respects VC_LOCALE and translates local errors", async () => {
+  const previous = process.env.VC_LOCALE;
+  process.env.VC_LOCALE = "en-US";
+  try {
+    const fake: typeof fetch = async (_input, init) => {
+      assert.equal(new Headers(init?.headers).get("Accept-Language"), "en-US");
+      return new Response(JSON.stringify({ code: 20003, msg: "Unauthorized" }), {
+        status: 401,
+      });
+    };
+    await assert.rejects(
+      () => request({ base: "https://h/api/v1", path: "/me", fetchImpl: fake }),
+      (error: unknown) => error instanceof APIError && /log in again/i.test(error.message),
+    );
+  } finally {
+    if (previous === undefined) delete process.env.VC_LOCALE;
+    else process.env.VC_LOCALE = previous;
+  }
+});

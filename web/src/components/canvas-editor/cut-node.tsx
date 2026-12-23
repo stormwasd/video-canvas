@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Position, useReactFlow, useStore } from "@xyflow/react";
 import { AudioLines, PanelsTopLeft, Scissors, Loader2 } from "lucide-react";
 import { NodeCard } from "@/components/canvas";
@@ -16,15 +17,16 @@ const EMPTY = emptyTimeline();
 
 /** 静止的视频封面定位到裁剪入点，竖屏素材等比显示。 */
 function Cover({ clip, url }: { clip: EditorClip; url: string | null }) {
+  const { t } = useTranslation("canvas");
   const [failed, setFailed] = useState(false);
-  if (failed || !url) return <span>封面不可用</span>;
+  if (failed || !url) return <span>{t("cutNode.coverUnavailable")}</span>;
   const cls = "absolute inset-0 size-full object-contain";
   if (clip.type === "image")
     return (
       <img
         className={cls}
         src={url}
-        alt="剪辑封面"
+        alt={t("cutNode.cover")}
         draggable={false}
         onError={() => setFailed(true)}
       />
@@ -36,13 +38,14 @@ function Cover({ clip, url }: { clip: EditorClip; url: string | null }) {
       playsInline
       preload="metadata"
       src={url + "#t=" + (clip.inMs / 1000 || 0.001)}
-      aria-label="剪辑封面"
+      aria-label={t("cutNode.cover")}
       onError={() => setFailed(true)}
     />
   );
 }
 
 export function CutCanvasNode({ id, data }: { id: string; data: CanvasNodeData }) {
+  const { t } = useTranslation("canvas");
   const readOnly = useCanvasReadOnly();
   const { updateNodeData } = useReactFlow<CanvasNode>();
   const editor = useCutEditor();
@@ -71,7 +74,7 @@ export function CutCanvasNode({ id, data }: { id: string; data: CanvasNodeData }
           type: "source",
           position: Position.Right,
           hidden: !data.assetId || !data.src,
-          label: "成片输出",
+          label: t("cutNode.output"),
         },
       ]}
     >
@@ -86,22 +89,29 @@ export function CutCanvasNode({ id, data }: { id: string; data: CanvasNodeData }
           ) : (
             <>
               <Icon className="size-6" />
-              {audioOnly ? "纯音频" : count ? "无可见画面" : "时间线为空"}
+              {audioOnly
+                ? t("cutNode.audioOnly")
+                : count
+                  ? t("cutNode.noVisual")
+                  : t("cutNode.empty")}
             </>
           )}
         </div>
         <div className="flex items-center justify-between p-3">
           <span className="text-muted-foreground text-xs tabular-nums">
-            {count} 个片段 · {(formatMediaDuration(durationMs) ?? "0:00").padStart(5, "0")}
+            {t("cutNode.summary", {
+              count,
+              duration: (formatMediaDuration(durationMs) ?? "0:00").padStart(5, "0"),
+            })}
           </span>
           {editor?.busy.has(id) && (
             <Loader2
-              aria-label="正在导出"
+              aria-label={t("cutNode.exporting")}
               className="text-muted-foreground size-4 animate-spin motion-reduce:animate-none"
             />
           )}
           <Button size="sm" className="nodrag nopan" onClick={() => editor?.enter(id)}>
-            进入剪辑台
+            {t("cutNode.openEditor")}
           </Button>
         </div>
       </BaseNodeContent>

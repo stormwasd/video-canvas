@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ProcessorConfig, ProcessorPreset } from "@/api/admin/image-processor/type.d";
 import { FormField } from "@/components/admin-ui/form-field";
 import { OptionSelect } from "@/components/admin-ui/option-select";
@@ -46,6 +47,7 @@ export function StepParams({
   onNameChange: (name: string) => void;
   onConfigChange: (patch: Partial<ProcessorConfig>) => void;
 }) {
+  const { t } = useTranslation("admin");
   const fields = configFields(preset);
   const formats = preset.formats.includes(config.format)
     ? preset.formats
@@ -54,13 +56,18 @@ export function StepParams({
   return (
     <fieldset disabled={disabled} className="flex min-w-0 flex-col gap-4">
       <dl className="bg-muted/40 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-lg border px-3 py-2 text-sm">
-        <dt className="text-muted-foreground">厂商</dt>
+        <dt className="text-muted-foreground">{t("imageProcessor.vendor")}</dt>
         <dd>{preset.name}</dd>
-        <dt className="text-muted-foreground">绑定存储</dt>
+        <dt className="text-muted-foreground">{t("imageProcessor.boundStorage")}</dt>
         <dd>{storageName}</dd>
       </dl>
 
-      <FormField label="名称" htmlFor="processor-name" error={errors.name} required>
+      <FormField
+        label={t("imageProcessor.name")}
+        htmlFor="processor-name"
+        error={errors.name}
+        required
+      >
         <Input
           id="processor-name"
           value={name}
@@ -81,7 +88,7 @@ export function StepParams({
           id="processor-domain"
           className="font-mono"
           value={config.domain}
-          placeholder="例如 img.example.com"
+          placeholder={t("imageProcessor.exampleDomain")}
           aria-invalid={!!errors.domain}
           onChange={(event) => onConfigChange({ domain: event.target.value })}
         />
@@ -89,10 +96,10 @@ export function StepParams({
 
       <div className="grid grid-cols-2 gap-3">
         <FormField
-          label="缩略图长边（px）"
+          label={t("imageProcessor.thumbnailWidth")}
           htmlFor="processor-width"
           error={errors.width}
-          hint={`${WIDTH_MIN}–${WIDTH_MAX}，默认 512`}
+          hint={t("imageProcessor.widthHint", { min: WIDTH_MIN, max: WIDTH_MAX })}
           required
         >
           <Input
@@ -104,7 +111,7 @@ export function StepParams({
             onChange={(event) => onConfigChange({ width: event.target.valueAsNumber })}
           />
         </FormField>
-        <FormField label="输出格式" htmlFor="processor-format">
+        <FormField label={t("imageProcessor.outputFormat")} htmlFor="processor-format">
           <OptionSelect
             id="processor-format"
             value={config.format}
@@ -116,10 +123,10 @@ export function StepParams({
 
       {fields.quality && (
         <FormField
-          label="质量"
+          label={t("imageProcessor.quality")}
           htmlFor="processor-quality"
           error={errors.quality}
-          hint="1–100，默认 75"
+          hint={t("imageProcessor.qualityHint")}
         >
           <Input
             id="processor-quality"
@@ -133,7 +140,11 @@ export function StepParams({
       )}
 
       {fields.time ? (
-        <FormField label="视频封面取帧时间（秒）" htmlFor="processor-time" error={errors.time_sec}>
+        <FormField
+          label={t("imageProcessor.posterTime")}
+          htmlFor="processor-time"
+          error={errors.time_sec}
+        >
           <Input
             id="processor-time"
             type="number"
@@ -146,16 +157,16 @@ export function StepParams({
           />
         </FormField>
       ) : (
-        <Notice tone="danger" title="该厂商不支持视频封面">
-          视频节点将显示占位
+        <Notice tone="danger" title={t("imageProcessor.noPosterSupport")}>
+          {t("imageProcessor.posterPlaceholder")}
         </Notice>
       )}
 
       {fields.mediaEnabled && (
         <SwitchRow
           id="processor-media"
-          title="已开通数据万象“媒体处理”"
-          hint="未开通则无视频封面"
+          title={t("imageProcessor.mediaEnabled")}
+          hint={t("imageProcessor.mediaHint")}
           checked={config.media_enabled ?? false}
           onChange={(checked) => onConfigChange({ media_enabled: checked })}
         />
@@ -164,7 +175,7 @@ export function StepParams({
       {fields.onErrorRedirect && (
         <SwitchRow
           id="processor-onerror"
-          title="处理失败时回退原图"
+          title={t("imageProcessor.fallbackOriginal")}
           checked={config.on_error_redirect ?? true}
           onChange={(checked) => onConfigChange({ on_error_redirect: checked })}
         />

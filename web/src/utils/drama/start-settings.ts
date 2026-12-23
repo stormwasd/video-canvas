@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 import type {
   CreateDramaInput,
   PromptChoice,
@@ -178,10 +180,10 @@ export const builtinPrompts = (): StartPrompts => ({
 });
 
 const UNIT_WORD: Record<UnitKind, string> = {
-  chapter: "章",
-  episode: "集",
-  scene: "场",
-  chunk: "段",
+  chapter: i18n.t("presets:start.unitChapter"),
+  episode: i18n.t("presets:start.unitEpisode"),
+  scene: i18n.t("presets:start.unitScene"),
+  chunk: i18n.t("presets:start.unitChunk"),
 };
 
 /** 单元的量词：章 / 集 / 场 / 段 */
@@ -209,14 +211,18 @@ export function episodesLabel(
 
 /** 预计耗时：不到 1 小时按分钟（最少 1 分钟），否则按小时保留一位 */
 export function durationLabel(minutes: number): string {
-  if (minutes < 60) return `${Math.max(1, Math.round(minutes))} 分钟`;
-  return `${(minutes / 60).toFixed(1).replace(/\.0$/, "")} 小时`;
+  if (minutes < 60)
+    return i18n.t("presets:start.minutes", { value: Math.max(1, Math.round(minutes)) });
+  return i18n.t("presets:start.hours", { value: (minutes / 60).toFixed(1).replace(/\.0$/, "") });
 }
 
 /** 字数文案：满万按「x.x 万字」，否则「n 字」 */
 export function charsLabel(chars: number): string {
-  if (chars >= 10_000) return `${(chars / 10_000).toFixed(1).replace(/\.0$/, "")} 万字`;
-  return `${chars.toLocaleString("en-US")} 字`;
+  if (chars >= 10_000)
+    return i18n.t("presets:start.tenThousandChars", {
+      value: (chars / 10_000).toFixed(1).replace(/\.0$/, ""),
+    });
+  return i18n.t("presets:start.chars", { value: chars.toLocaleString(i18n.language) });
 }
 
 /**
@@ -230,7 +236,10 @@ export function secondsLock(
   pre: Pick<SourcePreflight, "unitKind" | "unitsTotal">,
 ): { locked: boolean; label: string | null } {
   if (kind === "script" && pre.unitKind === "episode") {
-    return { locked: true, label: `按原分集 · ${pre.unitsTotal} 集` };
+    return {
+      locked: true,
+      label: i18n.t("presets:start.originalEpisodes", { count: pre.unitsTotal }),
+    };
   }
   return { locked: false, label: null };
 }
@@ -244,9 +253,9 @@ export function startBlockReason(state: {
   styleKey: string;
   modelBlocked: boolean;
 }): string | null {
-  if (!state.kind) return "先确认是剧本还是小说";
-  if (!state.styleKey) return "先选一个画风";
-  if (state.modelBlocked) return "所选模型装不下原文，请换一个";
+  if (!state.kind) return i18n.t("presets:start.kindRequired");
+  if (!state.styleKey) return i18n.t("presets:start.styleRequired");
+  if (state.modelBlocked) return i18n.t("presets:start.modelBlocked");
   return null;
 }
 
@@ -284,7 +293,7 @@ export function buildCreateInput(
   form: StartForm,
   imageParams?: Partial<Record<AssetSlot, Record<string, string>>>,
 ): CreateDramaInput {
-  if (!form.kind) throw new Error("原文类型未确认");
+  if (!form.kind) throw new Error(i18n.t("presets:start.sourceKindRequired"));
   const script = form.kind === "script";
   const prompts = promptsToChoices(form.prompts);
   if (script) {

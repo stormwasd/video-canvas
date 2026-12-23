@@ -1,19 +1,21 @@
 import { useState } from "react";
+import i18n from "i18next";
+import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronUp } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { useAgentHighlight } from "@/store/agent-highlight";
-import type { WatchSummary } from "@/utils/agent/watch";
+import type { WatchSummary, WatchTaskState } from "@/utils/agent/watch";
 
 import { useFocusNode } from "@/components/canvas-editor/use-focus-node";
 import { ProgressRing } from "./progress-ring";
 
 /** 任务状态文字的颜色：生成中蓝、成功绿、失败红 */
-const STATUS_TONE = {
-  生成中: "text-status-running",
-  成功: "text-status-success",
-  失败: "text-destructive",
-} as const;
+const STATUS_TONE: Record<WatchTaskState, string> = {
+  running: "text-status-running",
+  succeeded: "text-status-success",
+  failed: "text-destructive",
+};
 
 /**
  * 监听条的呈现（纯展示，状态由上层给）：进度环 + 一句话 + 「不用等了」，点开向下列出每个任务。
@@ -34,6 +36,8 @@ export function WatchStripView({
   /** 点任务名：定位到画布上的节点 */
   onLocate: (nodeId: string) => void;
 }) {
+  // 纯展示函数不用 hook（测试会直接调用它走元素树）；切换语言后由外层 WatchStrip 的 useTranslation 触发重渲染
+  const t = i18n.getFixedT(null, "agent");
   const Chevron = open ? ChevronUp : ChevronDown;
   return (
     <div className="agent-inset bg-foreground/4 mx-3 mb-1.5 shrink-0 rounded-xl text-[12.5px]">
@@ -58,7 +62,9 @@ export function WatchStripView({
         <span className="min-w-0 truncate">
           {summary.text}
           {summary.failed > 0 && (
-            <span className="text-destructive"> · {summary.failed} 项失败</span>
+            <span className="text-destructive">
+              {t("watch.failedCount", { count: summary.failed })}
+            </span>
           )}
         </span>
         <span className="flex-1" />
@@ -71,24 +77,24 @@ export function WatchStripView({
             }}
             className="text-muted-foreground hover:bg-chrome-hover hover:text-foreground focus-visible:ring-node-ring/60 h-6 shrink-0 rounded-md px-2 text-xs outline-none focus-visible:ring-2"
           >
-            不用等了
+            {t("watch.stopWaiting")}
           </button>
         )}
         <Chevron className="text-muted-foreground size-3.5 shrink-0" aria-hidden />
       </div>
       {open && (
         <ul className="flex max-h-40 flex-col gap-0.5 overflow-y-auto px-3 pt-0.5 pb-2">
-          {summary.tasks.map((t) => (
-            <li key={t.taskId} className="flex items-center gap-2 text-xs">
+          {summary.tasks.map((task) => (
+            <li key={task.taskId} className="flex items-center gap-2 text-xs">
               <button
                 type="button"
-                onClick={() => onLocate(t.nodeId)}
+                onClick={() => onLocate(task.nodeId)}
                 className="hover:bg-chrome-hover min-w-0 flex-1 truncate rounded-md px-1 py-0.5 text-left outline-none"
               >
-                {t.label}
+                {task.label}
               </button>
-              <span className={cn("shrink-0 font-mono", STATUS_TONE[t.statusText])}>
-                {t.statusText}
+              <span className={cn("shrink-0 font-mono", STATUS_TONE[task.state])}>
+                {task.statusText}
               </span>
             </li>
           ))}
@@ -103,6 +109,8 @@ export function WatchStripView({
  * 展开状态是本地的；点任务名定位到节点并短暂高亮。
  */
 export function WatchStrip({ summary, onCancel }: { summary: WatchSummary; onCancel: () => void }) {
+  // 订阅界面语言：切换语言时重渲染，WatchStripView 和 summary 的 getter 会读到新语言
+  useTranslation("agent");
   const [open, setOpen] = useState(false);
   const focus = useFocusNode();
   return (

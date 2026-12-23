@@ -10,6 +10,7 @@ import (
 
 	"video-canvas/internal/model"
 	"video-canvas/internal/pkg/errcode"
+	"video-canvas/internal/pkg/i18n"
 	"video-canvas/internal/repository"
 )
 
@@ -115,7 +116,7 @@ func (s *PaymentAdminService) UpdateSettings(ctx context.Context, actorID uint64
 		return nil, errcode.ErrPayBaseURLMissing
 	}
 	if req.MaxPending < 1 || req.MaxPending > 10 {
-		return nil, errcode.ErrInvalidParams.WithMsg("每个用户的未支付订单上限必须在 1 到 10 之间")
+		return nil, errcode.ErrInvalidParams.WithText("errors.payment.maxPending", "每个用户的未支付订单上限必须在 1 到 10 之间", nil)
 	}
 	// 2. 支付方式的承接渠道：必须是已注册、支持该方式、且已启用的渠道，否则前台会出现点了必失败的按钮
 	for method, key := range map[string]string{model.PayMethodWechat: req.MethodWechat, model.PayMethodAlipay: req.MethodAlipay} {
@@ -148,20 +149,20 @@ func (s *PaymentAdminService) checkMethodChannel(ctx context.Context, method, ke
 	}
 	p, ok := s.registry.Get(key)
 	if !ok || !slices.Contains(p.Capabilities().Methods, method) {
-		return errcode.ErrInvalidParams.WithMsg("承接渠道不存在，或不支持" + methodLabel(method))
+		return errcode.ErrInvalidParams.WithText("errors.payment.methodUnsupported", "承接渠道不存在，或不支持{{method}}", map[string]any{"method": methodLabel(ctx, method)})
 	}
 	ch, err := s.channels.GetChannel(ctx, key)
 	if (err != nil && isNotFound(err)) || (err == nil && !ch.Enabled) {
-		return errcode.ErrPayChannelConfig.WithMsg(model.PaymentProviderNames[key] + " 还没有启用，请先配置并启用它")
+		return errcode.ErrPayChannelConfig.WithText("errors.payment.providerDisabled", "{{provider}} 还没有启用，请先配置并启用它", map[string]any{"provider": paymentProviderLabel(ctx, key)})
 	}
 	return err
 }
 
-func methodLabel(method string) string {
+func methodLabel(ctx context.Context, method string) string {
 	if method == model.PayMethodWechat {
-		return "微信支付"
+		return i18n.T(i18n.FromContext(ctx), "payment.wechat", "微信支付", nil)
 	}
-	return "支付宝"
+	return i18n.T(i18n.FromContext(ctx), "payment.alipay", "支付宝", nil)
 }
 
 // normalizeBaseURL 校验并规范公网地址：空串合法（表示未配置）；否则必须是 http(s)://主机[:端口]，不带路径、参数、用户名密码；去掉末尾斜杠。
@@ -173,7 +174,23 @@ func normalizeBaseURL(raw string) (string, error) {
 	u, err := url.Parse(raw)
 	bad := err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != ""
 	if bad {
-		return "", errcode.ErrInvalidParams.WithMsg("公网地址必须是 http:// 或 https:// 开头的站点根地址，不带路径和参数，例如 https://example.com")
+		return "", errcode.ErrInvalidParams.WithText("errors.payment.baseURL", "公网地址必须是 http:// 或 https:// 开头的站点根地址，不带路径和参数，例如 https://example.com", nil)
 	}
 	return raw, nil
+}
+
+// paymentProviderLabel 保留中文渠道名，英文界面显示对应品牌。
+func paymentProviderLabel(ctx context.Context, key string) string {
+	switch key {
+	case model.ProviderAlipayPage:
+		return i18n.T(i18n.FromContext(ctx), "payment.provider.alipay", model.PaymentProviderNames[key], nil)
+	case model.ProviderWechatNative:
+		return i18n.T(i18n.FromContext(ctx), "payment.provider.wechat", model.PaymentProviderNames[key], nil)
+	case model.ProviderEpay:
+		return i18n.T(i18n.FromContext(ctx), "payment.provider.epay", model.PaymentProviderNames[key], nil)
+	case model.ProviderXunhupay:
+		return i18n.T(i18n.FromContext(ctx), "payment.provider.xunhupay", model.PaymentProviderNames[key], nil)
+	default:
+		return model.PaymentProviderNames[key]
+	}
 }

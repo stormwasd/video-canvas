@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -119,7 +120,7 @@ export function useShowcaseAdmin() {
         void reorderShowcase(items.map((entry) => entry.id)).catch(() => void reload());
         return { ...prev, items };
       });
-      toast.success("已撤销移除");
+      toast.success(i18n.t("admin:showcase.removalUndone"));
     },
     [aliveRef, reload],
   );
@@ -135,9 +136,9 @@ export function useShowcaseAdmin() {
         setView((prev) =>
           prev ? { ...prev, items: prev.items.filter((entry) => entry.id !== item.id) } : prev,
         );
-        toast("已从片单移除", {
+        toast(i18n.t("admin:showcase.removed"), {
           action: {
-            label: "撤销",
+            label: i18n.t("admin:showcase.undo"),
             onClick: () => void restore(item, Math.max(index, 0)).catch(() => undefined),
           },
         });
@@ -166,7 +167,7 @@ export function useShowcaseAdmin() {
           added += 1;
         }
       } finally {
-        if (added > 0) toast.success(`已添加 ${added} 个作品，提示词已从生成记录带入`);
+        if (added > 0) toast.success(i18n.t("admin:showcase.addedToast", { count: added }));
       }
     },
     [upsert],
@@ -178,7 +179,7 @@ export function useShowcaseAdmin() {
       setView((prev) => (prev ? { ...prev, items } : prev));
       try {
         await reorderShowcase(items.map((item) => item.id));
-        if (aliveRef.current) toast("顺序已保存");
+        if (aliveRef.current) toast(i18n.t("admin:showcase.reordered"));
       } catch {
         if (aliveRef.current) void reload();
       }

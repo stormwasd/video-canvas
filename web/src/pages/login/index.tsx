@@ -2,10 +2,12 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Clapperboard } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { getAuthConfig, login, type AuthConfig } from "@/api/auth";
 import { Logo } from "@/components/brand/logo";
+import { LanguageSwitcher } from "@/components/language-menu";
 import { ShowcaseCaption } from "@/components/showcase/showcase-caption";
 import { ShowcaseLayers } from "@/components/showcase/showcase-layers";
 import { ShowcaseProgress } from "@/components/showcase/showcase-progress";
@@ -29,9 +31,6 @@ import { WordSwapTitle } from "./word-swap-title";
 /** 还没取到作品时给播放器的空列表：用常量是为了引用稳定，别让播放器每次渲染都重算 */
 const NO_ITEMS: ShowcaseItemDto[] = [];
 
-/** 品牌主 Slogan，登录页顶栏用 */
-const BRAND_SLOGAN = "意义，在镜头之间。";
-
 /** 登录成功后「欢迎」过渡停留多久再进首页 */
 const ENTER_MS = 700;
 
@@ -52,7 +51,8 @@ function getDestination(search: string) {
 export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
-  usePageTitle(formatPageTitle("登录"));
+  const { t } = useTranslation(["auth", "common"]);
+  usePageTitle(formatPageTitle(t("pageTitle")));
   const params = new URLSearchParams(location.search);
   const destination = getDestination(location.search);
   const wantsRegister = params.get("tab") === "register";
@@ -107,7 +107,7 @@ export default function Login() {
   /** 登录 / 注册成功：带上想法，盖上欢迎过渡，稍后进首页（减少动态效果时立刻进） */
   const enter = (name: string) => {
     saveCarry(idea.trim());
-    setWelcome(name ? `欢迎，${name}` : "欢迎来到连镜");
+    setWelcome(name ? t("welcome.named", { name }) : t("welcome.default"));
     enterTimer.current = window.setTimeout(
       () => navigate(destination, { replace: true }),
       reducedMotion ? 0 : ENTER_MS,
@@ -133,7 +133,7 @@ export default function Login() {
   };
 
   const handleRegistered = (firstUser: boolean) => {
-    if (firstUser) toast.success("你是首个用户，已成为超级管理员，请到后台配置邮件服务");
+    if (firstUser) toast.success(t("welcome.firstAdmin"));
     enter("");
   };
 
@@ -150,19 +150,20 @@ export default function Login() {
       <header className="absolute inset-x-0 top-0 z-10 flex h-16 items-center justify-between px-4 md:h-18 md:px-8">
         <div className="flex items-center gap-2.5 text-lg font-semibold tracking-wide">
           <Logo size={32} bright />
-          连镜
+          {t("common:brand.name")}
           <span className="border-stage-glass-border text-on-stage-muted ml-1 border-l pl-3 text-[13px] font-normal tracking-normal max-md:hidden">
-            {BRAND_SLOGAN}
+            {t("common:brand.slogan")}
           </span>
         </div>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
+          <LanguageSwitcher className="hover:bg-stage-glass text-on-stage h-9 rounded-full px-3" />
           <motion.button
             type="button"
             whileTap={TAP}
             onClick={() => openCard("login")}
             className="hover:bg-stage-glass focus-visible:ring-on-stage/60 h-9 rounded-full px-3.5 outline-none focus-visible:ring-2"
           >
-            登录
+            {t("header.login")}
           </motion.button>
           {registerOpen && (
             <motion.button
@@ -171,7 +172,7 @@ export default function Login() {
               onClick={() => openCard("register")}
               className="bg-stage-glass border-stage-glass-border hover:bg-stage-glass/80 focus-visible:ring-on-stage/60 h-9 rounded-full border px-4 font-medium backdrop-blur-xl outline-none focus-visible:ring-2 max-md:hidden"
             >
-              免费注册
+              {t("header.register")}
             </motion.button>
           )}
         </div>
@@ -186,7 +187,7 @@ export default function Login() {
           )}
         >
           <Clapperboard className="size-3.5" />
-          AI 视频创作画布
+          {t("hero.tagline")}
         </span>
         <WordSwapTitle
           className={cn(
@@ -201,14 +202,18 @@ export default function Login() {
             cardOpen && "pointer-events-none opacity-0",
           )}
         >
-          写下脑海里的画面，AI 帮你拆分镜、生成镜头，在一张画布上连成故事。
+          {t("hero.description")}
         </p>
         <div className="mt-9">
           <IdeaDock
             open={cardOpen}
             idea={idea}
             title={
-              activeMode === "login" ? "登录" : activeMode === "forgot" ? "找回密码" : "加入连镜"
+              activeMode === "login"
+                ? t("card.login")
+                : activeMode === "forgot"
+                  ? t("card.forgot")
+                  : t("card.register")
             }
             onIdeaChange={setIdea}
             onStart={() => openCard(registerOpen ? "register" : "login")}

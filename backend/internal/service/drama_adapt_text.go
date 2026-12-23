@@ -53,7 +53,7 @@ func (s *DramaService) AdaptSegment(ctx context.Context, p *model.DramaProject, 
 		res, err := s.streamText(tryCtx, snap, prompt, func(c context.Context) error { return c.Err() })
 		if err != nil {
 			cause := &dramaCallFailure{err: err}
-			return "", 0, "", withCause(errcode.ErrDramaAdaptFailed.WithMsg(adaptFailureMessage(err)), cause, dramaErrorType(cause))
+			return "", 0, "", withCause(adaptFailure(err), cause, dramaErrorType(cause))
 		}
 		decoded, err := drama.DecodeOutput("adapt", []byte(res.Text))
 		if err == nil {
@@ -69,22 +69,22 @@ func (s *DramaService) AdaptSegment(ctx context.Context, p *model.DramaProject, 
 	return "", 0, "", errcode.ErrDramaAdaptFailed
 }
 
-// adaptFailureMessage 区分等待超时与内容不合格，不把传输层内部错误展示给用户。
-func adaptFailureMessage(err error) string {
+// adaptFailure 区分等待超时与内容不合格，不把传输层内部错误展示给用户；同时兼容多语言错误键。
+func adaptFailure(err error) *errcode.Error {
 	switch {
 	case errors.Is(err, context.DeadlineExceeded):
-		return "转写等待超时，请稍后重试或换用响应更快的文本模型"
+		return errcode.ErrDramaAdaptFailed.WithMsg("转写等待超时，请稍后重试或换用响应更快的文本模型")
 	case errors.Is(err, context.Canceled):
-		return "转写已取消，请重试"
+		return errcode.ErrDramaAdaptFailed.WithMsg("转写已取消，请重试")
 	case errors.Is(err, llmgateway.ErrContentStall):
-		return "转写失败：文本模型长时间没有产出正文，请稍后重试或换用其他文本模型"
+		return errcode.ErrDramaAdaptFailed.WithMsg("转写失败：文本模型长时间没有产出正文，请稍后重试或换用其他文本模型")
 	case errors.Is(err, llmgateway.ErrIdleTimeout):
-		return "转写失败：文本模型长时间没有响应，请稍后重试"
+		return errcode.ErrDramaAdaptFailed.WithMsg("转写失败：文本模型长时间没有响应，请稍后重试")
 	}
 	if up := upstreamText(err); up != "" {
-		return "转写失败：" + up
+		return errcode.ErrDramaAdaptFailed.WithText("errors.drama.adaptUpstream", "转写失败：{{reason}}", map[string]any{"reason": up})
 	}
-	return "转写失败：文本模型没有返回结果，请稍后重试"
+	return errcode.ErrDramaAdaptFailed.WithText("errors.drama.adaptNoResult", "转写失败：文本模型没有返回结果，请稍后重试", nil)
 }
 
 // checkAdaptCredits 按提示词字数预估一次调用的费用，可用积分（余额减冻结）不够返回积分不足；

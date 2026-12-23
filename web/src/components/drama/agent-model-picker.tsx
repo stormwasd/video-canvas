@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { Check } from "lucide-react";
 
 import type { ModelInfo } from "@/api/model/type";
@@ -23,8 +24,8 @@ export function useAgentModel(value: string): {
   const model = value ? remote.models.find((m) => m.key === value) : first;
   const stale = !!value && remote.status === "ready" && !model;
   const label = stale
-    ? `${value}（已停用）`
-    : (model?.label ?? (value || first?.label || "Agent 模型"));
+    ? `${value}（${i18n.t("home:marketingPage.disabled")}）`
+    : (model?.label ?? (value || first?.label || i18n.t("home:marketingPage.agentModel")));
   return {
     models: remote.models,
     model,
@@ -66,7 +67,9 @@ export function AgentModelPicker({
         <>
           {models.length === 0 && (
             <div className="text-muted-foreground px-2 py-3 text-sm">
-              {loading ? "加载中…" : "暂无可用的 Agent 模型"}
+              {loading
+                ? i18n.t("home:marketingPage.loading")
+                : i18n.t("home:marketingPage.noAgent")}
             </div>
           )}
           {models.map((item, index) => {
@@ -90,11 +93,13 @@ export function AgentModelPicker({
                 <ModelLogo vendor={item.vendor} name={item.label} className="size-5" />
                 <span className="min-w-0 flex-1 truncate">{item.label}</span>
                 {blocked && (
-                  <span className="text-muted-foreground shrink-0 text-[10px]">不可选</span>
+                  <span className="text-muted-foreground shrink-0 text-[10px]">
+                    {i18n.t("home:marketingPage.notSelectable")}
+                  </span>
                 )}
                 {index === 0 && (
                   <span className="bg-muted text-muted-foreground rounded-full px-1.5 text-[10px] leading-4">
-                    默认
+                    {i18n.t("home:marketingPage.default")}
                   </span>
                 )}
                 {active && <Check className="size-4 shrink-0" />}

@@ -1,0 +1,64 @@
+{
+  "brand": {
+    "name": "Kule",
+    "agent": "Kule Agent",
+    "slogan": "Meaning lives between the shots."
+  },
+  "language": {
+    "label": "Language"
+  },
+  "actions": {
+    "more": "More"
+  },
+  "account": {
+    "menu": "Account",
+    "fallbackName": "My account",
+    "fallbackInitial": "Me",
+    "adminRole": "Admin",
+    "profile": "Profile",
+    "adminConsole": "Admin console",
+    "cli": "$t(brand.name) CLI",
+    "logout": "Sign out",
+    "avatarAlt": "{{name}}'s avatar",
+    "canvasSettings": "Canvas settings",
+    "shortcuts": "Keyboard shortcuts"
+  },
+  "theme": {
+    "toLight": "Switch to light mode",
+    "toDark": "Switch to dark mode"
+  },
+  "credits": {
+    "label": "Credits",
+    "mine": "My credits",
+    "openStore": "{{label}}, open the credits store",
+    "withConnection": "{{text}}, {{connection}}",
+    "available": "Available credits",
+    "balance": "Total balance",
+    "frozen": "Held for generation",
+    "pendingOrder": "You have a top-up order waiting for payment"
+  },
+  "ws": {
+    "idle": "Live progress not connected",
+    "connecting": "Connecting live progress",
+    "connected": "Live progress connected",
+    "reconnecting": "Live progress disconnected, reconnecting",
+    "closed": "Live progress disconnected"
+  },
+  "pageTitle": {
+    "admin": "Admin console",
+    "untitledCanvas": "Untitled canvas",
+    "sections": {
+      "canvases": "Projects",
+      "assets": "Assets",
+      "profile": "Profile",
+      "conversations": "Conversations",
+      "drama": "Drama Studio",
+      "marketing": "Marketing Studio"
+    }
+  },
+  "request": {
+    "failed": "Request failed",
+    "timeout": "Request timed out",
+    "network": "Network error. Check that the backend service is running."
+  }
+}

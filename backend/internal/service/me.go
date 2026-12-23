@@ -10,6 +10,7 @@ import (
 
 	"video-canvas/internal/model"
 	"video-canvas/internal/pkg/errcode"
+	"video-canvas/internal/pkg/i18n"
 	"video-canvas/internal/repository"
 )
 
@@ -112,7 +113,7 @@ func (s *MeService) meView(u *model.User) *model.MeView {
 	}
 	return &model.MeView{
 		ID: u.ID, Username: u.Username, Nickname: u.Nickname, Email: u.Email, Role: u.Role,
-		AvatarURL: url, CreatedAt: u.CreatedAt, EmailVerifiedAt: u.EmailVerifiedAt,
+		AvatarURL: url, CreatedAt: u.CreatedAt, EmailVerifiedAt: u.EmailVerifiedAt, Locale: u.Locale,
 	}
 }
 
@@ -130,24 +131,39 @@ func (s *MeService) Me(ctx context.Context, userID uint64) (*model.MeView, error
 	return s.reloadView(ctx, userID)
 }
 
-// UpdateProfile 修改昵称（PATCH /me）：去掉首尾空白后 0..32 个字符，不能含控制字符 / 换行；空串表示清空（前端回落显示 username）。
+// supportedLocales 是 users.locale 允许的值；空串表示没选过语言。
+var supportedLocales = map[string]bool{"": true, i18n.ZhCN: true, i18n.EnUS: true}
+
+// UpdateProfile 修改昵称和界面语言（PATCH /me），只更新传了的字段，至少传一个。
+// 昵称去掉首尾空白后 0..32 个字符，不能含控制字符 / 换行；空串表示清空（前端回落显示 username）。
+// 语言只能是 supportedLocales 里的值；空串表示清除，前端回到跟随浏览器。
 // 资料修改是“后写覆盖”，不加版本号：只有本人能改，冲突概率极低。
 func (s *MeService) UpdateProfile(ctx context.Context, userID uint64, req *model.UpdateMeReq) (*model.MeView, error) {
-	// 1. 校验：没传字段与传了空串要区分开，前者是参数错误
-	if req.Nickname == nil {
-		return nil, errcode.ErrInvalidParams.WithMsg("缺少昵称")
+	// 1. 校验：没传字段与传了空串要区分开，两个都没传是参数错误
+	if req.Nickname == nil && req.Locale == nil {
+		return nil, errcode.ErrInvalidParams.WithText("errors.me.nothingToUpdate", "缺少要修改的字段", nil)
 	}
-	nick := strings.TrimSpace(*req.Nickname)
-	if utf8.RuneCountInString(nick) > maxNicknameRunes {
-		return nil, errcode.ErrInvalidParams.WithMsg("昵称最多 32 个字符")
+	fields := map[string]any{}
+	if req.Nickname != nil {
+		nick := strings.TrimSpace(*req.Nickname)
+		if utf8.RuneCountInString(nick) > maxNicknameRunes {
+			return nil, errcode.ErrInvalidParams.WithText("errors.me.nicknameTooLong", "昵称最多 {{max}} 个字符", map[string]any{"max": maxNicknameRunes})
+		}
+		// 控制字符（含换行、制表符）会破坏各处单行展示，也可能被用来伪造界面文案，一律拒绝
+		if strings.IndexFunc(nick, unicode.IsControl) >= 0 {
+			return nil, errcode.ErrInvalidParams.WithText("errors.me.nicknameControlChars", "昵称不能包含换行或控制字符", nil)
+		}
+		fields["nickname"] = nick
 	}
-	// 控制字符（含换行、制表符）会破坏各处单行展示，也可能被用来伪造界面文案，一律拒绝
-	if strings.IndexFunc(nick, unicode.IsControl) >= 0 {
-		return nil, errcode.ErrInvalidParams.WithMsg("昵称不能包含换行或控制字符")
+	if req.Locale != nil {
+		if !supportedLocales[*req.Locale] {
+			return nil, errcode.ErrInvalidParams.WithText("errors.me.localeUnsupported", "不支持的语言", nil)
+		}
+		fields["locale"] = *req.Locale
 	}
 
 	// 2. 写库：用户不存在说明账号在请求期间被删除
-	if err := s.Repo.Update(ctx, userID, map[string]any{"nickname": nick}); err != nil {
+	if err := s.Repo.Update(ctx, userID, fields); err != nil {
 		if errors.Is(err, repository.ErrNotFound) {
 			return nil, errcode.ErrUserNotFound
 		}
@@ -194,7 +210,7 @@ func ledgerTypes(filter string) ([]string, error) {
 	case "recharge":
 		return []string{model.LedgerRecharge}, nil
 	}
-	return nil, errcode.ErrInvalidParams.WithMsg("类型筛选值不合法")
+	return nil, errcode.ErrInvalidParams.WithText("errors.me.badTypeFilter", "类型筛选值不合法", nil)
 }
 
 // Ledger 页码分页查询当前用户的积分流水（GET /me/credits/ledger），按 created_at DESC, id DESC 排序。
@@ -205,12 +221,12 @@ func (s *MeService) Ledger(ctx context.Context, userID uint64, req *model.MeLedg
 	page, size := 1, defaultLedgerPageSize
 	if req.Page != nil {
 		if page = *req.Page; page < 1 {
-			return nil, errcode.ErrInvalidParams.WithMsg("页码必须大于等于 1")
+			return nil, errcode.ErrInvalidParams.WithText("errors.page.badPage", "页码必须大于等于 1", nil)
 		}
 	}
 	if req.PageSize != nil {
 		if size = *req.PageSize; !allowedLedgerPageSizes[size] {
-			return nil, errcode.ErrInvalidParams.WithMsg("每页条数只能是 10、20 或 50")
+			return nil, errcode.ErrInvalidParams.WithText("errors.me.badPageSize", "每页条数只能是 10、20 或 50", nil)
 		}
 	}
 

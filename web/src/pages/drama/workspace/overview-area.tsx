@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useSharedWorkspace } from "@/hooks/use-shared-workspace";
 import { useMemo, useState } from "react";
 import { motion } from "motion/react";
@@ -34,12 +35,12 @@ import { useWorkspace } from "./context";
 
 /** 矩阵的列：标题、点击后去哪道工序（待拆解要回剧本页，那里有拆解入口） */
 const COLUMNS = [
-  { key: "script", label: "剧本" },
-  { key: "breakdown", label: "拆解" },
-  { key: "storyboard", label: "分镜" },
-  { key: "board", label: "故事板" },
-  { key: "segments", label: "片段" },
-  { key: "final", label: "成片" },
+  { key: "script" },
+  { key: "breakdown" },
+  { key: "storyboard" },
+  { key: "board" },
+  { key: "segments" },
+  { key: "final" },
 ] as const;
 
 type ColumnKey = (typeof COLUMNS)[number]["key"];
@@ -51,13 +52,16 @@ function cellTarget(column: ColumnKey, cell: MatrixCell): WorkspaceStage {
   return "studio";
 }
 
-const CELL_TEXT: Record<ColumnKey, Partial<Record<MatrixCell["state"], string>>> = {
-  script: { todo: "—" },
-  breakdown: { todo: "待拆解" },
-  storyboard: { todo: "待生成" },
+const CELL_TEXT: Record<
+  ColumnKey,
+  Partial<Record<MatrixCell["state"], "dash" | "todoBreakdown" | "todoGenerate" | "notComposed">>
+> = {
+  script: { todo: "dash" },
+  breakdown: { todo: "todoBreakdown" },
+  storyboard: { todo: "todoGenerate" },
   board: {},
   segments: {},
-  final: { todo: "未合成" },
+  final: { todo: "notComposed" },
 };
 
 /** 矩阵里的一格：完成 / 进行中 / 做了一部分 / 待做 / 前置没做完（不可点） */
@@ -72,6 +76,8 @@ function Cell({
   label: string;
   onClick: () => void;
 }) {
+  const { t } = useTranslation("home");
+  const text = CELL_TEXT[column][cell.state] ?? (cell.state === "part" ? "stale" : undefined);
   const base =
     "focus-visible:ring-ring/50 relative flex h-[30px] items-center justify-center gap-1 overflow-hidden rounded-[7px] font-mono text-[11.5px] font-medium outline-none transition-[transform,filter] duration-150 focus-visible:ring-2";
   if (cell.state === "none") {
@@ -79,7 +85,7 @@ function Cell({
       <button
         type="button"
         disabled
-        aria-label={`${label}，需要先完成前一道工序`}
+        aria-label={t("dramaWorkspace.cellBlocked", { label })}
         className={cn(base, "border-border/80 border border-dashed opacity-60")}
       />
     );
@@ -103,7 +109,11 @@ function Cell({
       )}
       {cell.total !== undefined && `${cell.done}/${cell.total}`}
       {cell.total === undefined && cell.state !== "done" && cell.state !== "run"
-        ? (CELL_TEXT[column][cell.state] ?? (cell.state === "part" ? "已过期" : ""))
+        ? text === "dash"
+          ? "—"
+          : text
+            ? t(`dramaWorkspace.${text}`)
+            : null
         : null}
       {cell.state === "part" && cell.total !== undefined && (
         <span
@@ -127,6 +137,7 @@ function MatrixRow({
   onGo: (stage: WorkspaceStage, ep: number) => void;
 }) {
   const row = episodeMatrix(episode);
+  const { t } = useTranslation("home");
   return (
     <motion.div
       initial={{ opacity: 0, y: 6 }}
@@ -148,12 +159,15 @@ function MatrixRow({
         </span>
         <span className="truncate text-[13px]">{episode.title}</span>
       </button>
-      {COLUMNS.map(({ key, label }) => (
+      {COLUMNS.map(({ key }) => (
         <Cell
           key={key}
           column={key}
           cell={row[key]}
-          label={`第 ${episode.no} 集 ${label}`}
+          label={t("dramaWorkspace.cellLabel", {
+            no: episode.no,
+            label: t(`dramaWorkspace.${key}`),
+          })}
           onClick={() => onGo(cellTarget(key, row[key]), episode.no)}
         />
       ))}
@@ -173,9 +187,10 @@ function MatrixPager({
   range: string;
   onPage: (page: number) => void;
 }) {
+  const { t } = useTranslation("home");
   return (
     <nav
-      aria-label="进度表分页"
+      aria-label={t("dramaWorkspace.pager")}
       className="flex flex-wrap items-center gap-2 px-[18px] pt-3 max-sm:justify-center"
     >
       <span className="text-muted-foreground text-xs tabular-nums">{range}</span>
@@ -184,7 +199,7 @@ function MatrixPager({
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label="上一页"
+          aria-label={t("dramaWorkspace.previous")}
           disabled={page <= 1}
           onClick={() => onPage(page - 1)}
         >
@@ -200,7 +215,7 @@ function MatrixPager({
               key={item}
               variant={item === page ? "secondary" : "ghost"}
               size="icon-sm"
-              aria-label={`第 ${item} 页`}
+              aria-label={t("dramaWorkspace.page", { page: item })}
               aria-current={item === page ? "page" : undefined}
               onClick={() => onPage(item)}
               className="font-mono text-xs tabular-nums"
@@ -212,7 +227,7 @@ function MatrixPager({
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label="下一页"
+          aria-label={t("dramaWorkspace.next")}
           disabled={page >= pages}
           onClick={() => onPage(page + 1)}
         >
@@ -225,10 +240,11 @@ function MatrixPager({
 
 /** 整体完成度圆环：conic-gradient 画弧，中间留白放百分比 */
 function Ring({ percent }: { percent: number }) {
+  const { t } = useTranslation("home");
   return (
     <div
       role="img"
-      aria-label={`整体完成度 ${percent}%`}
+      aria-label={t("dramaWorkspace.percent", { percent })}
       className="relative grid size-[92px] shrink-0 place-items-center rounded-full"
       style={{
         background: `conic-gradient(var(--primary) ${percent}%, var(--muted) 0)`,
@@ -313,7 +329,10 @@ export function OverviewArea({
   onBreakdownOpen: () => void;
 }) {
   const shared = useSharedWorkspace();
+  const { t, i18n } = useTranslation("home");
   const { drama, jobs } = useWorkspace();
+  const formatEpisodes = (episodes: number[]) =>
+    episodes.join(i18n.resolvedLanguage === "zh-CN" ? "、" : ", ");
   const settled = useDramaJobsStore((state) => state.settled[drama.id] ?? 0);
   const { assets } = useDramaAssets(drama.canvasId, settled);
   const resume = useMemo(() => resumeTarget(drama.episodes), [drama.episodes]);
@@ -342,7 +361,8 @@ export function OverviewArea({
         />
         <div className="relative z-10 flex flex-col justify-center gap-3.5">
           <div className="text-primary flex items-center gap-2 font-mono text-[11px] tracking-[0.18em] uppercase before:h-px before:w-[18px] before:bg-current">
-            {drama.ratio || "比例未定"} · {drama.episodeSeconds} 秒 / 集
+            {drama.ratio || t("dramaWorkspace.ratioPending")} ·{" "}
+            {t("dramaWorkspace.secondsPerEpisode", { seconds: drama.episodeSeconds })}
           </div>
           <h1 className="font-display text-[clamp(34px,4.4vw,56px)] leading-[1.05] font-black tracking-wide">
             {drama.title}
@@ -355,17 +375,17 @@ export function OverviewArea({
                 onClick={() => onOpenDoc("outline")}
                 className="text-foreground hover:text-primary focus-visible:ring-ring/50 ml-1.5 inline-flex items-center gap-0.5 rounded text-[13px] font-medium whitespace-nowrap outline-none focus-visible:ring-2"
               >
-                读完整大纲
+                {t("dramaWorkspace.readOutline")}
                 <ArrowRight className="size-3.5" aria-hidden />
               </button>
             </p>
           )}
           <div className="flex flex-wrap gap-1.5">
             <span className="bg-muted text-muted-foreground rounded-full px-2.5 py-1 text-xs">
-              {drama.episodes.length} 集
+              {t("dramaWorkspace.episodeCount", { count: drama.episodes.length })}
             </span>
             <span className="bg-muted text-muted-foreground rounded-full px-2.5 py-1 text-xs">
-              {assets.length} 个资产
+              {t("dramaWorkspace.assetCount", { count: assets.length })}
             </span>
           </div>
           <div className="mt-1.5 flex flex-wrap items-center gap-3">
@@ -376,7 +396,7 @@ export function OverviewArea({
                 onClick={() => onGo(resume.stage, resume.ep)}
               >
                 <Play className="fill-current" />
-                继续制作第 {resume.ep} 集
+                {t("dramaWorkspace.resume", { no: resume.ep })}
               </Button>
             ) : (
               drama.episodes.length > 0 && (
@@ -386,7 +406,7 @@ export function OverviewArea({
                   onClick={() => onGo("final", 1)}
                 >
                   <Play className="fill-current" />
-                  全部完成，查看成片
+                  {t("dramaWorkspace.allDone")}
                 </Button>
               )
             )}
@@ -394,11 +414,11 @@ export function OverviewArea({
               <span className="text-muted-foreground text-[12.5px]">
                 {resume.stage === "script"
                   ? resumeEpisode.scriptStatus === "ready"
-                    ? "剧本 · 还没有拆解资产"
-                    : "剧本 · 还没有写好"
+                    ? t("dramaWorkspace.needsBreakdown")
+                    : t("dramaWorkspace.needsScript")
                   : resume.stage === "studio"
-                    ? "片场 · 还有片段没有视频"
-                    : "成片 · 还没合成"}
+                    ? t("dramaWorkspace.needsClips")
+                    : t("dramaWorkspace.needsFinal")}
               </span>
             )}
           </div>
@@ -431,17 +451,17 @@ export function OverviewArea({
       <div className="mt-5 grid grid-cols-[minmax(0,1fr)_340px] items-start gap-5 max-lg:grid-cols-1">
         <section className="bg-card border-border rounded-2xl border pb-3">
           <div className="flex items-center gap-2.5 px-[18px] pt-4 pb-2.5">
-            <h2 className="text-[15px] font-semibold">制作进度</h2>
+            <h2 className="text-[15px] font-semibold">{t("dramaWorkspace.progress")}</h2>
             <span className="text-muted-foreground text-xs max-sm:hidden">
-              点任一格跳到对应工序
+              {t("dramaWorkspace.progressHint")}
             </span>
           </div>
-          <div className="px-2.5" role="table" aria-label="分集与工序进度">
+          <div className="px-2.5" role="table" aria-label={t("dramaWorkspace.progressTable")}>
             <div className="text-muted-foreground mb-1 grid grid-cols-[minmax(150px,1.6fr)_repeat(6,minmax(56px,1fr))] gap-1 px-2 py-1.5 font-mono text-[11px] tracking-wider max-sm:grid-cols-[110px_repeat(6,minmax(36px,1fr))]">
-              <div>分集</div>
-              {COLUMNS.map(({ key, label }) => (
+              <div>{t("dramaWorkspace.episodes")}</div>
+              {COLUMNS.map(({ key }) => (
                 <div key={key} className="text-center">
-                  {label}
+                  {t(`dramaWorkspace.${key}`)}
                 </div>
               ))}
             </div>
@@ -451,7 +471,7 @@ export function OverviewArea({
               ))}
               {drama.episodes.length === 0 && (
                 <p className="text-muted-foreground px-2 py-10 text-center text-sm">
-                  还没有分集，研读完成后会出现在这里
+                  {t("dramaWorkspace.noEpisodes")}
                 </p>
               )}
             </div>
@@ -460,7 +480,11 @@ export function OverviewArea({
             <MatrixPager
               page={matrix.page}
               pages={matrix.pages}
-              range={`第 ${matrix.from}–${matrix.to} 集 · 共 ${drama.episodes.length} 集`}
+              range={t("dramaWorkspace.episodeRange", {
+                from: matrix.from,
+                to: matrix.to,
+                total: drama.episodes.length,
+              })}
               onPage={setPage}
             />
           )}
@@ -469,19 +493,21 @@ export function OverviewArea({
         {/* 列宽要卡住：集号提示是一整行不换行的长文本，不加 min-w-0 / minmax(0,1fr) 会把这一列撑出屏幕 */}
         <div className="grid min-w-0 grid-cols-1 gap-5">
           <section className="bg-card border-border rounded-2xl border">
-            <h2 className="px-[18px] pt-4 pb-2.5 text-[15px] font-semibold">整体完成度</h2>
+            <h2 className="px-[18px] pt-4 pb-2.5 text-[15px] font-semibold">
+              {t("dramaWorkspace.overall")}
+            </h2>
             <div className="flex items-center gap-[18px] px-[18px] pb-[18px]">
               <Ring percent={progress.percent} />
               <dl className="grid grid-cols-[auto_auto] gap-x-3.5 gap-y-1 text-[12.5px]">
-                <dt className="text-muted-foreground">剧本</dt>
+                <dt className="text-muted-foreground">{t("dramaWorkspace.script")}</dt>
                 <dd className="text-right font-mono">
                   {progress.scripts}/{drama.episodes.length}
                 </dd>
-                <dt className="text-muted-foreground">已拆解</dt>
+                <dt className="text-muted-foreground">{t("dramaWorkspace.brokenDown")}</dt>
                 <dd className="text-right font-mono">
                   {progress.broken}/{drama.episodes.length}
                 </dd>
-                <dt className="text-muted-foreground">成片</dt>
+                <dt className="text-muted-foreground">{t("dramaWorkspace.final")}</dt>
                 <dd className="text-right font-mono">
                   {progress.finals}/{drama.episodes.length}
                 </dd>
@@ -490,15 +516,19 @@ export function OverviewArea({
           </section>
 
           <section className="bg-card border-border rounded-2xl border pb-2">
-            <h2 className="px-[18px] pt-4 pb-2 text-[15px] font-semibold">下一步</h2>
+            <h2 className="px-[18px] pt-4 pb-2 text-[15px] font-semibold">
+              {t("dramaWorkspace.nextSteps")}
+            </h2>
             <div className="grid grid-cols-1 px-2">
               {next.kind === "scripts" && (
                 <NextItem
                   icon={<ScrollText className="size-4" />}
                   tone="bg-primary/15 text-primary"
-                  title={`${next.episodes.length} 集还没有剧本`}
-                  hint={`第 ${next.episodes.join("、")} 集`}
-                  action="去剧本"
+                  title={t("dramaWorkspace.needScripts", { count: next.episodes.length })}
+                  hint={t("dramaWorkspace.episodeList", {
+                    episodes: formatEpisodes(next.episodes),
+                  })}
+                  action={t("dramaWorkspace.goToScript")}
                   onClick={() => onGo("script", next.episodes[0])}
                 />
               )}
@@ -506,9 +536,9 @@ export function OverviewArea({
                 <NextItem
                   icon={<ScanSearch className="size-4" />}
                   tone="bg-info/15 text-info"
-                  title={`${next.episodes.length} 集剧本已就绪`}
-                  hint="拆解资产后才能生成分镜；拆解后剧本会锁定"
-                  action={shared ? "查看资产" : "拆解"}
+                  title={t("dramaWorkspace.scriptsReady", { count: next.episodes.length })}
+                  hint={t("dramaWorkspace.breakdownHint")}
+                  action={shared ? t("dramaWorkspace.viewAssets") : t("dramaWorkspace.breakdown")}
                   disabledReason={next.disabledReason}
                   onClick={shared ? () => onGo("assets", 0) : onBreakdownOpen}
                 />
@@ -517,16 +547,18 @@ export function OverviewArea({
                 <NextItem
                   icon={<Clapperboard className="size-4" />}
                   tone="bg-status-success/15 text-status-success"
-                  title={`${toShoot.length} 集等着出片`}
-                  hint={`第 ${toShoot.map((ep) => ep.no).join("、")} 集`}
-                  action="进片场"
+                  title={t("dramaWorkspace.needVideo", { count: toShoot.length })}
+                  hint={t("dramaWorkspace.episodeList", {
+                    episodes: formatEpisodes(toShoot.map((ep) => ep.no)),
+                  })}
+                  action={t("dramaWorkspace.openStudio")}
                   onClick={() => onGo("studio", toShoot[0].no)}
                 />
               )}
               {next.kind === "none" && toShoot.length === 0 && (
                 <p className="text-muted-foreground flex items-center gap-1.5 px-2.5 py-4 text-[13px]">
                   <ArrowRight className="size-3.5" aria-hidden />
-                  暂时没有待办
+                  {t("dramaWorkspace.noTasks")}
                 </p>
               )}
             </div>

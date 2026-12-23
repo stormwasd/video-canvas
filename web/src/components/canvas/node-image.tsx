@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ImageOff } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { cn } from "@/lib/utils";
 
@@ -15,13 +16,14 @@ export function NodeImage(props: NodeImageProps) {
 }
 
 function NodeImageContent({ src, alt, className, compact }: NodeImageProps) {
+  const { t } = useTranslation("canvas");
   const [failed, setFailed] = useState(false);
   if (failed) {
     return (
       <span
         role="img"
-        aria-label="素材不可用"
-        title="素材不可用"
+        aria-label={t("nodeImage.unavailable")}
+        title={t("nodeImage.unavailable")}
         className={cn(
           "text-muted-foreground flex items-center gap-1 p-1.5 text-xs",
           compact && "justify-center",
@@ -29,7 +31,7 @@ function NodeImageContent({ src, alt, className, compact }: NodeImageProps) {
         )}
       >
         <ImageOff className="size-4 shrink-0" />
-        {!compact && "素材不可用"}
+        {!compact && t("nodeImage.unavailable")}
       </span>
     );
   }

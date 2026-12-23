@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   useLayoutEffect,
   useRef,
@@ -35,6 +36,7 @@ const MAX_HEIGHT = 240;
  * @param project 详情页传当前项目：商品图固定为项目的，发送在这个项目里开新一轮；列表页不传，发送新建项目
  */
 export function MarketingComposer({ project }: { project?: Project }) {
+  const { t } = useTranslation("home");
   const composer = useMarketingComposer(project);
   const { draft, state, options } = composer;
   const dock = composer.dock;
@@ -91,13 +93,19 @@ export function MarketingComposer({ project }: { project?: Project }) {
 
   const videoCaps = model?.capabilities;
   const refDisabledReason = !model
-    ? "暂无可用的视频模型"
+    ? t("marketingPage.noVideoModel")
     : (videoCaps?.refs.video.on ?? false) && (videoCaps?.refs.video.max ?? 0) > 0
       ? null
-      : `${model.label} 不支持参考视频`;
+      : t("marketingPage.modelRefVideoUnsupported", { model: model.label });
   const refMax = refVideoMaxSeconds(videoCaps) ?? options.refVideoMaxSeconds;
-  const refHint = `上传爆款参考视频（可选${refMax ? `，≤${refMax} 秒` : ""}）`;
-  const insufficient = state.hint?.startsWith("余额") ?? false;
+  const refHint = refMax
+    ? t("marketingPage.uploadReferenceWithLimit", { max: refMax })
+    : t("marketingPage.uploadReference");
+  const insufficient =
+    composer.credits !== null &&
+    composer.available !== null &&
+    state.hint ===
+      t("marketingPage.creditsMissing", { count: composer.credits - composer.available });
 
   return (
     <form
@@ -143,7 +151,7 @@ export function MarketingComposer({ project }: { project?: Project }) {
           rows={dock ? 2 : 3}
           maxLength={MAX_DESCRIPTION}
           readOnly={composer.sending}
-          aria-label="商品描述"
+          aria-label={t("marketingPage.productDescription")}
           onChange={(event) => setDescription(event.target.value)}
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
@@ -157,7 +165,7 @@ export function MarketingComposer({ project }: { project?: Project }) {
             aria-hidden
             className="text-muted-foreground pointer-events-none absolute inset-x-0 top-0 text-[15px] leading-[1.65]"
           >
-            {dock ? "换个说法、补充卖点，再写一轮" : "商品名、卖点、想要的感觉，也可以不写"}
+            {dock ? t("marketingPage.dockPlaceholder") : t("marketingPage.pagePlaceholder")}
           </div>
         )}
       </div>
@@ -187,9 +195,9 @@ export function MarketingComposer({ project }: { project?: Project }) {
           onPick={(key) => useMarketingComposerStore.getState().setVideoModel(key)}
           support={composer.support}
           summary={modelSummary}
-          kindName="视频"
+          kindName={t("marketingPage.videoModel")}
           variant="bar"
-          title="写完脚本后出片用的视频模型"
+          title={t("marketingPage.renderModel")}
         />
         <ParamsMenu
           model={model}
@@ -202,9 +210,11 @@ export function MarketingComposer({ project }: { project?: Project }) {
 
         <div className="flex-1" />
         <span
-          title={`写脚本预估积分（各环节之和），出片另计${
-            composer.available === null ? "" : `；可用 ${composer.available}`
-          }`}
+          title={
+            composer.available === null
+              ? t("marketingPage.estimatedCredits")
+              : t("marketingPage.estimatedCreditsAvailable", { available: composer.available })
+          }
           className={cn(
             "mr-1 inline-flex items-center gap-1 text-[13px] tabular-nums",
             insufficient ? "text-destructive font-medium" : "text-muted-foreground",
@@ -217,8 +227,8 @@ export function MarketingComposer({ project }: { project?: Project }) {
           type="submit"
           whileTap={TAP}
           disabled={!state.canSend}
-          aria-label="写脚本"
-          title={state.hint ?? "写脚本（Enter，Shift+Enter 换行）"}
+          aria-label={t("marketingPage.writeScript")}
+          title={state.hint ?? t("marketingPage.writeScriptShortcut")}
           className="bg-foreground text-background focus-visible:ring-ring/50 disabled:bg-muted disabled:text-muted-foreground grid size-9 shrink-0 place-items-center rounded-full outline-none transition-colors duration-120 hover:opacity-90 focus-visible:ring-3 disabled:opacity-100"
         >
           {composer.sending ? (

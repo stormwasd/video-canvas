@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 import type { Capabilities, ModelInfo } from "@/api/model/type";
 import { ANIMATED_EDGE_OPTIONS } from "@/constants/canvas";
 import type { CanvasEdge, CanvasNode, CanvasNodeData, FlowNode } from "@/types";
@@ -8,6 +10,7 @@ import { snapRatio } from "./outpaint-frame";
 import { placeBeside, sizeOfNode } from "./place-beside";
 
 /** 拼在用户提示词前面的固定指令：告诉模型只补透明区域、别动原图（设计稿 6.17） */
+// i18n-ignore: 发给模型的提示词，不随界面语言变化
 export const OUTPAINT_INSTRUCTION = "保持原图内容不变，自然补全图片中的透明区域。";
 
 /**
@@ -43,7 +46,8 @@ export function buildOutpaintNode(input: {
   const newId = input.newId ?? (() => crypto.randomUUID());
   const edgeId = input.edgeId ?? (() => crypto.randomUUID());
 
-  const baseLabel = `${[...source.data.label].slice(0, NODE_LABEL_MAX - 5).join("")}-扩图`;
+  const suffix = i18n.t("canvas:outpaintNode.labelSuffix");
+  const baseLabel = `${[...source.data.label].slice(0, NODE_LABEL_MAX - [...suffix].length - 2).join("")}${suffix}`;
   const label = newNodeLabel(
     baseLabel,
     nodes.map((node) => node.data.label),

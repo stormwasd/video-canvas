@@ -100,6 +100,7 @@ func TestAgentProxy_ForwardsRequestWithServiceIdentity(t *testing.T) {
 
 	req := httptest.NewRequest("POST", "/api/v1/agent/sessions/s1/runs?x=1", strings.NewReader(`{"message":"你好"}`))
 	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept-Language", "en-GB,en;q=0.9")
 	req.Header.Set("Authorization", "Bearer user-jwt")
 	req.Header.Set("Cookie", "session=secret")
 	req.Header.Set("X-Agent-User", "999")                   // 前端伪造的用户头必须被覆盖
@@ -113,6 +114,9 @@ func TestAgentProxy_ForwardsRequestWithServiceIdentity(t *testing.T) {
 	got := seen()
 	if got.method != "POST" || got.path != "/agent/sessions/s1/runs" || got.query != "x=1" || got.body != `{"message":"你好"}` {
 		t.Errorf("方法、路径、查询串、请求体要原样转发：%+v", got)
+	}
+	if got.header.Get("Accept-Language") != "en-US" {
+		t.Errorf("forwarded locale: %q", got.header.Get("Accept-Language"))
 	}
 	if got.header.Get("X-Agent-User") != "42" {
 		t.Errorf("用户头必须是登录态里的用户：%q", got.header.Get("X-Agent-User"))

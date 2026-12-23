@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -94,11 +95,11 @@ export function useStudioBoards(args: {
   );
   const ready = segments.filter((segment) => statusOf(segment) === "ready").length;
   const blocked = corruptPreset
-    ? "故事板提示词快照不完整，请在项目设置重新选择"
+    ? i18n.t("presets:studio.corruptBoardPreset")
     : !model
       ? remote.status === "ready"
-        ? "没有可用的图片模型"
-        : "正在加载图片模型"
+        ? i18n.t("presets:studio.noImageModel")
+        : i18n.t("presets:studio.imageModelsLoading")
       : null;
 
   const generate = useCallback(
@@ -111,7 +112,7 @@ export function useStudioBoards(args: {
         await flushEditors();
         const assets = await freshAssets();
         if (!assets) {
-          toast.error("资产信息读取失败，请稍后重试");
+          toast.error(i18n.t("presets:studio.assetsReadFailed"));
           return;
         }
         const reasons = (
@@ -126,7 +127,7 @@ export function useStudioBoards(args: {
                 template,
                 assets,
               });
-              if (!plan.body) return plan.error ?? "没能组装故事板";
+              if (!plan.body) return plan.error ?? i18n.t("presets:studio.boardBuildFailed");
               try {
                 await submitBoardTask(current.id, plan.body);
                 return null;
@@ -139,8 +140,11 @@ export function useStudioBoards(args: {
         if (reasons.length > 0) {
           toast.error(
             list.length === 1
-              ? `没能开始生成：${reasons[0]}`
-              : `${reasons.length} 张没能开始生成：${reasons[0]}`,
+              ? i18n.t("presets:studio.generationStartFailed", { reason: reasons[0] })
+              : i18n.t("presets:studio.batchGenerationStartFailed", {
+                  count: reasons.length,
+                  reason: reasons[0],
+                }),
           );
         }
         // 节点和任务已经写进画布：读到之后再撤掉「提交中」，状态不会闪回去
@@ -155,9 +159,15 @@ export function useStudioBoards(args: {
   const fill = useCallback(async () => {
     if (targets.length === 0) return;
     const go = await confirm({
-      title: `生成 ${targets.length} 张故事板？`,
-      description: `片段 ${targets.map(seqLabel).join("、")}${credits > 0 ? `，约 ${credits * targets.length} 积分起` : ""}`,
-      confirmLabel: "开始生成",
+      title: i18n.t("presets:studio.fillBoardsConfirm", { count: targets.length }),
+      description: i18n.t(
+        credits > 0 ? "presets:studio.fillBoardsCredits" : "presets:studio.fillBoardsSegments",
+        {
+          segments: targets.map(seqLabel).join(i18n.t("presets:studio.listSeparator")),
+          credits: credits * targets.length,
+        },
+      ),
+      confirmLabel: i18n.t("presets:studio.startGeneration"),
     });
     if (go) await generate(targets);
   }, [credits, generate, targets]);
@@ -168,7 +178,7 @@ export function useStudioBoards(args: {
         await selectBoardOutput(segment.id, outputId);
         await freshAssets();
       } catch (e) {
-        toast.error(dramaErrorMessage(e, "切换失败，请稍后重试"));
+        toast.error(dramaErrorMessage(e, i18n.t("presets:studio.versionSwitchFailed")));
       }
     },
     [freshAssets],
@@ -182,7 +192,9 @@ export function useStudioBoards(args: {
     credits,
     targets,
     ready,
-    blocked: blocked ?? (submitting.size > 0 && targets.length === 0 ? "正在提交" : null),
+    blocked:
+      blocked ??
+      (submitting.size > 0 && targets.length === 0 ? i18n.t("presets:studio.submitting") : null),
     generate,
     fill,
   };

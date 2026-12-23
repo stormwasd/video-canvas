@@ -1,3 +1,6 @@
+import i18n, { type TFunction } from "i18next";
+import { formatDuration, formatRelative } from "@/i18n/format";
+import { SOURCE_LOCALE, toLocale } from "@/i18n/locale";
 import type { AuditItem, AuditModule, ListAuditParams } from "@/api/admin/logs/type";
 import type {
   ListUsageParams,
@@ -43,6 +46,19 @@ export const AUDIT_RANGES: ReadonlyArray<readonly [RangeKey, string]> = [
   ...USAGE_RANGES,
   ["90d", "近 90 天"],
 ];
+
+const RANGE_LABEL = {
+  today: "today",
+  "24h": "last24",
+  "7d": "last7",
+  "30d": "last30",
+  "90d": "last90",
+} as const;
+
+/** 按当前界面语言显示筛选时间。 */
+export function rangeLabel(range: RangeKey, t: TFunction<"admin">) {
+  return t(`screens.${RANGE_LABEL[range]}`);
+}
 
 /**
  * 把档位换成请求用的起止时间
@@ -244,14 +260,62 @@ export type UsageStatusView = {
 };
 
 const STATUS_VIEW: Record<UsageStatus, UsageStatusView> = {
-  pending: { label: "排队中", tone: "info", active: true },
-  queued: { label: "平台排队", tone: "info", active: true },
-  running: { label: "生成中", tone: "info", active: true },
-  finalizing: { label: "转存中", tone: "info", active: true },
-  succeeded: { label: "成功", tone: "success", active: false },
-  failed: { label: "失败", tone: "danger", active: false },
-  canceled: { label: "已取消", tone: "neutral", active: false },
-  expired: { label: "已超时", tone: "warning", active: false },
+  pending: {
+    get label() {
+      return i18n.t("admin:screens.queued");
+    },
+    tone: "info",
+    active: true,
+  },
+  queued: {
+    get label() {
+      return i18n.t("admin:screens.platformQueue");
+    },
+    tone: "info",
+    active: true,
+  },
+  running: {
+    get label() {
+      return i18n.t("admin:screens.running");
+    },
+    tone: "info",
+    active: true,
+  },
+  finalizing: {
+    get label() {
+      return i18n.t("admin:screens.finalizing");
+    },
+    tone: "info",
+    active: true,
+  },
+  succeeded: {
+    get label() {
+      return i18n.t("admin:screens.succeeded");
+    },
+    tone: "success",
+    active: false,
+  },
+  failed: {
+    get label() {
+      return i18n.t("admin:screens.failed");
+    },
+    tone: "danger",
+    active: false,
+  },
+  canceled: {
+    get label() {
+      return i18n.t("admin:screens.canceled");
+    },
+    tone: "neutral",
+    active: false,
+  },
+  expired: {
+    get label() {
+      return i18n.t("admin:screens.timedOut");
+    },
+    tone: "warning",
+    active: false,
+  },
 };
 
 /** 任务状态文案与语气；未知状态原样显示 */
@@ -550,51 +614,49 @@ export function auditRequest(query: ListQuery, now: Date = new Date()): ListAudi
  * 全部审计动作的中文名：来自 backend/internal/model/admin_audit.go（AdminAudit*）与
  * ai_audit.go（Audit*）。用户类动作沿用用户管理里已有的那份，不重复定义。
  */
-const ACTION_LABEL: Record<string, string> = {
-  ...AUDIT_ACTION_LABEL,
-  "settings.register": "修改了注册设置",
-  "settings.smtp": "修改了邮件服务设置",
-  "showcase.create": "添加了登录页作品",
-  "showcase.update": "修改了登录页作品",
-  "showcase.delete": "删除了登录页作品",
-  "showcase.order": "调整了登录页作品顺序",
-  "showcase.settings": "修改了登录页展示设置",
-  "system.upgrade": "升级了系统",
-  "system.rollback": "回退了系统版本",
-  "payment.settings_update": "修改了支付设置",
-  "payment.channel_update": "修改了支付渠道",
-  "payment.channel_enable": "启用了支付渠道",
-  "payment.channel_disable": "停用了支付渠道",
-  "payment.product_create": "新建了充值商品",
-  "payment.product_update": "修改了充值商品",
-  "payment.product_delete": "删除了充值商品",
-  "payment.product_sort": "调整了充值商品顺序",
-  "payment.order_query": "查询了订单",
-  "payment.order_close": "关闭了订单",
-  "plugin.upload": "上传了插件版本",
-  "plugin.enable": "启用 / 停用了插件",
-  "plugin.delete": "删除了插件",
-  "plugin.upgrade_models": "批量升级了模型的插件版本",
-  "channel.create": "新建了渠道",
-  "channel.update": "修改了渠道",
-  "channel.secret": "设置了渠道 Key",
-  "channel.secret_key": "设置了渠道 Secret Key",
-  "channel.filing_secret": "设置了渠道虚拟人像库密钥",
-  "channel.sort": "调整了渠道顺序",
-  "channel.enable": "启用 / 停用了渠道",
-  "channel.auto_off": "自动停用了渠道",
-  "channel.delete": "删除了渠道",
-  // 历史动作：对应的开关已取消，不再产生新记录，旧审计里还在
-  "channel.trusted": "修改了渠道的内网访问开关",
-  "channel.credential": "修改了渠道的凭证开关",
-  "model.import": "导入了模型",
-  "model.protocol": "修改了模型协议",
-  "storage.create": "新建了存储",
-  "storage.update": "修改了存储配置",
-  "storage.secret": "替换了存储密钥",
-  "storage.default": "设置了默认存储",
-  "storage.delete": "删除了存储",
-};
+const ACTION_KEYS = {
+  "settings.register": "auditSettingsRegister",
+  "settings.smtp": "auditSettingsSmtp",
+  "showcase.create": "auditShowcaseCreate",
+  "showcase.update": "auditShowcaseUpdate",
+  "showcase.delete": "auditShowcaseDelete",
+  "showcase.order": "auditShowcaseOrder",
+  "showcase.settings": "auditShowcaseSettings",
+  "system.upgrade": "auditSystemUpgrade",
+  "system.rollback": "auditSystemRollback",
+  "payment.settings_update": "auditPaymentSettingsUpdate",
+  "payment.channel_update": "auditPaymentChannelUpdate",
+  "payment.channel_enable": "auditPaymentChannelEnable",
+  "payment.channel_disable": "auditPaymentChannelDisable",
+  "payment.product_create": "auditPaymentProductCreate",
+  "payment.product_update": "auditPaymentProductUpdate",
+  "payment.product_delete": "auditPaymentProductDelete",
+  "payment.product_sort": "auditPaymentProductSort",
+  "payment.order_query": "auditPaymentOrderQuery",
+  "payment.order_close": "auditPaymentOrderClose",
+  "plugin.upload": "auditPluginUpload",
+  "plugin.enable": "auditPluginEnable",
+  "plugin.delete": "auditPluginDelete",
+  "plugin.upgrade_models": "auditPluginUpgradeModels",
+  "channel.create": "auditChannelCreate",
+  "channel.update": "auditChannelUpdate",
+  "channel.secret": "auditChannelSecret",
+  "channel.secret_key": "auditChannelSecretKey",
+  "channel.filing_secret": "auditChannelFilingSecret",
+  "channel.sort": "auditChannelSort",
+  "channel.enable": "auditChannelEnable",
+  "channel.auto_off": "auditChannelAutoOff",
+  "channel.delete": "auditChannelDelete",
+  "channel.trusted": "auditChannelTrusted",
+  "channel.credential": "auditChannelCredential",
+  "model.import": "auditModelImport",
+  "model.protocol": "auditModelProtocol",
+  "storage.create": "auditStorageCreate",
+  "storage.update": "auditStorageUpdate",
+  "storage.secret": "auditStorageSecret",
+  "storage.default": "auditStorageDefault",
+  "storage.delete": "auditStorageDelete",
+} as const;
 
 /** 已取消、不再产生新记录的动作 */
 const LEGACY_ACTIONS = new Set(["channel.trusted", "channel.credential"]);
@@ -603,8 +665,14 @@ const LEGACY_ACTIONS = new Set(["channel.trusted", "channel.credential"]);
  * 动作的展示：中文名与是否历史动作；不认识的动作原样显示 action
  * @param action 审计的 action
  */
-export function actionView(action: string): { label: string; legacy: boolean; known: boolean } {
-  const label = ACTION_LABEL[action];
+export function actionView(
+  action: string,
+  t: TFunction<"admin"> = i18n.getFixedT(null, "admin"),
+): { label: string; legacy: boolean; known: boolean } {
+  const key = Object.hasOwn(ACTION_KEYS, action)
+    ? ACTION_KEYS[action as keyof typeof ACTION_KEYS]
+    : undefined;
+  const label = key ? t(`screens.${key}`) : AUDIT_ACTION_LABEL[action];
   if (label === undefined) return { label: action, legacy: false, known: false };
   return { label, legacy: LEGACY_ACTIONS.has(action), known: true };
 }
@@ -614,23 +682,27 @@ export function actionView(action: string): { label: string; legacy: boolean; kn
  * @param actorId 操作人 id
  * @param actorName 操作人用户名
  */
-export function auditActorView(actorId: number, actorName: string) {
-  if (actorId === 0) return { name: "系统", auto: true };
+export function auditActorView(
+  actorId: number,
+  actorName: string,
+  t: TFunction<"admin"> = i18n.getFixedT(null, "admin"),
+) {
+  if (actorId === 0) return { name: t("screens.system"), auto: true };
   return { name: actorName || `#${actorId}`, auto: false };
 }
 
-const TARGET_TYPE_LABEL: Record<string, string> = {
-  user: "用户",
-  settings: "设置",
-  showcase: "登录页展示",
-  system: "系统",
-  payment: "支付",
-  channel: "渠道",
-  plugin: "插件",
-  plugin_version: "插件版本",
-  model: "模型",
-  storage: "存储",
-};
+const TARGET_TYPE_KEY = {
+  user: "user",
+  settings: "settings",
+  showcase: "showcase",
+  system: "system",
+  payment: "payment",
+  channel: "channel",
+  plugin: "plugins",
+  plugin_version: "pluginVersion",
+  model: "model",
+  storage: "storage",
+} as const;
 
 /**
  * 对象的展示：类型中文名 + 名称（能解析的名称优先，其次编号）
@@ -638,9 +710,12 @@ const TARGET_TYPE_LABEL: Record<string, string> = {
  */
 export function auditTargetView(
   item: Pick<AuditItem, "target_type" | "target_ref" | "target_name">,
+  t: TFunction<"admin"> = i18n.getFixedT(null, "admin"),
 ) {
   return {
-    type: TARGET_TYPE_LABEL[item.target_type] ?? item.target_type,
+    type: Object.hasOwn(TARGET_TYPE_KEY, item.target_type)
+      ? t(`screens.${TARGET_TYPE_KEY[item.target_type as keyof typeof TARGET_TYPE_KEY]}`)
+      : item.target_type,
     name: item.target_name || item.target_ref || "—",
   };
 }
@@ -695,7 +770,8 @@ export function auditSummary(action: string, detail: unknown): string {
   if (action.endsWith(".enable") && typeof from === "boolean" && typeof to === "boolean") {
     return `${from ? "已启用" : "已停用"} → ${to ? "已启用" : "已停用"}`;
   }
-  if (action === "plugin.upload" && typeof d.version === "string") return `版本 ${d.version}`;
+  if (action === "plugin.upload" && typeof d.version === "string")
+    return i18n.t("admin:screens.versionNumber", { version: d.version });
   return Object.entries(d)
     .map(([key, value]) => `${key}=${showValue(value)}`)
     .join("，");
@@ -743,6 +819,8 @@ export function formatClock(value: string | null | undefined): string {
 export function humanDuration(ms: number | null | undefined): string {
   if (ms === null || ms === undefined) return "";
   const sec = Math.round(ms / 1000);
+  const locale = toLocale(i18n.resolvedLanguage) ?? SOURCE_LOCALE;
+  if (locale !== SOURCE_LOCALE) return formatDuration(Math.max(1, sec), locale);
   if (sec < 60) return `${Math.max(1, sec)} 秒`;
   if (sec < 3600) {
     const m = Math.floor(sec / 60);
@@ -1041,6 +1119,9 @@ export function agoText(value: string | null | undefined, now: number = Date.now
   const time = Date.parse(value);
   if (Number.isNaN(time)) return value;
   const minutes = Math.max(0, (now - time) / 60_000);
+  const locale = toLocale(i18n.resolvedLanguage) ?? SOURCE_LOCALE;
+  if (locale !== SOURCE_LOCALE && minutes < 43_200)
+    return formatRelative(value, locale, new Date(now));
   if (minutes < 1) return "刚刚";
   if (minutes < 60) return `${Math.floor(minutes)} 分钟前`;
   if (minutes < 1440) return `${Math.floor(minutes / 60)} 小时前`;
@@ -1051,10 +1132,12 @@ export function agoText(value: string | null | undefined, now: number = Date.now
 // ---------------------------------------------------------------- 操作审计：表格与抽屉
 
 /** 操作者第二行：我们没有角色字段，只区分后台管理员与系统自动 */
-export const auditActorRole = (actorId: number) => (actorId === 0 ? "系统自动" : "后台管理员");
+export const auditActorRole = (actorId: number) =>
+  actorId === 0 ? i18n.t("admin:screens.systemAuto") : i18n.t("admin:screens.adminActor");
 
 /** 自动（系统触发）/ 手动（管理员操作） */
-export const auditModeLabel = (actorId: number) => (actorId === 0 ? "自动" : "手动");
+export const auditModeLabel = (actorId: number) =>
+  actorId === 0 ? i18n.t("admin:screens.auto") : i18n.t("admin:screens.manual");
 
 /** 审计来源对应的表名 */
 export const auditSourceTable = (source: AuditItem["source"]) =>
@@ -1083,13 +1166,13 @@ export function kindTagView(kind: string): {
 } {
   switch (kind) {
     case "video":
-      return { label: "视频", tone: "info", icon: "video" };
+      return { label: i18n.t("admin:screens.video"), tone: "info", icon: "video" };
     case "image":
-      return { label: "图片", tone: "violet", icon: "image" };
+      return { label: i18n.t("admin:screens.image"), tone: "violet", icon: "image" };
     case "audio":
-      return { label: "音频", tone: "orange", icon: "audio" };
+      return { label: i18n.t("admin:screens.audio"), tone: "orange", icon: "audio" };
     case "text":
-      return { label: "文本", tone: "neutral", icon: "text" };
+      return { label: i18n.t("admin:screens.text"), tone: "neutral", icon: "text" };
     default:
       return { label: kind, tone: "neutral", icon: "other" };
   }
@@ -1098,7 +1181,7 @@ export function kindTagView(kind: string): {
 /** 状态格第二行：失败写用户文案，超时写原因，其余留空 */
 export function statusDetail(item: Pick<TaskLike, "status" | "error_message">): string {
   if (item.status === "failed") return item.error_message;
-  if (item.status === "expired") return "等太久没出结果";
+  if (item.status === "expired") return i18n.t("admin:screens.taskTimeout");
   return "";
 }
 
@@ -1106,12 +1189,13 @@ export function statusDetail(item: Pick<TaskLike, "status" | "error_message">): 
 export function creditCell(
   item: Pick<TaskLike, "status" | "credits" | "charged_credits" | "is_test">,
 ): { text: string; tone: "success" | "muted" | "plain" } {
-  if (item.is_test) return { text: "不扣积分", tone: "muted" };
-  if (isActiveStatus(item.status)) return { text: `已冻结 ${item.credits}`, tone: "plain" };
+  if (item.is_test) return { text: i18n.t("admin:screens.noCharge"), tone: "muted" };
+  if (isActiveStatus(item.status))
+    return { text: i18n.t("admin:screens.frozenCredits", { count: item.credits }), tone: "plain" };
   if (item.status === "succeeded") {
     return { text: String(item.charged_credits ?? item.credits), tone: "success" };
   }
-  return { text: "已退回", tone: "muted" };
+  return { text: i18n.t("admin:screens.refunded"), tone: "muted" };
 }
 
 /**
@@ -1122,6 +1206,7 @@ export function durationCell(
   item: Pick<TaskLike, "status" | "duration_ms" | "created_at">,
   now: number,
 ): string {
-  if (isActiveStatus(item.status)) return `已 ${humanDuration(elapsed(item, now))}`;
+  if (isActiveStatus(item.status))
+    return i18n.t("admin:screens.elapsed", { duration: humanDuration(elapsed(item, now)) });
   return item.duration_ms === null ? "—" : humanDuration(item.duration_ms);
 }

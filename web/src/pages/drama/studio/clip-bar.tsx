@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import i18n from "i18next";
 import { useSharedWorkspace } from "@/hooks/use-shared-workspace";
 import { useState } from "react";
 import { Reorder } from "motion/react";
@@ -33,6 +35,7 @@ const STEP_CLASS: Record<"done" | "stale" | "failed" | "run" | "none", string> =
 
 /** 片段两步的进度：左边故事板、右边视频 */
 function StepBars({ board, video }: { board: BoardStatus; video: "done" | "run" | "none" }) {
+  const { t } = useTranslation("presets");
   const boardStep = {
     ready: "done",
     stale: "stale",
@@ -43,7 +46,16 @@ function StepBars({ board, video }: { board: BoardStatus; video: "done" | "run" 
   return (
     <span
       className="inline-flex items-center gap-0.5"
-      title={`故事板${BOARD_TEXT[board]} · 视频${video === "done" ? "已生成" : video === "run" ? "生成中" : "未生成"}`}
+      title={t("studio.boardVideoStatus", {
+        board: BOARD_TEXT[board],
+        video: t(
+          video === "done"
+            ? "studio.generated"
+            : video === "run"
+              ? "studio.running"
+              : "studio.notGenerated",
+        ),
+      })}
     >
       <i className={cn("block h-1 w-3 rounded-full", STEP_CLASS[boardStep[board]])} />
       <i className={cn("block h-1 w-3 rounded-full", STEP_CLASS[video])} />
@@ -52,11 +64,21 @@ function StepBars({ board, video }: { board: BoardStatus; video: "done" | "run" 
 }
 
 const BOARD_TEXT: Record<BoardStatus, string> = {
-  ready: "已生成",
-  stale: "已过期",
-  failed: "生成失败",
-  running: "生成中",
-  empty: "未生成",
+  get ready() {
+    return i18n.t("presets:studio.generated");
+  },
+  get stale() {
+    return i18n.t("presets:studio.stale");
+  },
+  get failed() {
+    return i18n.t("presets:studio.failed");
+  },
+  get running() {
+    return i18n.t("presets:studio.running");
+  },
+  get empty() {
+    return i18n.t("presets:studio.notGenerated");
+  },
 };
 
 /** 片段条上的一格：宽度按时长；有采用视频显示封面，否则按状态显示图标 */
@@ -73,6 +95,7 @@ function Clip({
   onSelect: () => void;
 }) {
   const shared = useSharedWorkspace();
+  const { t } = useTranslation("presets");
   const { submitting, boards } = useStudio();
   const take = playableTake(segment);
   const running = segment.status === "running" || submitting.has(segment.id);
@@ -87,7 +110,10 @@ function Clip({
       role="button"
       tabIndex={0}
       aria-current={selected}
-      aria-label={`片段 ${segment.seq + 1}，${segment.seconds} 秒`}
+      aria-label={t("studio.segmentDuration", {
+        number: segment.seq + 1,
+        seconds: segment.seconds,
+      })}
       style={{ width: clipWidth(segment.seconds) }}
       // 点击（不是拖动）才选中：拖动结束不会误触
       onTap={onSelect}
@@ -152,6 +178,7 @@ export function ClipBar() {
   const playback = usePlaybackContext();
   const { bindPlayhead } = playback;
   // 拖动过程中只改本地顺序，松手再提交；store 里的片段一变（推送、服务端确认）就回到 store 的版本
+  const { t } = useTranslation("presets");
   const [local, setLocal] = useState<{ base: Segment[]; list: Segment[] } | null>(null);
   const shown = local && local.base === segments ? local.list : segments;
   // 进入片场时先画前一批，其余每帧追加一批（不在同一帧画完几十格）；追加完之前不能拖动排序，免得顺序和画出来的对不上
@@ -179,16 +206,16 @@ export function ClipBar() {
           variant="ghost"
           size="icon-sm"
           disabled={!playback.available}
-          aria-label={playback.playing ? "暂停连播" : "连播"}
+          aria-label={playback.playing ? t("studio.pausePlayback") : t("studio.playback")}
           aria-pressed={playback.playing}
           title={
             playback.available
               ? playback.playing
-                ? "暂停连播"
+                ? t("studio.pausePlayback")
                 : playback.active
-                  ? "继续连播"
-                  : "连播：按顺序播放各片段采用的视频，没有采用的跳过"
-              : "还没有片段采用视频，无法连播"
+                  ? t("studio.resumePlayback")
+                  : t("studio.playbackHint")
+              : t("studio.noPlayback")
           }
           onClick={playback.toggle}
         >
@@ -199,7 +226,7 @@ export function ClipBar() {
         </span>
         {playback.active && (
           <span className="bg-beam/15 text-beam inline-flex h-4 items-center rounded-full px-2 text-[10px] font-medium">
-            {playback.playing ? "连播中" : "已暂停"}
+            {playback.playing ? t("studio.playingContinuously") : t("studio.paused")}
           </span>
         )}
         <span className="flex-1" />
@@ -229,7 +256,7 @@ export function ClipBar() {
             size="sm"
             onClick={() => void actions.batch()}
           >
-            批量生成分镜视频
+            {t("studio.batchGenerate")}
           </Button>
         )}
       </div>
@@ -274,8 +301,8 @@ export function ClipBar() {
           className="hover:border-primary hover:text-primary h-[76px] w-12 shrink-0 border-dashed"
           hidden={!!shared}
           disabled={!!shared}
-          aria-label="新增片段"
-          title="新增片段"
+          aria-label={t("studio.addSegment")}
+          title={t("studio.addSegment")}
           onClick={() => void actions.add()}
         >
           <Plus />

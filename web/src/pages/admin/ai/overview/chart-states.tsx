@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { CloudOff, RotateCw } from "lucide-react";
 
 import {
@@ -14,6 +15,7 @@ import { Button } from "@/components/ui/button";
  * @param onRetry 点击“重试”
  */
 export function ChartError({ title, onRetry }: { title: string; onRetry: () => void }) {
+  const { t } = useTranslation("admin");
   return (
     <EmptyState className="h-full min-h-48 border-0">
       <EmptyStateIcon>
@@ -23,7 +25,7 @@ export function ChartError({ title, onRetry }: { title: string; onRetry: () => v
       <EmptyStateActions>
         <Button size="sm" variant="outline" onClick={onRetry}>
           <RotateCw />
-          重试
+          {t("screens.retry")}
         </Button>
       </EmptyStateActions>
     </EmptyState>

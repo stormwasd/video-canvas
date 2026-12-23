@@ -1,0 +1,64 @@
+{
+  "brand": {
+    "name": "连镜",
+    "agent": "小镜",
+    "slogan": "意义，在镜头之间。"
+  },
+  "language": {
+    "label": "语言"
+  },
+  "actions": {
+    "more": "更多"
+  },
+  "account": {
+    "menu": "账户",
+    "fallbackName": "我的账户",
+    "fallbackInitial": "我",
+    "adminRole": "管理员",
+    "profile": "个人中心",
+    "adminConsole": "管理后台",
+    "cli": "$t(brand.name) CLI",
+    "logout": "退出登录",
+    "avatarAlt": "{{name}}的头像",
+    "canvasSettings": "画布设置",
+    "shortcuts": "快捷键"
+  },
+  "theme": {
+    "toLight": "切换到浅色",
+    "toDark": "切换到深色"
+  },
+  "credits": {
+    "label": "积分",
+    "mine": "我的积分",
+    "openStore": "{{label}}，点击进入积分商城",
+    "withConnection": "{{text}}，{{connection}}",
+    "available": "可用积分",
+    "balance": "总余额",
+    "frozen": "生成中冻结",
+    "pendingOrder": "有一笔待支付的充值订单"
+  },
+  "ws": {
+    "idle": "实时进度未连接",
+    "connecting": "正在连接实时进度",
+    "connected": "实时进度已连接",
+    "reconnecting": "实时进度已断开，正在重连",
+    "closed": "实时进度已断开"
+  },
+  "pageTitle": {
+    "admin": "后台管理",
+    "untitledCanvas": "未命名画布",
+    "sections": {
+      "canvases": "作品",
+      "assets": "资产",
+      "profile": "个人资料",
+      "conversations": "对话",
+      "drama": "短剧工作室",
+      "marketing": "营销工作室"
+    }
+  },
+  "request": {
+    "failed": "请求失败",
+    "timeout": "请求超时",
+    "network": "网络异常，请检查后端服务"
+  }
+}

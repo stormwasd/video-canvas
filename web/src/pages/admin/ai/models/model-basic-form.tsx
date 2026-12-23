@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import type { ConfigIssue } from "@/api/admin/ai/type.d";
@@ -74,6 +75,7 @@ export function ModelBasicForm({
   warnings: ConfigIssue[];
   onChange: (mutate: BodyMutator) => void;
 }) {
+  const { t } = useTranslation("admin");
   const { plugins, pluginsStatus } = catalog;
   const kind = readModelKind(body);
   const protocol = readModelProtocol(body);
@@ -112,24 +114,24 @@ export function ModelBasicForm({
     <>
       <FormSection>
         <FormSectionHeader>
-          <FormSectionTitle>模型身份</FormSectionTitle>
+          <FormSectionTitle>{t("ai.modelIdentity")}</FormSectionTitle>
         </FormSectionHeader>
         {channelNote && (
-          <Notice tone={channelNote.tone} title="所属渠道" className="mb-4">
+          <Notice tone={channelNote.tone} title={t("ai.channel")} className="mb-4">
             {channelNote.text}
           </Notice>
         )}
         <div className="grid gap-5 md:grid-cols-2">
           <FormField
             size="default"
-            label="展示名称"
+            label={t("ai.displayName")}
             htmlFor="model-label"
             required
             error={issueFor(issues, "label")}
           >
             <Input
               id="model-label"
-              placeholder="用户在画布里看到的名字"
+              placeholder={t("ai.canvasDisplayName")}
               value={readModelString(body, "label")}
               aria-invalid={!!issueFor(issues, "label")}
               onChange={(event) => setField("label", event.target.value)}
@@ -137,16 +139,16 @@ export function ModelBasicForm({
           </FormField>
           <FormField
             size="default"
-            label="上游模型标识"
+            label={t("ai.upstreamModel")}
             htmlFor="model-upstream"
             required
             error={issueFor(issues, "channels[0].upstream_model")}
-            tip="插件把这个值作为 model 参数发给上游网关。"
+            tip={t("ai.upstreamModelTip")}
           >
             <Input
               id="model-upstream"
               className="font-mono"
-              placeholder="实际发给上游的模型名"
+              placeholder={t("ai.upstreamModelPlaceholder")}
               value={upstreamModel}
               aria-invalid={!!issueFor(issues, "channels[0].upstream_model")}
               onChange={(event) =>
@@ -156,7 +158,7 @@ export function ModelBasicForm({
           </FormField>
           <FormField
             size="default"
-            label="模型 Logo"
+            label={t("ai.modelLogo")}
             htmlFor="model-vendor"
             error={issueFor(issues, "vendor")}
           >
@@ -171,7 +173,7 @@ export function ModelBasicForm({
           {kind === "agent" && (
             <FormField
               size="default"
-              label="接口格式"
+              label={t("ai.apiFormat")}
               htmlFor="model-api-format"
               error={issueFor(issues, "channels[0].api_format")}
             >
@@ -183,7 +185,7 @@ export function ModelBasicForm({
                       value === "openai" &&
                       (body.capabilities as Capabilities | undefined)?.video
                     )
-                      toast.info("接口格式改成 OpenAI 兼容后，「看视频」已关闭");
+                      toast.info(t("ai.videoCapabilityDisabled"));
                     onChange((current) => withModelApiFormat(current, value));
                   }
                 }}
@@ -198,8 +200,8 @@ export function ModelBasicForm({
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent align="start" alignItemWithTrigger={false}>
-                  <SelectItem value="openai">OpenAI 兼容</SelectItem>
-                  <SelectItem value="gemini">Gemini 原生</SelectItem>
+                  <SelectItem value="openai">{t("ai.openaiCompatible")}</SelectItem>
+                  <SelectItem value="gemini">{t("ai.geminiNative")}</SelectItem>
                 </SelectContent>
               </Select>
             </FormField>
@@ -207,10 +209,10 @@ export function ModelBasicForm({
           {kind === "agent" && apiFormat === "openai" && (
             <FormField
               size="default"
-              label="接口路径前缀"
+              label={t("ai.apiPathPrefix")}
               htmlFor="model-path-prefix"
               error={issueFor(issues, "channels[0].path_prefix")}
-              tip="请求路径是「渠道地址 + 前缀 + /chat/completions」。不填按 /v1；上游是 /v4、/api/v3 之类时填对应值；路径不带版本段填 /。"
+              tip={t("ai.apiPathTip")}
             >
               <Input
                 id="model-path-prefix"
@@ -229,7 +231,7 @@ export function ModelBasicForm({
 
       <FormSection>
         <FormSectionHeader>
-          <FormSectionTitle>能力与协议</FormSectionTitle>
+          <FormSectionTitle>{t("ai.capabilitiesProtocol")}</FormSectionTitle>
         </FormSectionHeader>
         <div className="space-y-4">
           <ProtocolPicker
@@ -248,12 +250,12 @@ export function ModelBasicForm({
 
       <FormSection>
         <FormSectionHeader>
-          <FormSectionTitle>展示信息</FormSectionTitle>
+          <FormSectionTitle>{t("ai.displayInfo")}</FormSectionTitle>
         </FormSectionHeader>
         <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_10rem]">
           <FormField
             size="default"
-            label="模型描述"
+            label={t("ai.modelDescription")}
             htmlFor="model-hint"
             error={issueFor(issues, "hint")}
             hint={
@@ -273,17 +275,17 @@ export function ModelBasicForm({
               id="model-hint"
               rows={3}
               maxLength={MODEL_HINT_MAX}
-              placeholder="说明适用场景和注意事项"
+              placeholder={t("ai.modelDescriptionPlaceholder")}
               value={hint}
               onChange={(event) => setField("hint", event.target.value)}
             />
           </FormField>
           <FormField
             size="default"
-            label="排序"
+            label={t("ai.order")}
             htmlFor="model-sort"
             error={issueFor(issues, "sort")}
-            tip={isNew ? undefined : "在渠道的“自定义排序”里调整"}
+            tip={isNew ? undefined : t("ai.orderTip")}
           >
             <Input
               id="model-sort"
@@ -302,7 +304,7 @@ export function ModelBasicForm({
           </FormField>
           <FormField
             size="default"
-            label="展示标签"
+            label={t("ai.displayTags")}
             htmlFor="model-tags"
             className="md:col-span-2"
             error={issueFor(issues, "tags")}
@@ -321,8 +323,8 @@ export function ModelBasicForm({
       <ConfirmDialog
         open={!!pendingKind}
         title={`改成${MODEL_KIND_LABEL[shownKind ?? ""] ?? shownKind ?? ""}模型？`}
-        description={"能力、参数和定价将重置为默认值，不兼容的协议会被清空。"}
-        confirmLabel="确认修改"
+        description={t("ai.resetDescription")}
+        confirmLabel={t("ai.confirmChange")}
         onConfirm={() => {
           if (pendingKind) applyKind(pendingKind);
           setPendingKind(null);

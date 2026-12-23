@@ -50,6 +50,12 @@ describe("buildWsUrl", () => {
     );
   });
 
+  test("includes the selected interface language when supplied", () => {
+    expect(buildWsUrl("/api/v1", "t 1", loc, "en-US")).toBe(
+      "ws://localhost:5173/api/v1/ws?ticket=t%201&lang=en-US",
+    );
+  });
+
   test("相对地址：沿用页面 host，https 页面用 wss", () => {
     expect(buildWsUrl("/api/v1", "x", loc)).toBe("ws://localhost:5173/api/v1/ws?ticket=x");
     expect(buildWsUrl(undefined, "x", { protocol: "https:", host: "app.example.com" })).toBe(

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
-  PICKER_DISABLED_TITLE,
+  pickerDisabledTitle,
   isCellHighlighted,
   isCellPickable,
   pickerCells,
@@ -51,7 +51,7 @@ describe("isCellPickable 能否选", () => {
   });
 
   test("不可选的提示说明至少 2 格", () => {
-    expect(PICKER_DISABLED_TITLE).toContain("至少 2 格");
+    expect(pickerDisabledTitle()).toContain("至少 2 格");
   });
 });
 

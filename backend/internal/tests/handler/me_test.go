@@ -68,6 +68,9 @@ func (r *meHRepo) Update(_ context.Context, id uint64, fields map[string]any) er
 	if v, ok := fields["nickname"].(string); ok {
 		u.Nickname = v
 	}
+	if v, ok := fields["locale"].(string); ok {
+		u.Locale = v
+	}
 	if v, ok := fields["avatar_key"].(string); ok {
 		u.AvatarKey = v
 	}
@@ -259,7 +262,7 @@ func TestMeHandler_GetAndPatch(t *testing.T) {
 	r.want(t, 200, 0)
 	var v map[string]any
 	_ = json.Unmarshal(r.Data, &v)
-	for _, k := range []string{"id", "username", "nickname", "email", "role", "avatar_url", "created_at", "email_verified_at"} {
+	for _, k := range []string{"id", "username", "nickname", "email", "role", "avatar_url", "created_at", "email_verified_at", "locale"} {
 		if _, ok := v[k]; !ok {
 			t.Fatalf("MeView 缺字段 %s：%s", k, r.Raw)
 		}
@@ -273,6 +276,48 @@ func TestMeHandler_GetAndPatch(t *testing.T) {
 	e.json(http.MethodPatch, "/api/v1/me", map[string]any{"nickname": strings.Repeat("a", 33)}, e.token).want(t, 400, errcode.ErrInvalidParams.Code)
 	e.json(http.MethodPatch, "/api/v1/me", map[string]any{"nickname": "a\nb"}, e.token).want(t, 400, errcode.ErrInvalidParams.Code)
 	e.json(http.MethodPatch, "/api/v1/me", "oops", e.token).want(t, 400, errcode.ErrInvalidParams.Code)
+}
+
+func TestMeHandler_Locale(t *testing.T) {
+	e := newMeHEnv(t)
+	e.repo.users[1].Nickname = "小爱"
+
+	// 只改语言：昵称不动
+	r := e.json(http.MethodPatch, "/api/v1/me", map[string]any{"locale": "en-US"}, e.token)
+	r.want(t, 200, 0)
+	if e.repo.users[1].Locale != "en-US" || e.repo.users[1].Nickname != "小爱" {
+		t.Fatalf("只传 locale 时应只改语言：%+v", e.repo.users[1])
+	}
+	var v map[string]any
+	_ = json.Unmarshal(r.Data, &v)
+	if v["locale"] != "en-US" {
+		t.Fatalf("返回的 locale 不对：%s", r.Raw)
+	}
+
+	// 空串表示清除（回到跟随浏览器）
+	e.json(http.MethodPatch, "/api/v1/me", map[string]any{"locale": ""}, e.token).want(t, 200, 0)
+	if e.repo.users[1].Locale != "" {
+		t.Fatalf("空串应清除语言：%q", e.repo.users[1].Locale)
+	}
+
+	// 不支持的语言：参数错误，按请求语言给提示
+	req := httptest.NewRequest(http.MethodPatch, "/api/v1/me", strings.NewReader(`{"locale":"ja-JP"}`))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept-Language", "en-US")
+	r = e.send(req, e.token)
+	r.want(t, 400, errcode.ErrInvalidParams.Code)
+	if r.Msg != "Unsupported language" {
+		t.Fatalf("英文提示不对：%q", r.Msg)
+	}
+
+	// 两个字段都没传：参数错误
+	e.json(http.MethodPatch, "/api/v1/me", map[string]any{}, e.token).want(t, 400, errcode.ErrInvalidParams.Code)
+
+	// 同时改昵称和语言
+	e.json(http.MethodPatch, "/api/v1/me", map[string]any{"nickname": "Ai", "locale": "zh-CN"}, e.token).want(t, 200, 0)
+	if e.repo.users[1].Locale != "zh-CN" || e.repo.users[1].Nickname != "Ai" {
+		t.Fatalf("两个字段都应更新：%+v", e.repo.users[1])
+	}
 }
 
 func TestMeHandler_ChangePassword(t *testing.T) {

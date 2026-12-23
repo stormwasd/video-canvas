@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ImageOff, Unlink, type LucideIcon } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -39,20 +40,25 @@ export function ImportResultDialog({
 }
 
 function ReportBody({ report, onOpen }: { report: ImportReport; onOpen: () => void }) {
+  const { t } = useTranslation("home");
   const summary = summarizeImportReport(report);
 
   return (
     <>
       <DialogHeader>
-        <DialogTitle>导入完成，有 {summary.total} 项需要注意</DialogTitle>
-        <DialogDescription>新画布已创建，下面这些地方可能需要你补一补。</DialogDescription>
+        <DialogTitle>{t("importResult.title", { count: summary.total })}</DialogTitle>
+        <DialogDescription>{t("importResult.description")}</DialogDescription>
       </DialogHeader>
       <div className="grid max-h-[50vh] gap-2.5 overflow-y-auto">
         {summary.missing > 0 && (
-          <Section icon={ImageOff} tone="warn" title={`${summary.missing} 个素材找不到，已留空`}>
+          <Section
+            icon={ImageOff}
+            tone="warn"
+            title={t("importResult.missing", { count: summary.missing })}
+          >
             {report.assets.missing.map((item) => (
               <li key={`${item.nodeId}-${item.fileName}`}>
-                节点 <code>{item.nodeId}</code> · {item.fileName}
+                {t("importResult.node")} <code>{item.nodeId}</code> · {item.fileName}
               </li>
             ))}
           </Section>
@@ -61,12 +67,12 @@ function ReportBody({ report, onOpen }: { report: ImportReport; onOpen: () => vo
           <Section
             icon={Unlink}
             tone="info"
-            title={`${summary.edgesDropped} 根连线指向不存在的节点，已丢弃`}
+            title={t("importResult.edgesDropped", { count: summary.edgesDropped })}
           />
         )}
       </div>
       <DialogFooter>
-        <Button onClick={onOpen}>打开画布</Button>
+        <Button onClick={onOpen}>{t("importResult.open")}</Button>
       </DialogFooter>
     </>
   );

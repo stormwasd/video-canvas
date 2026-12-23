@@ -177,7 +177,7 @@ func insertDramaSegment(ctx context.Context, tx repository.DramaTx, row *model.D
 	row.Seq = len(rows)
 	if afterSeq != nil {
 		if *afterSeq >= len(rows) {
-			return errcode.ErrInvalidParams.WithMsg("插入位置不存在")
+			return errcode.ErrInvalidParams.WithText("errors.drama.segment_insert_position", "插入位置不存在", nil)
 		}
 		row.Seq = *afterSeq + 1
 	}

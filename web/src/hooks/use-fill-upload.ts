@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { createContext, useCallback, useContext, useMemo } from "react";
 import { toast } from "sonner";
 
@@ -131,7 +132,7 @@ export function useFillUpload({
       const node = getNode(id);
       if (!node || isGroupNode(node)) return null;
       if (!canFillNode(node.data)) {
-        warn("只有空节点能上传");
+        warn(i18n.t("canvas:useFillUpload.onlyEmptyNode"));
         return null;
       }
       return node;
@@ -185,7 +186,7 @@ export function useFillUpload({
         patchNode(id, patch);
         return;
       }
-      if (asset.kind !== node.data.kind) return warn("素材种类和节点对不上");
+      if (asset.kind !== node.data.kind) return warn(i18n.t("canvas:useFillUpload.kindMismatch"));
       dropIncoming(id);
       patchNode(id, fillAssetPatch(asset));
     },
@@ -198,7 +199,7 @@ export function useFillUpload({
       const node = getNode(id);
       if (!node || isGroupNode(node)) return null;
       if (!canReplaceImage(node.data)) {
-        warn("这张图正在生成或上传，完成后再换");
+        warn(i18n.t("canvas:useFillUpload.imageBusy"));
         return null;
       }
       return node;
@@ -232,7 +233,7 @@ export function useFillUpload({
           if (!current || isGroupNode(current)) return;
           if (!isImageAsset(asset)) {
             patchNode(id, { uploadProgress: undefined });
-            warn("节点只收图片");
+            warn(i18n.t("canvas:useFillUpload.imageOnly"));
             return;
           }
           if (!canReplaceImage({ ...current.data, uploadProgress: undefined })) {
@@ -270,7 +271,7 @@ export function useFillUpload({
     (id: string, asset: AssetDto) => {
       const node = replaceableNode(id);
       if (!node) return;
-      if (!isImageAsset(asset)) return warn("素材种类和节点对不上");
+      if (!isImageAsset(asset)) return warn(i18n.t("canvas:useFillUpload.kindMismatch"));
       // 换图不动接进来的线：生成节点换了主图，仍可以接着用它的提示词和参考图重新生成
       patchNode(id, replaceImagePatch(node.data, asset));
     },
@@ -305,7 +306,12 @@ export function useFillUpload({
       }
       if (rejected.length) {
         warn(
-          rejected.length === 1 ? rejected[0] : `${rejected.length} 个文件没收下：${rejected[0]}`,
+          rejected.length === 1
+            ? rejected[0]
+            : i18n.t("canvas:useFillUpload.someRejected", {
+                count: rejected.length,
+                reason: rejected[0],
+              }),
         );
       }
       return ids;

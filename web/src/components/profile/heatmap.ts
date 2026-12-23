@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import type { ActivityDay } from "@/api/me/type";
 
 /**
@@ -11,14 +12,18 @@ import type { ActivityDay } from "@/api/me/type";
 const DAY_MS = 86_400_000;
 
 /** 星期几的中文名，下标 0 是周日 */
-const WEEKDAYS = ["日", "一", "二", "三", "四", "五", "六"];
+export const weekdayLabel = (day: number, lng?: string) =>
+  i18n.t(`profile:weekdays.${day}`, { lng });
+
+export const fullWeekdayLabel = (day: number, lng?: string) =>
+  i18n.t("profile:weekday", { day: weekdayLabel(day, lng), lng });
 
 /** tooltip 第二行里各类型的名字和顺序 */
 const KIND_LABELS: [keyof Pick<ActivityDay, "image" | "video" | "audio" | "text">, string][] = [
-  ["image", "图片"],
-  ["video", "视频"],
-  ["audio", "音频"],
-  ["text", "文本"],
+  ["image", "image"],
+  ["video", "video"],
+  ["audio", "audio"],
+  ["text", "text"],
 ];
 
 /** 档位：0 表示无生成，1–4 越来越深 */
@@ -173,9 +178,9 @@ export function streaks(input: { start: string; end: string; counts: Map<string,
  * 「2026年10月8日」
  * @param date YYYY-MM-DD
  */
-const chineseDate = (date: string) => {
+export const formatHeatDate = (date: string, lng?: string) => {
   const [y, m, d] = date.split("-").map(Number);
-  return `${y}年${m}月${d}日`;
+  return i18n.t("profile:calendarDate", { year: y, month: m, day: d, lng });
 };
 
 /**
@@ -185,11 +190,15 @@ const chineseDate = (date: string) => {
  * @returns [第一行, 第二行]
  */
 export function tooltipLines(date: string, day: ActivityDay | undefined): [string, string] {
-  if (!day || day.count <= 0) return [`${chineseDate(date)} · 无生成`, ""];
+  if (!day || day.count <= 0)
+    return [`${formatHeatDate(date)} · ${i18n.t("profile:noneGenerated")}`, ""];
   const parts = KIND_LABELS.filter(([key]) => day[key] > 0)
-    .map(([key, label]) => `${label} ${day[key]}`)
+    .map(([key, label]) => `${i18n.t("profile:" + label)} ${day[key]}`)
     .join(" · ");
-  return [`${chineseDate(date)} 星期${WEEKDAYS[weekday(date)]} · ${day.count} 次生成`, parts];
+  return [
+    `${formatHeatDate(date)} ${fullWeekdayLabel(weekday(date))} · ${i18n.t("profile:generations", { count: day.count })}`,
+    parts,
+  ];
 }
 
 /**
@@ -199,7 +208,7 @@ export function tooltipLines(date: string, day: ActivityDay | undefined): [strin
  */
 export function cellLabel(date: string, day: ActivityDay | undefined): string {
   const [first, second] = tooltipLines(date, day);
-  return second ? `${first}，${second}` : first;
+  return second ? `${first}${i18n.t("profile:cellSeparator")}${second}` : first;
 }
 
 /**
@@ -212,6 +221,7 @@ export function buildHeatmap(input: {
   start: string;
   end: string;
   days: ActivityDay[];
+  locale?: string;
 }): HeatmapModel {
   const { start, end } = input;
   const byDate = new Map<string, ActivityDay>();
@@ -251,7 +261,7 @@ export function buildHeatmap(input: {
       const dayOfMonth = Number(firstInRange.slice(8, 10));
       /** 首列总是标；之后只在每月第一周所在的列标，免得标签挤在一起 */
       if (month !== lastMonth && (col === 0 || dayOfMonth <= 7)) {
-        months.push({ col, label: `${month}月` });
+        months.push({ col, label: i18n.t("profile:monthLabel", { month, lng: input.locale }) });
         lastMonth = month;
       }
     }

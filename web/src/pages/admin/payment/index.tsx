@@ -1,4 +1,5 @@
 import { useSearchParams } from "react-router";
+import { useTranslation } from "react-i18next";
 
 import { DataPage } from "@/components/admin-ui/data-panel";
 import { PageHeader, PageHeaderHeading, PageHeaderTitle } from "@/components/admin-ui/page-header";
@@ -12,17 +13,12 @@ import { ProductsTab } from "./products-tab";
 import { usePaymentChannels } from "./use-payment-channels";
 
 /** 页签：键写进 URL 的 tab 参数，刷新不丢 */
-const TABS = [
-  { key: "channels", label: "支付渠道" },
-  { key: "products", label: "充值商品" },
-  { key: "orders", label: "支付订单" },
-] as const;
+const TABS = ["channels", "products", "orders"] as const;
 
-type TabKey = (typeof TABS)[number]["key"];
+type TabKey = (typeof TABS)[number];
 
 /** 未知或缺失的 tab 参数回到第一个页签 */
-const parseTab = (value: string | null): TabKey =>
-  TABS.find((tab) => tab.key === value)?.key ?? "channels";
+const parseTab = (value: string | null): TabKey => TABS.find((key) => key === value) ?? "channels";
 
 /**
  * 后台 · 支付管理（/admin/payment）：支付渠道、充值商品、支付订单三个页签。
@@ -31,6 +27,7 @@ const parseTab = (value: string | null): TabKey =>
  * 请求错误的全局提示由拦截器弹，页面不重复。
  */
 export default function PaymentAdminPage() {
+  const { t } = useTranslation("admin");
   const role = useAdminStore((state) => state.role);
   const canWriteChannels = canManageInfra(role);
   const [params, setParams] = useSearchParams();
@@ -41,21 +38,21 @@ export default function PaymentAdminPage() {
     <DataPage>
       <PageHeader>
         <PageHeaderHeading>
-          <PageHeaderTitle>支付管理</PageHeaderTitle>
+          <PageHeaderTitle>{t("payment.management")}</PageHeaderTitle>
         </PageHeaderHeading>
       </PageHeader>
 
-      <UnderlineTabs aria-label="支付管理" className="mb-4 px-0">
-        {TABS.map((item) => (
+      <UnderlineTabs aria-label={t("payment.management")} className="mb-4 px-0">
+        {TABS.map((key) => (
           <UnderlineTab
-            key={item.key}
-            selected={tab === item.key}
+            key={key}
+            selected={tab === key}
             onClick={() =>
               // 换页签时丢掉上一个页签的搜索、筛选和页码
-              setParams(item.key === "channels" ? {} : { tab: item.key }, { replace: true })
+              setParams(key === "channels" ? {} : { tab: key }, { replace: true })
             }
           >
-            {item.label}
+            {t(`payment.tabs.${key}`)}
           </UnderlineTab>
         ))}
       </UnderlineTabs>

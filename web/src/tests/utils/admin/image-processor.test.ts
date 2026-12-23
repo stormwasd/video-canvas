@@ -501,3 +501,17 @@ describe("版本冲突错误码", () => {
     expect(isProcessorVersionConflict({ code: 51009 })).toBe(false);
   });
 });
+
+test("图片处理服务错误随语言切换", async () => {
+  const { default: i18n } = await import("i18next");
+  const language = i18n.language;
+  try {
+    await i18n.changeLanguage("en-US");
+    expect(validateProcessorForm(tencent, { name: "", config: baseConfig }).name).toBe(
+      "Enter a name",
+    );
+    expect(publishBlockReason(proc())).toBe("Run validation and a trial first");
+  } finally {
+    await i18n.changeLanguage(language);
+  }
+});

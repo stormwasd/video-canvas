@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 import type { CameraRender, DirectorExportEngine } from "./export";
 import { DIRECTOR_FPS } from "./scene";
 import { loadFigureModels } from "./figure";
@@ -7,8 +9,7 @@ import { createShotRenderer } from "./render";
 const loadMediabunny = () => import("mediabunny");
 
 /** 不能导出时给用户看的原因 */
-export const UNSUPPORTED_EXPORT_MESSAGE =
-  "当前浏览器不支持 H.264 视频编码，请用新版 Chrome / Edge 导出";
+export const unsupportedExportMessage = () => i18n.t("director:export.unsupported");
 
 /** 当前浏览器能不能把 1080p 画面编码成 H.264（导出按钮据此禁用并说明原因） */
 export async function canExportVideo(): Promise<boolean> {
@@ -50,14 +51,15 @@ export function createExportEngine(): DirectorExportEngine {
       };
       return {
         renderFrame: async (t) => {
-          if (!shot.render(scene, cameraId, t)) throw new Error("机位不存在");
+          if (!shot.render(scene, cameraId, t))
+            throw new Error(i18n.t("director:export.cameraMissing"));
         },
         encodeFrame: (t, duration) => source.add(t, duration),
         snapshot: () => shot.toBlob("image/png"),
         finish: async () => {
           try {
             await output.finalize();
-            if (!target.buffer) throw new Error("编码没有产出数据");
+            if (!target.buffer) throw new Error(i18n.t("director:export.noEncodedData"));
             return new Blob([target.buffer], { type: "video/mp4" });
           } finally {
             close();

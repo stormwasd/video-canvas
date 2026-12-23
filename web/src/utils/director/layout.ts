@@ -113,3 +113,121 @@ export function panelMax(
   if (kind === "timeline") room = area.height - HEADER_HEIGHT - MIN_VIEWPORT.height;
   return Math.max(min, Math.min(max, room));
 }
+
+/** 窄屏布局断点：小于这个宽度时资产栏与右栏改为抽屉、时间轴默认折叠 */
+export const COMPACT_LAYOUT_WIDTH = 768;
+
+/** 时间轴折叠成单行工具条时的高度 */
+export const COLLAPSED_TIMELINE_HEIGHT = 44;
+
+export type TimelineLayoutMode = "expanded" | "compact" | "overlay";
+
+export interface WorkbenchLayoutInput {
+  area: { width: number; height: number };
+  sizes: PanelSizes;
+  /** 用户偏好：是否展开资产栏 */
+  assetsOpen: boolean;
+  /** 用户偏好：是否展开右栏（默认展开） */
+  sidebarOpen?: boolean;
+  /** 用户偏好：是否展开时间轴（默认展开；空间不足时自动折叠） */
+  timelineOpen?: boolean;
+}
+
+export interface WorkbenchLayout {
+  /** 预览不能停靠时 share 为零，用户原有的分栏比例保持不变。 */
+  preview: { limited: boolean; share: number; maxShare: number };
+  /** 规整后的尺寸偏好，不因自动折叠被修改 */
+  sizes: PanelSizes;
+  /** 即使偏好为收起，也要提前判断下次点击能否停靠，否则应直接弹出抽屉 */
+  canDockAssets: boolean;
+  /** 实际停靠在布局里的资产栏；为 false 时可由左侧工具竖条以抽屉打开 */
+  assetsOpen: boolean;
+  /** 实际停靠在布局里的右栏；为 false 时以抽屉打开 */
+  sidebarOpen: boolean;
+  timelineMode: TimelineLayoutMode;
+  /** 时间轴占用布局高度：展开为原高度、折叠为单行条、overlay 时为 0（作为浮层） */
+  timelineHeight: number;
+  /** 中央 3D 视口可用空间 */
+  viewport: Frame;
+  /** 用户想展开但因空间/窄屏被自动收起的项；偏好保持不变 */
+  autoCollapsed: { assets: boolean; sidebar: boolean; timeline: boolean };
+}
+
+/**
+ * 按实际剩余宽高决定工作台停靠布局：
+ * - 两侧栏与视口至少需要 `52 + 资产栏 + 360 + 右栏` 的宽度，时间轴展开至少需要 `48 + 220 + 时间轴` 的高度；
+ * - 宽度不够先收资产栏，仍不够（右栏单独也放不下 360 宽视口）再收右栏；
+ * - 高度不够把时间轴折成 44px 单行条；极短屏（不足 48 + 220 + 44）时间轴改为浮层，不挤压视口；
+ * - 宽 < 768 时两侧栏默认都不停靠、时间轴默认折叠，作为抽屉/浮层打开。
+ */
+export function resolveWorkbenchLayout(input: WorkbenchLayoutInput): WorkbenchLayout {
+  const width = Number.isFinite(input.area.width) ? Math.max(0, input.area.width) : 0;
+  const height = Number.isFinite(input.area.height) ? Math.max(0, input.area.height) : 0;
+  const sizes: PanelSizes = {
+    assets: clampPanel("assets", input.sizes.assets),
+    sidebar: clampPanel("sidebar", input.sizes.sidebar),
+    timeline: clampPanel("timeline", input.sizes.timeline),
+    split: clampPanel("split", input.sizes.split),
+  };
+  const compact = width < COMPACT_LAYOUT_WIDTH;
+  const sidebarRequested = input.sidebarOpen ?? true;
+  const timelineRequested = input.timelineOpen ?? true;
+  const fitsWidth = (assets: number, sidebar: number) =>
+    NAV_WIDTH + assets + sidebar + MIN_VIEWPORT.width <= width;
+
+  // 优先保留右栏；两栏一起放不下时，收起资产栏，必要时再收右栏。
+  const roomForPanels =
+    !compact && height >= HEADER_HEIGHT + MIN_VIEWPORT.height + COLLAPSED_TIMELINE_HEIGHT;
+  const canDockAssets =
+    roomForPanels &&
+    height >= HEADER_HEIGHT + MIN_VIEWPORT.height + sizes.timeline &&
+    fitsWidth(sizes.assets, sidebarRequested ? sizes.sidebar : 0);
+  const assetsOpen = input.assetsOpen && canDockAssets;
+  const sidebarOpen = sidebarRequested && roomForPanels && fitsWidth(0, sizes.sidebar);
+
+  const bodyHeight = Math.max(0, height - HEADER_HEIGHT);
+  let timelineMode: TimelineLayoutMode;
+  if (!timelineRequested) {
+    timelineMode =
+      bodyHeight >= MIN_VIEWPORT.height + COLLAPSED_TIMELINE_HEIGHT ? "compact" : "overlay";
+  } else if (!compact && bodyHeight >= sizes.timeline + MIN_VIEWPORT.height) {
+    timelineMode = "expanded";
+  } else if (bodyHeight >= MIN_VIEWPORT.height + COLLAPSED_TIMELINE_HEIGHT) {
+    timelineMode = "compact";
+  } else {
+    timelineMode = "overlay";
+  }
+  const timelineHeight =
+    timelineMode === "expanded"
+      ? sizes.timeline
+      : timelineMode === "compact"
+        ? COLLAPSED_TIMELINE_HEIGHT
+        : 0;
+  const viewport: Frame = {
+    width: Math.max(
+      0,
+      width - NAV_WIDTH - (assetsOpen ? sizes.assets : 0) - (sidebarOpen ? sizes.sidebar : 0),
+    ),
+    height: Math.max(0, bodyHeight - timelineHeight),
+  };
+  // 浮窗最高 236px，另留机位栏、参数行与上下边距。短窗口可手动唤起浮窗。
+  const limited = compact || viewport.height < 330;
+  const available = viewport.width > 0 ? 1 - MIN_VIEWPORT.width / viewport.width : 0;
+  const maxShare =
+    limited || available < PANEL_LIMITS.split.min ? 0 : Math.min(available, PANEL_LIMITS.split.max);
+  return {
+    preview: { limited, maxShare, share: Math.min(sizes.split, maxShare) },
+    sizes,
+    canDockAssets,
+    assetsOpen,
+    sidebarOpen,
+    timelineMode,
+    timelineHeight,
+    viewport,
+    autoCollapsed: {
+      assets: input.assetsOpen && !assetsOpen,
+      sidebar: sidebarRequested && !sidebarOpen,
+      timeline: timelineRequested && timelineMode !== "expanded",
+    },
+  };
+}

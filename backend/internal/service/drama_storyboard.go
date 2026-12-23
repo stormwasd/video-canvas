@@ -41,10 +41,10 @@ func checkStoryboardRequest(req *model.DramaJobReq) error {
 		return nil
 	}
 	if len(req.Episodes) != 1 {
-		return errcode.ErrInvalidParams.WithMsg("分镜须且只能选择一集")
+		return errcode.ErrInvalidParams.WithText("errors.drama.singleStoryboardEpisode", "分镜须且只能选择一集", nil)
 	}
 	if req.MaxSeconds != 0 && (req.MaxSeconds < 4 || req.MaxSeconds > 60) {
-		return errcode.ErrInvalidParams.WithMsg("片段时长上限须为4至60秒")
+		return errcode.ErrInvalidParams.WithText("errors.drama.segmentDuration", "片段时长上限须为4至60秒", nil)
 	}
 	return nil
 }

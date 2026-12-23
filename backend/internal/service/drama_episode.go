@@ -48,7 +48,7 @@ func (s *DramaService) CreateEpisode(ctx context.Context, userID, id uint64, req
 			no = max(no, v.No+1)
 		}
 		if no > 100000 {
-			return errcode.ErrInvalidParams.WithMsg("集号不能超过100000")
+			return errcode.ErrInvalidParams.WithText("errors.drama.episodeNumberLimit", "集号不能超过100000", nil)
 		}
 		e = model.DramaEpisode{UserID: userID, DramaID: id, No: no, Title: req.Title, Synopsis: req.Synopsis, ScriptStatus: "empty", Revision: 1}
 		return tx.SaveEpisode(ctx, &e, 0)

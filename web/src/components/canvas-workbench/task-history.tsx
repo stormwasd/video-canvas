@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useReactFlow } from "@xyflow/react";
 import { History, LoaderCircle } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { GLASS_POPUP } from "@/components/admin-ui/glass";
 import { useFocusNode } from "@/components/canvas-editor/use-focus-node";
@@ -13,35 +14,39 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { formatDate } from "@/i18n/format";
+import { useLocale } from "@/i18n/use-locale";
 import { cn } from "@/lib/utils";
 import type { CanvasEdge, CanvasNode } from "@/types";
 
-const STATUS: Record<string, { label: string; tone: string }> = {
-  pending: { label: "等待中", tone: "text-muted-foreground" },
-  queued: { label: "排队中", tone: "text-muted-foreground" },
-  running: { label: "生成中", tone: "text-status-running" },
-  finalizing: { label: "即将完成", tone: "text-status-running" },
-  succeeded: { label: "已完成", tone: "text-status-success" },
-  failed: { label: "失败", tone: "text-destructive" },
-  canceled: { label: "已取消", tone: "text-muted-foreground" },
-  expired: { label: "已超时", tone: "text-destructive" },
-};
+/** 任务状态的颜色；文案在 editor:taskHistory.status.<状态> */
+const STATUS_TONE = {
+  pending: "text-muted-foreground",
+  queued: "text-muted-foreground",
+  running: "text-status-running",
+  finalizing: "text-status-running",
+  succeeded: "text-status-success",
+  failed: "text-destructive",
+  canceled: "text-muted-foreground",
+  expired: "text-destructive",
+} as const;
 
-const KIND: Record<string, string> = {
-  video: "视频",
-  image: "图片",
-  audio: "音频",
-  text: "文本",
-  "storyboard-split": "拆分镜",
-  "character-voice": "角色音色",
-};
+/** 任务种类 → 文案 key（editor:taskHistory.kind.<key>） */
+const KIND = {
+  video: "video",
+  image: "image",
+  audio: "audio",
+  text: "text",
+  "storyboard-split": "storyboardSplit",
+  "character-voice": "characterVoice",
+} as const;
 
-const timeFormat = new Intl.DateTimeFormat("zh-CN", {
+const TIME_OPTIONS: Intl.DateTimeFormatOptions = {
   month: "numeric",
   day: "numeric",
   hour: "2-digit",
   minute: "2-digit",
-});
+};
 
 /** 任务抽屉仅消费会话允许展示的字段。 */
 export type CanvasTaskRow = {
@@ -84,6 +89,8 @@ export function TaskHistoryList({
 }) {
   const { getNode } = useReactFlow<CanvasNode, CanvasEdge>();
   const focusNode = useFocusNode();
+  const { t } = useTranslation("editor");
+  const { locale } = useLocale();
 
   if (rows.length === 0 || retry) {
     return (
@@ -93,20 +100,20 @@ export function TaskHistoryList({
       >
         {retry ? (
           <>
-            <span>任务历史加载失败</span>
+            <span>{t("taskHistory.loadFailed")}</span>
             <Button variant="outline" onClick={retry}>
-              重试
+              {t("taskHistory.retry")}
             </Button>
           </>
         ) : loading ? (
           <>
             <LoaderCircle className="size-4 animate-spin" />
-            正在加载任务
+            {t("taskHistory.loading")}
           </>
         ) : (
           <>
             <History className="size-8 opacity-40" />
-            这张画布还没有生成过内容。
+            {t("taskHistory.empty")}
           </>
         )}
       </div>
@@ -117,7 +124,12 @@ export function TaskHistoryList({
     <ul className="flex min-h-0 flex-col gap-1 overflow-y-auto px-2 pb-4">
       {rows.map((row) => {
         const node = getNode(row.nodeId);
-        const status = Object.hasOwn(STATUS, row.status) ? STATUS[row.status] : undefined;
+        const status = Object.hasOwn(STATUS_TONE, row.status)
+          ? (row.status as keyof typeof STATUS_TONE)
+          : undefined;
+        const kind = Object.hasOwn(KIND, row.kind)
+          ? KIND[row.kind as keyof typeof KIND]
+          : undefined;
         const time = new Date(row.timestamp);
         return (
           <li key={row.key}>
@@ -131,14 +143,16 @@ export function TaskHistoryList({
             >
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="truncate font-medium">
-                  {node?.data.label ?? "已删除的节点"}
+                  {node?.data.label ?? t("taskHistory.deletedNode")}
                   <span className="text-muted-foreground ml-1.5 text-xs font-normal">
-                    {Object.hasOwn(KIND, row.kind) ? KIND[row.kind] : row.kind}
+                    {kind ? t(`taskHistory.kind.${kind}`) : row.kind}
                   </span>
                 </span>
                 <span className="text-muted-foreground truncate text-xs">
                   {[
-                    Number.isFinite(time.getTime()) ? timeFormat.format(time) : undefined,
+                    Number.isFinite(time.getTime())
+                      ? formatDate(time, locale, TIME_OPTIONS)
+                      : undefined,
                     row.detail,
                     canShowDetails ? row.privateDetail : undefined,
                   ]
@@ -147,12 +161,12 @@ export function TaskHistoryList({
                 </span>
               </span>
               <span className="flex shrink-0 flex-col items-end gap-0.5 text-xs">
-                <span className={cn("font-medium", status?.tone)}>
-                  {status?.label ?? "未知状态"}
+                <span className={cn("font-medium", status && STATUS_TONE[status])}>
+                  {status ? t(`taskHistory.status.${status}`) : t("taskHistory.unknownStatus")}
                 </span>
                 {canShowDetails && row.credits !== undefined && (
                   <span className="text-muted-foreground font-mono tabular-nums">
-                    {row.credits} 积分
+                    {t("taskHistory.credits", { count: row.credits })}
                   </span>
                 )}
               </span>
@@ -210,6 +224,7 @@ export function CanvasTaskHistory({
   }, [adapter, open, retryAdapter]);
 
   const visible = result?.adapter === adapter ? result : undefined;
+  const { t } = useTranslation("editor");
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -218,8 +233,8 @@ export function CanvasTaskHistory({
         className={cn(GLASS_POPUP, "border-chrome-border w-96 gap-0 sm:max-w-96")}
       >
         <SheetHeader>
-          <SheetTitle>任务历史</SheetTitle>
-          <SheetDescription className="sr-only">这张画布上的生成记录</SheetDescription>
+          <SheetTitle>{t("taskHistory.title")}</SheetTitle>
+          <SheetDescription className="sr-only">{t("taskHistory.description")}</SheetDescription>
         </SheetHeader>
         <DialogSession open={open}>
           <TaskHistoryList

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Cloud } from "lucide-react";
 
 import type { ProcessorPreset, ProcessorVendor } from "@/api/admin/image-processor/type.d";
@@ -24,9 +25,10 @@ export function StepVendor({
   disabled: boolean;
   onChange: (vendor: ProcessorVendor) => void;
 }) {
+  const { t } = useTranslation("admin");
   return (
     <div className="flex flex-col gap-3">
-      <ChoiceCardGroup aria-label="处理服务厂商">
+      <ChoiceCardGroup aria-label={t("imageProcessor.serviceVendor")}>
         {presets.map((preset) => (
           <ChoiceCard
             key={preset.vendor}
@@ -40,12 +42,18 @@ export function StepVendor({
               <span className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
                 <Cloud className="size-4 shrink-0" />
                 {preset.name}
-                {isOwnStorageVendor(preset.vendor) && <Tag tone="warning">必须使用自家存储</Tag>}
-                {!preset.supports_poster && <Tag tone="danger">无视频封面</Tag>}
+                {isOwnStorageVendor(preset.vendor) && (
+                  <Tag tone="warning">{t("imageProcessor.ownStorage")}</Tag>
+                )}
+                {!preset.supports_poster && (
+                  <Tag tone="danger">{t("imageProcessor.withoutPoster")}</Tag>
+                )}
               </span>
               <span className="text-muted-foreground text-xs">
-                {storageProviderLabel(preset.storage_provider)} 存储
-                {preset.requires_public_base && " · 需公开域名"}
+                {t("imageProcessor.storageLabel", {
+                  provider: storageProviderLabel(preset.storage_provider),
+                })}
+                {preset.requires_public_base && t("imageProcessor.requiresPublicDomain")}
               </span>
             </span>
           </ChoiceCard>

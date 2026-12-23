@@ -1,6 +1,6 @@
 {
   "name": "video-canvas-cli",
-  "version": "0.8.0",
+  "version": "0.8.2",
   "private": true,
   "description": "连镜（video-canvas）命令行：设备授权登录、画布读写与节点编辑、生成与任务等待、小镜 Agent、运行记录导出",
   "keywords": [

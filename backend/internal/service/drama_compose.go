@@ -152,7 +152,7 @@ func composeInput(ctx context.Context, tx repository.DramaTx, p *model.DramaProj
 		return nil, err
 	}
 	if len(t.broken) > 0 {
-		return nil, errcode.ErrDramaTimelineBroken.WithMsg(brokenMessage(t.tracks, t.broken[0]))
+		return nil, brokenMessage(t.tracks, t.broken[0])
 	}
 	mainAt := drama.MainTrack(t.tracks)
 	if mainAt < 0 {
@@ -189,17 +189,17 @@ func composeInput(ctx context.Context, tx repository.DramaTx, p *model.DramaProj
 }
 
 // brokenMessage 失效段的提示：写明是哪条轨的第几段。
-func brokenMessage(tracks []drama.Track, clipID string) string {
+func brokenMessage(tracks []drama.Track, clipID string) *errcode.Error {
 	for _, tr := range tracks {
 		if at := slices.IndexFunc(tr.Clips, func(c drama.TimelineClip) bool { return c.ID == clipID }); at >= 0 {
 			name := tr.Name
 			if name == "" {
 				name = tr.Kind
 			}
-			return fmt.Sprintf("时间线「%s」第 %d 段的素材已失效，请换版本或删掉", name, at+1)
+			return errcode.ErrDramaTimelineBroken.WithText("errors.drama.timelineClipBroken", "时间线「{{track}}」第 {{clip}} 段的素材已失效，请换版本或删掉", map[string]any{"track": name, "clip": at + 1})
 		}
 	}
-	return "时间线里有素材已失效，请换版本或删掉"
+	return errcode.ErrDramaTimelineBroken.WithText("errors.drama.timelineAssetBroken", "时间线里有素材已失效，请换版本或删掉", nil)
 }
 
 // handleCompose 将重型文件处理放在事务外，成片素材、集引用和任务成功原子提交。
@@ -228,22 +228,22 @@ func (s *DramaService) handleCompose(ctx context.Context, run *dramaRun) error {
 // renderCompose 下载和转码阶段给用户只返回固定原因文案，避免暴露存储地址或 ffmpeg 本地路径；底层原因经 withCause 留给日志。
 func (s *DramaService) renderCompose(ctx context.Context, job *model.DramaJob) (*model.Asset, *dramaComposeInput, error) {
 	if s.compose == nil || s.assets == nil {
-		return nil, nil, errcode.ErrInternal.WithMsg("转码失败：合成服务未配置")
+		return nil, nil, errcode.ErrInternal.WithText("errors.drama.composeServiceMissing", "转码失败：合成服务未配置", nil)
 	}
 	input, err := decodeComposeInput(job)
 	if err != nil {
-		return nil, nil, errcode.ErrInternal.WithMsg("转码失败：合成输入不可用")
+		return nil, nil, errcode.ErrInternal.WithText("errors.drama.composeInputInvalid", "转码失败：合成输入不可用", nil)
 	}
 	dir, err := os.MkdirTemp("", "vc-drama-compose-*")
 	if err != nil {
-		return nil, nil, withCause(errcode.ErrInternal.WithMsg("转码失败：无法创建临时目录"), err, "compose_transcode")
+		return nil, nil, withCause(errcode.ErrInternal.WithText("errors.drama.composeTempDir", "转码失败：无法创建临时目录", nil), err, "compose_transcode")
 	}
 	defer func() { _ = os.RemoveAll(dir) }() // 临时文件没有外部引用，所有退出路径均清理。
 	clips := make([]videoframe.ComposeClip, 0, len(input.Clips))
 	for i, c := range input.Clips {
 		path := filepath.Join(dir, fmt.Sprintf("input-%d", i))
 		if err := s.downloadCompose(ctx, job.UserID, c.AssetID, c.Media, path); err != nil {
-			return nil, nil, withCause(errcode.ErrInternal.WithMsg("下载失败：无法读取采用视频"), fmt.Errorf("素材 %d：%w", c.AssetID, err), "compose_download")
+			return nil, nil, withCause(errcode.ErrInternal.WithText("errors.drama.composeChosenVideoDownload", "下载失败：无法读取采用视频", nil), fmt.Errorf("素材 %d：%w", c.AssetID, err), "compose_download")
 		}
 		clips = append(clips, videoframe.ComposeClip{Path: path, Image: c.Media == drama.MediaImage, InMS: c.InMS, OutMS: c.OutMS, Muted: c.Muted, Volume: c.Volume, FadeInMS: c.FadeInMS, FadeOutMS: c.FadeOutMS})
 		if err := s.dramaProgress(ctx, job, (i+1)*40/len(input.Clips)); err != nil {
@@ -263,14 +263,14 @@ func (s *DramaService) renderCompose(ctx context.Context, job *model.DramaJob) (
 	plan := input.Tracks.planOf(clips, paths)
 	plan.Spec = composeRenderSpec(input.Spec)
 	if err := s.compose.ComposeTimeline(ctx, plan, input.Ratio, dst); err != nil {
-		return nil, nil, withCause(errcode.ErrInternal.WithMsg("转码失败：无法合成视频"), err, "compose_transcode")
+		return nil, nil, withCause(errcode.ErrInternal.WithText("errors.drama.composeRender", "转码失败：无法合成视频", nil), err, "compose_transcode")
 	}
 	if err := s.dramaProgress(ctx, job, 80); err != nil {
 		return nil, nil, err
 	}
 	asset, err := s.assets.PrepareDramaVideo(ctx, job.UserID, dst)
 	if err != nil {
-		return nil, nil, withCause(errcode.ErrInternal.WithMsg("转码失败：成片存储失败"), err, "compose_store")
+		return nil, nil, withCause(errcode.ErrInternal.WithText("errors.drama.composeStore", "转码失败：成片存储失败", nil), err, "compose_store")
 	}
 	return asset, input, nil
 }

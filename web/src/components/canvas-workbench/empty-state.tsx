@@ -1,5 +1,6 @@
 import { motion } from "motion/react";
 import { Upload } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { ADD_NODE_MENU, NODE_META } from "@/constants/canvas";
 import { DURATION, EASE_OUT } from "@/lib/motion";
@@ -15,6 +16,7 @@ export function EmptyState({
   onAdd: (kind: NodeKind) => void;
   onUpload: () => void;
 }) {
+  const { t } = useTranslation("editor");
   const cards = [
     ...ADD_NODE_MENU.filter((entry) => QUICK_KINDS.includes(entry.kind)).flatMap((entry) => {
       const meta = NODE_META.get(entry.kind);
@@ -33,15 +35,15 @@ export function EmptyState({
     {
       key: "upload",
       icon: <Upload className="size-5" />,
-      title: "上传素材",
-      hint: "图片、视频、音频",
+      title: t("emptyState.upload"),
+      hint: t("emptyState.uploadHint"),
       onClick: onUpload,
     },
   ];
 
   return (
     <section
-      aria-label="从一个节点开始"
+      aria-label={t("emptyState.title")}
       className="pointer-events-none absolute inset-0 z-[5] grid content-center justify-items-center gap-5 pr-4 pl-18 sm:px-18"
     >
       <motion.div
@@ -50,8 +52,8 @@ export function EmptyState({
         transition={{ duration: DURATION.slow, ease: EASE_OUT }}
         className="grid justify-items-center gap-1.5 text-center"
       >
-        <h2 className="text-lg font-semibold text-balance">从一个节点开始</h2>
-        <p className="text-muted-foreground text-sm">点下面的卡片，或者双击画布空白处</p>
+        <h2 className="text-lg font-semibold text-balance">{t("emptyState.title")}</h2>
+        <p className="text-muted-foreground text-sm">{t("emptyState.hint")}</p>
       </motion.div>
       <div className="canvas-overlay-interactive pointer-events-auto grid w-full max-w-[39rem] grid-cols-2 gap-3 sm:grid-cols-4">
         {cards.map((card, index) => (

@@ -1,3 +1,5 @@
+import i18n from "i18next";
+import { useTranslation } from "react-i18next";
 import { AlertCircle, Check, Loader2, Pause, Play } from "lucide-react";
 
 import type { AssetDto } from "@/api/asset/type";
@@ -10,11 +12,13 @@ import type { VoiceHistoryRow } from "@/utils/characters/voice-history";
 function stateText(row: VoiceHistoryRow): string | null {
   switch (row.state.phase) {
     case "generating":
-      return row.state.progress !== null ? `生成中 ${row.state.progress}%` : "生成中";
+      return row.state.progress !== null
+        ? i18n.t("canvas:characterUi.generationProgress", { progress: row.state.progress })
+        : i18n.t("canvas:characterUi.generating");
     case "failed":
       return row.state.reason;
     case "canceled":
-      return "已取消";
+      return i18n.t("canvas:characterUi.canceled");
     default:
       return null;
   }
@@ -30,6 +34,7 @@ function VoiceHistoryItem({
   /** 设为音色 */
   onUse: (asset: { id: string; url: string }) => void;
 }) {
+  const { t } = useTranslation("canvas");
   const asset = row.state.phase === "done" ? row.state.asset : null;
   const playing = useVoicePlaying(asset?.id);
   const status = stateText(row);
@@ -43,7 +48,7 @@ function VoiceHistoryItem({
     >
       {asset ? (
         <ChromeButton
-          aria-label={playing ? "暂停" : "试听"}
+          aria-label={playing ? t("characterUi.pause") : t("characterUi.play")}
           aria-pressed={playing}
           onClick={() => toggleVoice({ id: asset.id, url: asset.url } as AssetDto)}
         >
@@ -84,12 +89,12 @@ function VoiceHistoryItem({
       {row.current ? (
         <span className="text-foreground flex shrink-0 items-center gap-1 px-2 text-xs">
           <Check className="size-3.5" />
-          当前
+          {t("characterUi.current")}
         </span>
       ) : (
         asset && (
           <ChromeButton className="text-xs" onClick={() => onUse(asset)}>
-            设为音色
+            {t("characterUi.useVoice")}
           </ChromeButton>
         )
       )}
@@ -111,10 +116,11 @@ export function VoiceHistoryList({
   /** 把一条记录的音频设为音色 */
   onUse: (asset: { id: string; url: string }) => void;
 }) {
+  const { t } = useTranslation("canvas");
   if (rows.length === 0) return null;
   return (
     <ul
-      aria-label="历史版本"
+      aria-label={t("characterUi.versions")}
       className="flex max-h-56 flex-col gap-0.5 overflow-y-auto p-1.5 [scrollbar-width:thin]"
     >
       {rows.map((item) => (

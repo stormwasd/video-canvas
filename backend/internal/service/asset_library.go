@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
-	"fmt"
 	"strconv"
 	"strings"
 	"time"
@@ -249,7 +248,7 @@ func (s *AssetLibraryService) ListItems(ctx context.Context, userID uint64, in L
 	default:
 		fid, ok := idcodec.Decode(in.FolderID)
 		if !ok {
-			return nil, errcode.ErrInvalidParams.WithMsg("folder_id 格式错误")
+			return nil, errcode.ErrInvalidParams.WithText("errors.asset.folderID", "folder_id 格式错误", nil)
 		}
 		if _, err := s.getFolder(ctx, userID, fid); err != nil {
 			return nil, err
@@ -608,13 +607,13 @@ func (s *AssetLibraryService) checkFolderNameFree(ctx context.Context, userID ui
 // validateLibraryItemName 校验去首尾空白后的名称是否可显示和落库。
 func validateLibraryItemName(name string) error {
 	if name == "" {
-		return errcode.ErrInvalidParams.WithMsg("素材名称不能为空")
+		return errcode.ErrInvalidParams.WithText("errors.asset.nameRequired", "素材名称不能为空", nil)
 	}
 	if strings.ContainsRune(name, 0) {
-		return errcode.ErrInvalidParams.WithMsg("素材名称包含无效字符")
+		return errcode.ErrInvalidParams.WithText("errors.asset.nameInvalid", "素材名称包含无效字符", nil)
 	}
 	if utf8.RuneCountInString(name) > model.MaxLibraryItemNameLen {
-		return errcode.ErrInvalidParams.WithMsg(fmt.Sprintf("素材名称最多 %d 个字", model.MaxLibraryItemNameLen))
+		return errcode.ErrInvalidParams.WithText("errors.asset.nameLength", "素材名称最多 {{max}} 个字", map[string]any{"max": model.MaxLibraryItemNameLen})
 	}
 	return nil
 }
@@ -624,10 +623,10 @@ func normalizeFolderName(name string) (string, error) {
 	name = strings.TrimSpace(name)
 	n := utf8.RuneCountInString(name)
 	if n == 0 {
-		return "", errcode.ErrAssetFolderInvalid.WithMsg("文件夹名称不能为空")
+		return "", errcode.ErrAssetFolderInvalid.WithText("errors.asset.folderNameRequired", "文件夹名称不能为空", nil)
 	}
 	if n > model.MaxAssetFolderNameLen {
-		return "", errcode.ErrAssetFolderInvalid.WithMsg(fmt.Sprintf("文件夹名称最多 %d 个字", model.MaxAssetFolderNameLen))
+		return "", errcode.ErrAssetFolderInvalid.WithText("errors.asset.folderNameLength", "文件夹名称最多 {{max}} 个字", map[string]any{"max": model.MaxAssetFolderNameLen})
 	}
 	return name, nil
 }
@@ -664,7 +663,7 @@ func decodeTimeCursor(s string) (*repository.TimeCursor, error) {
 	if s == "" {
 		return nil, nil
 	}
-	bad := errcode.ErrInvalidParams.WithMsg("cursor 格式错误")
+	bad := errcode.ErrInvalidParams.WithText("errors.asset.cursor", "cursor 格式错误", nil)
 	raw, err := base64.RawURLEncoding.DecodeString(s)
 	if err != nil {
 		return nil, bad

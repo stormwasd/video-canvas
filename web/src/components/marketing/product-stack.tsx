@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useRef } from "react";
 import { ImagePlus, Loader2, X } from "lucide-react";
 
@@ -40,6 +41,7 @@ export function ProductStack({
   onAdd: (files: File[]) => void;
   onRemove: (id: string) => void;
 }) {
+  const { t } = useTranslation("home");
   const input = useRef<HTMLInputElement>(null);
   const top = items[0];
   const uploading = items.some((item) => item.status === "uploading");
@@ -61,8 +63,8 @@ export function ProductStack({
         }}
       />
       <PopoverTrigger
-        aria-label={`商品图 ${items.length}/${max}`}
-        title={`商品图 ${items.length}/${max}`}
+        aria-label={t("marketingPage.productImages", { count: items.length, max })}
+        title={t("marketingPage.productImages", { count: items.length, max })}
         className={cn(
           "group/stack focus-visible:ring-ring/50 relative block shrink-0 rounded-xl outline-none focus-visible:ring-3",
           size,
@@ -79,7 +81,7 @@ export function ProductStack({
         >
           {top?.url && <img src={top.url} alt="" className="size-full object-cover" />}
           <span className="from-cover-scrim text-cover-foreground absolute inset-x-0 bottom-0 flex items-end justify-between bg-linear-to-t to-transparent px-1 pt-3 pb-1 text-[11px] leading-tight">
-            {failed ? "上传失败" : "商品"}
+            {failed ? t("marketingPage.uploadFailed") : t("marketingPage.product")}
             <span className="tabular-nums opacity-85">
               {items.length}/{max}
             </span>
@@ -93,7 +95,7 @@ export function ProductStack({
       </PopoverTrigger>
       <PopoverContent align="start" sideOffset={8} className="w-auto gap-2.5 p-3">
         <span className="text-muted-foreground text-xs tabular-nums">
-          商品图 {items.length}/{max}
+          {t("marketingPage.productImages", { count: items.length, max })}
         </span>
         <div className="flex gap-2">
           {items.map((item, index) => (
@@ -107,7 +109,7 @@ export function ProductStack({
                 {item.url && <img src={item.url} alt="" className="size-full object-cover" />}
                 {index === 0 && (
                   <span className="bg-cover-scrim text-cover-foreground absolute bottom-1 left-1 rounded-full px-1 text-[9px] leading-3.5">
-                    主图
+                    {t("marketingPage.mainImage")}
                   </span>
                 )}
                 {item.status === "uploading" && (
@@ -117,7 +119,7 @@ export function ProductStack({
                 )}
                 {item.status === "error" && (
                   <span className="bg-cover-scrim/60 text-cover-foreground absolute inset-0 grid place-items-center text-[11px]">
-                    上传失败
+                    {t("marketingPage.uploadFailed")}
                   </span>
                 )}
               </div>
@@ -125,7 +127,7 @@ export function ProductStack({
                 <button
                   type="button"
                   onClick={() => onRemove(item.id)}
-                  aria-label={`移除第 ${index + 1} 张商品图`}
+                  aria-label={t("marketingPage.removeProductImage", { number: index + 1 })}
                   className="bg-cover-scrim text-cover-foreground focus-visible:ring-ring/50 absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full outline-none focus-visible:ring-2"
                 >
                   <X className="size-3" />
@@ -137,8 +139,8 @@ export function ProductStack({
             <button
               type="button"
               onClick={() => input.current?.click()}
-              aria-label="加商品图"
-              title="加商品图"
+              aria-label={t("marketingPage.addProductImage")}
+              title={t("marketingPage.addProductImage")}
               className="bg-chrome-hover text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 grid h-20 w-16 shrink-0 place-items-center rounded-xl border border-dashed border-[color-mix(in_oklch,var(--foreground)_18%,transparent)] outline-none transition-colors focus-visible:ring-2"
             >
               <ImagePlus className="size-5" />

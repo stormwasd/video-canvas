@@ -1,6 +1,7 @@
 import { memo, useState } from "react";
 import { motion, Reorder, useDragControls } from "motion/react";
 import { GripVertical } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { cn } from "@/lib/utils";
 import type { StoryboardShot } from "@/types";
@@ -86,6 +87,7 @@ function TextCell({
   onCommit: (value: string) => void;
   draftKey?: string;
 }) {
+  const { t } = useTranslation("storyboard");
   const [draft, setLocalDraft] = useState(() => readCollaborationTextDraft(draftKey));
   const setDraft = (next: CollaborationTextDraft | null) => {
     writeCollaborationTextDraft(draftKey, next);
@@ -135,10 +137,12 @@ function TextCell({
       />
       {draft?.review && draft.text !== value && (
         <div className="text-muted-foreground grid gap-1 px-2 text-xs" role="status">
-          <span className="break-words">当前内容：{value || "（空）"}</span>
+          <span className="break-words">
+            {t("row.currentContent", { value: value || t("row.empty") })}
+          </span>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="nodrag underline" onClick={() => setDraft(null)}>
-              保留当前内容
+              {t("row.keepCurrent")}
             </button>
             <button
               type="button"
@@ -148,7 +152,7 @@ function TextCell({
                 onCommit(draft.text);
               }}
             >
-              使用我的草稿
+              {t("row.useDraft")}
             </button>
           </div>
         </div>
@@ -180,6 +184,7 @@ export const ShotRow = memo(function ShotRow({
   actions: ShotRowActions;
   draftScope?: string;
 }) {
+  const { t } = useTranslation("storyboard");
   const drag = useDragControls();
   const change = (patch: ShotPatch) => actions.onChange(shot.id, patch);
   const draftKey = (field: string) =>
@@ -224,7 +229,7 @@ export const ShotRow = memo(function ShotRow({
       <div className={cn(STICKY_CELLS[0], "flex h-[81px] items-center")}>
         <button
           type="button"
-          aria-label={`拖动第 ${number} 镜排序`}
+          aria-label={t("row.dragToReorder", { number })}
           onPointerDown={(e) => drag.start(e)}
           className="nodrag text-muted-foreground cursor-grab touch-none opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 active:cursor-grabbing"
         >
@@ -258,9 +263,9 @@ export const ShotRow = memo(function ShotRow({
       </div>
       <TextCell
         draftKey={draftKey("scene")}
-        label={`第 ${number} 镜的画面描述`}
+        label={t("row.sceneLabel", { number })}
         value={shot.scene}
-        placeholder="必填"
+        placeholder={t("row.required")}
         required
         autoFocus={autoFocus}
         onCommit={(scene) => change({ scene })}
@@ -269,16 +274,16 @@ export const ShotRow = memo(function ShotRow({
       <CameraMoveSelect value={shot.camera} onChange={(value) => change({ camera: value })} />
       <TextCell
         draftKey={draftKey("action")}
-        label={`第 ${number} 镜的动作和走位`}
+        label={t("row.actionLabel", { number })}
         value={shot.action}
-        placeholder="角色动作、走位、朝向"
+        placeholder={t("row.actionPlaceholder")}
         onCommit={(action) => change({ action })}
       />
       <TextCell
         draftKey={draftKey("dialogue")}
-        label={`第 ${number} 镜的对白`}
+        label={t("row.dialogueLabel", { number })}
         value={shot.dialogue}
-        placeholder="台词或旁白"
+        placeholder={t("row.dialoguePlaceholder")}
         onCommit={(dialogue) => change({ dialogue })}
       />
       <div className="flex flex-col">

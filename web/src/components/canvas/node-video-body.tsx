@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 
 import { PendingPlaceholder } from "@/components/generation-placeholder";
 import { GenerationStatus } from "@/components/generation-status";
@@ -60,6 +61,7 @@ export function NodeVideoBody({
   active,
   aspect = NODE_PREVIEW_ASPECT,
 }: NodeVideoBodyProps) {
+  const { t } = useTranslation("canvas");
   switch (view.phase) {
     case "queued":
     case "running":
@@ -86,8 +88,10 @@ export function NodeVideoBody({
       return (
         <BaseNodeContent>
           <PendingPlaceholder
-            title={view.progress >= 100 ? "处理中" : "上传中"}
-            detail={view.progress >= 100 ? "文件已传完，正在保存" : undefined}
+            title={
+              view.progress >= 100 ? t("nodeVideoBody.processing") : t("nodeVideoBody.uploading")
+            }
+            detail={view.progress >= 100 ? t("nodeVideoBody.saving") : undefined}
             progress={view.progress}
             className={BOX_CLASS}
             style={{ aspectRatio: aspect }}

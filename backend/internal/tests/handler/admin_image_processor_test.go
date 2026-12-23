@@ -188,6 +188,17 @@ func TestAdminImageProcessor_ListQueryAndOptions(t *testing.T) {
 	})
 }
 
+func TestAdminImageProcessor_PresetLocale(t *testing.T) {
+	env := newProcessorEnv()
+	req := httptest.NewRequest(http.MethodGet, processorBase+"/presets", nil)
+	req.Header.Set("Accept-Language", "en-US")
+	w := httptest.NewRecorder()
+	env.router.ServeHTTP(w, req)
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "Tencent Cloud CI") || !strings.Contains(w.Body.String(), "Alibaba Cloud OSS Image Processing") {
+		t.Fatalf("English provider presets: %s", w.Body.String())
+	}
+}
+
 func TestAdminImageProcessor_ListGetPresets(t *testing.T) {
 	env := newProcessorEnv()
 	w, resp := env.do(t, http.MethodGet, processorBase+"/presets", nil)

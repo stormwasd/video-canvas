@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 import type { TaskView } from "@/api/generation-task/type";
 import type { CanvasNode, CanvasNodeData, FlowNode, NodeOutput } from "@/types";
 
@@ -32,7 +34,8 @@ export function canSetMain(
   data: CanvasNodeData,
   outputId: string,
 ): { ok: true } | { ok: false; reason: string | null } {
-  if (data.status === "running") return { ok: false, reason: "生成中，出第一张后可切换" };
+  if (data.status === "running")
+    return { ok: false, reason: i18n.t("canvas:historyDialog.runningHint") };
   if (!readOutputs(data).some((item) => item.id === outputId)) return { ok: false, reason: null };
   // 失败后点当前那一版，等于把它找回来，照样放行
   if (outputId === activeOutputIdOf(data) && data.status === "done") {
@@ -63,7 +66,10 @@ export function buildVersionNodes(
       selected: true,
       data: {
         kind: MEDIA_KIND_OF[output.mediaType],
-        label: `${source.data.label} · 版本${(index >= 0 ? index : i) + 1}`,
+        label: i18n.t("canvas:historyDialog.zoomLabel", {
+          name: source.data.label,
+          n: (index >= 0 ? index : i) + 1,
+        }),
         status: "done" as const,
         src: output.src,
         assetId: output.assetId,
@@ -96,6 +102,10 @@ export function recentFailedTasks(
     )
     .map((task) => ({
       id: String(task.id),
-      message: task.error_message || (task.status === "expired" ? "生成超时" : "生成失败"),
+      message:
+        task.error_message ||
+        (task.status === "expired"
+          ? i18n.t("canvas:versions.timedOut")
+          : i18n.t("canvas:historyDialog.failed")),
     }));
 }

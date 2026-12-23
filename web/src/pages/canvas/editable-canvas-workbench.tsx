@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 
 import { useCanvasEditor } from "@/components/canvas-editor/editor-api";
@@ -79,13 +80,14 @@ function EditableCanvasWorkbenchContent({
 }: EditableCanvasWorkbenchProps) {
   const editor = useCanvasEditor();
   const navigate = useNavigate();
+  const { t } = useTranslation("collab");
   const { extension: assistant, reserveForPet } = useCanvasAgentExtension(session, editor.canvasId);
   const slots = [
     {
       id: "navigation",
       actions: createCanvasNavigationActions(
         session,
-        backTo ? { label: "返回画布列表", invoke: () => navigate(backTo) } : undefined,
+        backTo ? { label: t("page.backToList"), invoke: () => navigate(backTo) } : undefined,
       ),
     },
     ...extensions,

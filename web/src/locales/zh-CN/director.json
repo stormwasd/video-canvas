@@ -1,0 +1,195 @@
+{
+  "move": {
+    "tracks": "关键帧轨",
+    "mode": "A→B 运镜",
+    "from": "起点 A",
+    "to": "终点 B",
+    "choose": "选择机位",
+    "swap": "交换起止机位",
+    "duration": "运镜时长",
+    "play": "播放运镜",
+    "pause": "暂停运镜",
+    "reset": "回到起点",
+    "seek": "运镜预览进度",
+    "need": "至少需要两个机位。请在取景窗添加机位。",
+    "missing": "请重新选择两个不同的机位。",
+    "hint": "在取景窗预览，画幅跟随起点。运镜仅本次使用，保留原关键帧。",
+    "invalid": "等待选择机位"
+  },
+  "cameraPresets": {
+    "fixed": {
+      "label": "固定",
+      "description": "清空关键帧，机位全程不动"
+    },
+    "dollyIn": {
+      "label": "推近",
+      "description": "沿视线向目标前进，距离 = 到目标距离 × 强度"
+    },
+    "dollyOut": {
+      "label": "拉远",
+      "description": "沿视线后退，距离 = 到目标距离 × 强度"
+    },
+    "panLeft": {
+      "label": "左摇",
+      "description": "机位不动，原地向左转"
+    },
+    "panRight": {
+      "label": "右摇",
+      "description": "机位不动，原地向右转"
+    },
+    "tiltUp": {
+      "label": "上摇",
+      "description": "机位不动，原地抬头"
+    },
+    "tiltDown": {
+      "label": "下摇",
+      "description": "机位不动，原地低头"
+    },
+    "truckLeft": {
+      "label": "左移",
+      "description": "机位向左平移，朝向不变"
+    },
+    "truckRight": {
+      "label": "右移",
+      "description": "机位向右平移，朝向不变"
+    },
+    "craneUp": {
+      "label": "升",
+      "description": "竖直升高，同时保持看向目标"
+    },
+    "craneDown": {
+      "label": "降",
+      "description": "竖直降低（不低于 0.2 米），保持看向目标"
+    },
+    "orbit": {
+      "label": "环绕",
+      "description": "绕目标水平旋转，每 0.5 秒烘焙一帧"
+    },
+    "follow": {
+      "label": "跟拍",
+      "description": "保持起点时与目标人物的相对位置，按人物走位每 0.5 秒烘焙一帧"
+    },
+    "followNoTarget": "没有可跟随的人物：请在机位属性里设置「看向」",
+    "followNoKeys": "「{{name}}」还没有走位关键帧，跟拍效果等同固定机位；先给人物打走位关键帧"
+  },
+  "open": {
+    "noWebgl": "当前浏览器不支持 3D（WebGL2），请用新版 Chrome / Edge 打开导演台",
+    "otherExporting": "另一个导演台正在导出，请先等它完成"
+  },
+  "sceneTooLarge": "场景过大（{{size}} KB），上限为 {{max}} KB。",
+  "export": {
+    "noEncodedData": "编码没有产出数据",
+    "cameraMissing": "机位不存在",
+    "canceled": "已取消导出",
+    "frameFailed": "画面导出失败",
+    "unsupported": "当前浏览器不支持 H.264 视频编码，请用新版 Chrome / Edge 导出",
+    "failed": "导出失败"
+  },
+  "x": "x",
+  "viewport": {
+    "unrecordedShort": "未记录 · 按 K",
+    "unrecorded": "未记录 · 按 K 记录关键帧"
+  },
+  "host": {
+    "loadFailed": "导演台加载失败，请检查网络后重试",
+    "opening": "正在打开导演台",
+    "stage": {
+      "engine": "正在加载 3D 引擎…",
+      "models": "正在加载人物模型…",
+      "ready": "正在进入导演台…"
+    }
+  },
+  "assets-width": "assets width",
+  "figureModel": {
+    "badSize": "人物模型的尺寸不对",
+    "noSkinnedMesh": "人物模型里没有带骨骼的网格",
+    "requestFailed": "人物模型请求失败：{{status}}"
+  },
+  "props": {
+    "box": "立方体",
+    "cylinder": "圆柱体",
+    "sphere": "球体",
+    "plane": "平面",
+    "table": "桌子",
+    "chair": "椅子",
+    "sofa": "沙发",
+    "bed": "床",
+    "cabinet": "柜子",
+    "door": "门",
+    "wall": "墙",
+    "stairs": "楼梯",
+    "car": "汽车",
+    "tree": "树"
+  },
+  "propCategories": {
+    "geometry": "几何体",
+    "object": "物体"
+  },
+  "defaultNames": {
+    "prop": "{{name}}{{n}}",
+    "character": "角色{{letter}}",
+    "camera": "机位{{n}}"
+  },
+  "title": "导演台",
+  "nodeBody": {
+    "intro": "在 3D 空间中设计角色、机位与镜头",
+    "enter": "进入导演台"
+  },
+  "sharedPreview": {
+    "loading": "正在加载场景…",
+    "play": "播放",
+    "pause": "暂停",
+    "progress": "播放进度",
+    "time": "{{time}} / {{duration}} 秒",
+    "viewCamera": "查看机位"
+  },
+  "viewMode": {
+    "menu": "视角",
+    "director": "导演视角",
+    "addCameraFirst": "先添加一台机位",
+    "switch": "切换视角",
+    "cameraWithName": "机位视角 · {{name}}"
+  },
+  "limits": {
+    "character": "最多 {{max}} 个人物",
+    "prop": "最多 {{max}} 个道具",
+    "camera": "最多 {{max}} 个机位"
+  },
+  "preview": {
+    "newCamera": "新建机位",
+    "float": "收成浮窗",
+    "split": "左右分栏",
+    "noCameras": "还没有机位",
+    "addCamera": "添加一台机位"
+  },
+  "resizeHandle": {
+    "title": "{{label}}：拖动调节，双击还原"
+  },
+  "poses": {
+    "stand": "站立",
+    "walk": "行走",
+    "run": "奔跑",
+    "sit": "坐",
+    "crouch": "蹲",
+    "point": "单手指向",
+    "armsCrossed": "双手抱胸",
+    "wave": "挥手",
+    "talk": "对话",
+    "raiseHand": "举手",
+    "lookBack": "回头",
+    "lying": "倒地"
+  },
+  "figures": {
+    "male": "男性",
+    "female": "女性"
+  },
+  "panels": {
+    "assets": "资产",
+    "sidebar": "图层与属性",
+    "timeline": "展开时间轴",
+    "collapse": "收起时间轴",
+    "more": "更多工具",
+    "preview": "机位预览",
+    "failed": "3D 视口不可用，请关闭导演台后重试。"
+  }
+}

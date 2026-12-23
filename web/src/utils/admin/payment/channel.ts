@@ -1,10 +1,11 @@
+import i18n from "i18next";
 import type { PaymentChannel, PaymentCheckout, PaymentMethod } from "@/api/admin/payment/type.d";
 import type { TagTone } from "@/components/admin-ui/tag";
 
 import { METHOD_FULL_LABEL, METHOD_LABEL } from "./settings";
 
 /** admin 角色下，全局设置与渠道的写操作按钮被禁用时的原因（后端对 admin 同样返回 403） */
-export const OPS_ONLY_REASON = "仅运维可修改";
+export const opsOnlyReason = () => i18n.t("admin:payment.opsOnly");
 
 /** 渠道的配置状态，决定列表里的状态标签 */
 export type ChannelStatusKey = "unconfigured" | "unvalidated" | "validated" | "enabled";
@@ -24,17 +25,26 @@ export interface ChannelStatusView {
  * @param channel 渠道视图
  */
 export function channelStatus(channel: PaymentChannel): ChannelStatusView {
-  if (channel.enabled) return { key: "enabled", label: "已启用", tone: "success" };
-  if (channel.validated) return { key: "validated", label: "已校验未启用", tone: "info" };
-  if (channel.configured) return { key: "unvalidated", label: "待校验", tone: "warning" };
-  return { key: "unconfigured", label: "未配置", tone: "neutral" };
+  if (channel.enabled)
+    return { key: "enabled", label: i18n.t("admin:payment.enabled"), tone: "success" };
+  if (channel.validated)
+    return { key: "validated", label: i18n.t("admin:payment.validated"), tone: "info" };
+  if (channel.configured)
+    return { key: "unvalidated", label: i18n.t("admin:payment.unvalidated"), tone: "warning" };
+  return { key: "unconfigured", label: i18n.t("admin:payment.unconfigured"), tone: "neutral" };
 }
 
 /** 收银形态的显示文字 */
 export const CHECKOUT_LABEL: Record<PaymentCheckout, string> = {
-  qrcode: "扫码",
-  redirect: "跳转",
-  mixed: "跳转或扫码",
+  get qrcode() {
+    return i18n.t("admin:payment.qrcode");
+  },
+  get redirect() {
+    return i18n.t("admin:payment.redirect");
+  },
+  get mixed() {
+    return i18n.t("admin:payment.mixed");
+  },
 };
 
 /**
@@ -62,11 +72,11 @@ export function capabilityTags(
 ): CapabilityTag[] {
   return [
     channel.can_query
-      ? { label: "可查单", tone: "success" }
-      : { label: "不能查单", tone: "danger" },
+      ? { label: i18n.t("admin:payment.canQuery"), tone: "success" }
+      : { label: i18n.t("admin:payment.cannotQuery"), tone: "danger" },
     channel.can_close_upstream
-      ? { label: "渠道侧关单", tone: "success" }
-      : { label: "仅本地关单", tone: "warning" },
+      ? { label: i18n.t("admin:payment.upstreamClose"), tone: "success" }
+      : { label: i18n.t("admin:payment.localClose"), tone: "warning" },
   ];
 }
 
@@ -75,7 +85,9 @@ export function capabilityTags(
  * @param methods 支付方式列表
  */
 export const methodsText = (methods: PaymentMethod[]): string =>
-  methods.map((method) => METHOD_LABEL[method] ?? method).join("、");
+  methods
+    .map((method) => METHOD_LABEL[method] ?? method)
+    .join(i18n.t("admin:payment.methodSeparator"));
 
 /**
  * 渠道当前承接的支付方式文字：「承接：微信支付」；没有承接时为「未承接」
@@ -83,8 +95,12 @@ export const methodsText = (methods: PaymentMethod[]): string =>
  */
 export const servingText = (serving: PaymentMethod[]): string =>
   serving.length > 0
-    ? `承接：${serving.map((method) => METHOD_FULL_LABEL[method] ?? method).join("、")}`
-    : "未承接";
+    ? i18n.t("admin:payment.serving", {
+        methods: serving
+          .map((method) => METHOD_FULL_LABEL[method] ?? method)
+          .join(i18n.t("admin:payment.methodSeparator")),
+      })
+    : i18n.t("admin:payment.notServing");
 
 /**
  * 启用前的回调地址问题。后端同样会拒绝（65013 / 65009），这里提前说明并禁用按钮。
@@ -94,9 +110,9 @@ export const servingText = (serving: PaymentMethod[]): string =>
 export function notifyUrlProblem(
   channel: Pick<PaymentChannel, "provider" | "notify_url">,
 ): string | null {
-  if (!channel.notify_url) return "请先在全局设置里配置站点公网地址";
+  if (!channel.notify_url) return i18n.t("admin:payment.publicUrlRequired");
   if (channel.provider === "wechat_native" && !channel.notify_url.startsWith("https://"))
-    return "微信支付要求回调地址是 https，请把站点公网地址改成 https 开头";
+    return i18n.t("admin:payment.wechatHttps");
   return null;
 }
 
@@ -106,7 +122,7 @@ export function notifyUrlProblem(
  * @returns 不能启用的原因；可以启用时为 null
  */
 export function enableBlockReason(channel: PaymentChannel): string | null {
-  if (!channel.validated) return "配置还没有通过校验";
+  if (!channel.validated) return i18n.t("admin:payment.notValidated");
   return notifyUrlProblem(channel);
 }
 
@@ -119,7 +135,9 @@ export function disableConsequence(channel: Pick<PaymentChannel, "serving">): st
   const serving = channel.serving.map((method) => METHOD_FULL_LABEL[method] ?? method);
   const first =
     serving.length > 0
-      ? `它当前承接的${serving.join("、")}会在前台立即不可用`
-      : "它当前没有承接任何支付方式，停用不影响前台";
-  return `${first}；已有订单仍会正常入账。`;
+      ? i18n.t("admin:payment.servingDisabled", {
+          methods: serving.join(i18n.t("admin:payment.methodSeparator")),
+        })
+      : i18n.t("admin:payment.nothingServing");
+  return i18n.t("admin:payment.disableConsequence", { consequence: first });
 }

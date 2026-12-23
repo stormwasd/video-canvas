@@ -24,7 +24,7 @@ func (s *DramaSegmentService) Generate(ctx context.Context, userID, sid uint64, 
 			return err
 		}
 		if ep.LockedAt == nil {
-			return errcode.ErrDramaStepNotReady.WithMsg("媒体任务只允许已锁定的集")
+			return errcode.ErrDramaStepNotReady.WithText("errors.drama.mediaLockedEpisode", "媒体任务只允许已锁定的集", nil)
 		}
 		jobs, err := tx.Jobs(ctx, p.UserID, p.ID, true)
 		if err != nil {
@@ -60,7 +60,7 @@ func (s *DramaSegmentService) Generate(ctx context.Context, userID, sid uint64, 
 	}
 	// 同一用户的幂等键可能已用于别的资源，不能把别段任务当成本段生成结果返回。
 	if item.Task.NodeID != segmentNode(sid) || item.Task.CanvasProjectID == nil || uint64(*item.Task.CanvasProjectID) != project.CanvasID || item.Task.Kind != model.KindVideo {
-		return nil, errcode.ErrInvalidParams.WithMsg("Idempotency-Key 已用于其他生成请求")
+		return nil, errcode.ErrInvalidParams.WithText("errors.drama.idempotencyConflict", "Idempotency-Key 已用于其他生成请求", nil)
 	}
 	return item.Task, nil
 }

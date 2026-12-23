@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { createPortal } from "react-dom";
 import { useReactFlow, useStore } from "@xyflow/react";
 import { Plus } from "lucide-react";
@@ -35,6 +36,7 @@ export function SelectionFanHandle({
   onFanOut: (screen: Point, group: PendingGroup) => void;
 }) {
   const { getInternalNode, flowToScreenPosition } = useReactFlow<CanvasNode, CanvasEdge>();
+  const { t } = useTranslation("canvas");
   const zoom = useStore((state) => state.transform[2]);
   const [drag, setDrag] = useState<{ froms: Point[]; origin: Point; to: Point } | null>(null);
   const session = useRef<{ froms: Point[]; origin: Point; moved: boolean } | null>(null);
@@ -99,8 +101,8 @@ export function SelectionFanHandle({
       >
         <motion.button
           type="button"
-          aria-label="引用选中的节点生成"
-          title="拖出去或点击，引用选中的节点生成"
+          aria-label={t("selectionFan.label")}
+          title={t("selectionFan.hint")}
           initial={{ opacity: 0, scale: 0.6 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{

@@ -78,7 +78,13 @@ const propCard = (shape: PropShape, category: string): Card => ({
  * 每页有搜索和分类小标签，点卡片往场景里加一个并选中。预览图在浏览器里现拍。
  * @param props.onCameraFromView 「当前视角机位」：把导演视角直接变成一台机位
  */
-export function DirectorAssets({ onCameraFromView }: { onCameraFromView: () => void }) {
+export function DirectorAssets({
+  onCameraFromView,
+  onCollapse,
+}: {
+  onCameraFromView: () => void;
+  onCollapse?: () => void;
+}) {
   const tab = useDirectorStore((state) => state.assetTab);
   const scene = useDirectorStore((state) => state.scene);
   const [query, setQuery] = useState("");
@@ -171,7 +177,7 @@ export function DirectorAssets({ onCameraFromView }: { onCameraFromView: () => v
           type="button"
           title="折叠资产面板"
           aria-label="折叠资产面板"
-          onClick={() => useDirectorStore.getState().toggleAssets()}
+          onClick={onCollapse ?? (() => useDirectorStore.getState().toggleAssets())}
           className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring ml-auto inline-flex size-7 items-center justify-center rounded-md outline-none focus-visible:ring-2"
         >
           <PanelLeftClose className="size-4" />

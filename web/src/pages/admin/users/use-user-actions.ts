@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 
@@ -56,6 +57,7 @@ export function useUserActions(options: {
   patch: (id: number, patch: Partial<UserDetail>) => void;
   refresh: (id?: number) => void;
 }) {
+  const { t } = useTranslation("admin");
   const { actor, patch, refresh } = options;
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -97,15 +99,15 @@ export function useUserActions(options: {
       const delta = result.available - before;
       const message =
         body.mode === "set"
-          ? `已将 ${user.username} 的可用积分设为 ${result.available}`
+          ? t("userManagement.setCreditsToast", { name: user.username, amount: result.available })
           : delta >= 0
-            ? `已为 ${user.username} 增加 ${delta} 积分`
-            : `已为 ${user.username} 扣减 ${-delta} 积分`;
+            ? t("userManagement.addCreditsToast", { name: user.username, amount: delta })
+            : t("userManagement.deductCreditsToast", { name: user.username, amount: -delta });
       const undo = creditUndoRequest(delta, body.note);
       toast.success(message, {
         duration: UNDO_MS,
         action: undo && {
-          label: "撤销",
+          label: t("userManagement.undo"),
           onClick: () => {
             void adjustUserCredits(user.id, undo)
               .then((back) => {
@@ -115,7 +117,12 @@ export function useUserActions(options: {
                   available: back.available,
                 });
                 refresh(user.id);
-                toast(`已撤销，${user.username} 可用积分恢复为 ${back.available}`);
+                toast(
+                  t("userManagement.undoCreditsToast", {
+                    name: user.username,
+                    amount: back.available,
+                  }),
+                );
               })
               .catch(() => undefined);
           },
@@ -123,7 +130,7 @@ export function useUserActions(options: {
       });
       return true;
     },
-    [patch, refresh, run],
+    [patch, refresh, run, t],
   );
 
   /** 设置并发上限（null 为改回全局默认），toast 带撤销 */
@@ -142,12 +149,12 @@ export function useUserActions(options: {
       refresh(user.id);
       toast.success(
         value === null
-          ? `${user.username} 已改回全局默认并发`
-          : `${user.username} 的并发上限已设为 ${value}`,
+          ? t("userManagement.defaultLimitToast", { name: user.username })
+          : t("userManagement.setLimitToast", { name: user.username, limit: value }),
         {
           duration: UNDO_MS,
           action: {
-            label: "撤销",
+            label: t("userManagement.undo"),
             onClick: () => {
               void setUserLimit(user.id, { max_active_tasks: before.max })
                 .then(() => {
@@ -164,7 +171,7 @@ export function useUserActions(options: {
       );
       return true;
     },
-    [patch, refresh, run],
+    [patch, refresh, run, t],
   );
 
   /** 封禁 / 启用：可逆，直接执行并给 5 秒撤销，不弹确认框 */
@@ -178,44 +185,56 @@ export function useUserActions(options: {
       patch(user.id, { status: to });
       refresh(user.id);
       const back: UserStatus = to === "disabled" ? "active" : "disabled";
-      toast.success(`已${to === "disabled" ? "封禁" : "启用"} ${user.username}`, {
-        duration: UNDO_MS,
-        action: {
-          label: "撤销",
-          onClick: () => {
-            void setUserStatus(user.id, { status: back })
-              .then(() => {
-                patch(user.id, { status: back });
-                refresh(user.id);
-              })
-              .catch(() => undefined);
+      toast.success(
+        t(to === "disabled" ? "userManagement.bannedName" : "userManagement.enabledName", {
+          name: user.username,
+        }),
+        {
+          duration: UNDO_MS,
+          action: {
+            label: t("userManagement.undo"),
+            onClick: () => {
+              void setUserStatus(user.id, { status: back })
+                .then(() => {
+                  patch(user.id, { status: back });
+                  refresh(user.id);
+                })
+                .catch(() => undefined);
+            },
           },
         },
-      });
+      );
       return true;
     },
-    [patch, refresh, run],
+    [patch, refresh, run, t],
   );
 
   /** 封禁并取消进行中的任务：任务取消不可逆，所以先弹确认框，成功的 toast 不带撤销 */
   const banAndCancel = useCallback(
     async (user: ActionUser): Promise<boolean> => {
       const done = await confirm({
-        title: `封禁 ${user.username} 并取消任务？`,
+        title: t("userManagement.banCancelConfirm", { name: user.username }),
         destructive: true,
-        confirmLabel: "封禁并取消任务",
-        description: `将取消 ${user.active_tasks} 个进行中任务并退还 ${user.frozen} 冻结积分，无法撤销。`,
+        confirmLabel: t("userManagement.banCancelTasks"),
+        description: t("userManagement.banCancelWarning", {
+          count: user.active_tasks,
+          credits: user.frozen,
+        }),
         onConfirm: () => setUserStatus(user.id, { status: "disabled", cancel_active: true }),
       });
       if (!done) return false;
       patch(user.id, { status: "disabled", active_tasks: 0 });
       refresh(user.id);
       toast.success(
-        `已封禁 ${user.username}，取消 ${user.active_tasks} 个任务并退还 ${user.frozen} 积分`,
+        t("userManagement.banCancelToast", {
+          name: user.username,
+          count: user.active_tasks,
+          credits: user.frozen,
+        }),
       );
       return true;
     },
-    [patch, refresh],
+    [patch, refresh, t],
   );
 
   /** 修改角色（仅 super_admin，后端会再判断） */
@@ -228,10 +247,12 @@ export function useUserActions(options: {
       if (!ok) return false;
       patch(user.id, { role });
       refresh(user.id);
-      toast.success(`${user.username} 已改为「${USER_ROLE_LABEL[role]}」`);
+      toast.success(
+        t("userManagement.roleChanged", { name: user.username, role: USER_ROLE_LABEL[role] }),
+      );
       return true;
     },
-    [patch, refresh, run],
+    [patch, refresh, run, t],
   );
 
   /**
@@ -240,11 +261,13 @@ export function useUserActions(options: {
    */
   const bulkStatus = useCallback(
     async (users: BatchUser[], to: UserStatus): Promise<boolean> => {
-      const verb = to === "disabled" ? "封禁" : "启用";
       const plan = batchPlan(actor, users, to === "disabled" ? "ban" : "unban");
       if (plan.run.length === 0) {
         toast.info(
-          plan.skipText ? `没有可${verb}的用户。${plan.skipText}` : `选中的用户都已${verb}`,
+          plan.skipText
+            ? t(to === "disabled" ? "userManagement.noBanUsers" : "userManagement.noEnableUsers") +
+                plan.skipText
+            : t(to === "disabled" ? "userManagement.allBanned" : "userManagement.allEnabled"),
         );
         return false;
       }
@@ -257,16 +280,23 @@ export function useUserActions(options: {
       okIds.forEach((id) => patch(id, { status: to }));
       refresh();
       const parts = [
-        `已${verb} ${okIds.length} 个用户`,
+        t(to === "disabled" ? "userManagement.bannedCount" : "userManagement.enabledCount", {
+          count: okIds.length,
+        }),
         plan.skipText,
-        failed.length ? `失败 ${failed.length} 个：${failed[0]?.error ?? "未知原因"}` : "",
+        failed.length
+          ? t("userManagement.batchFailed", {
+              count: failed.length,
+              reason: failed[0]?.error ?? t("userManagement.unknownReason"),
+            })
+          : "",
       ].filter(Boolean);
       const back: UserStatus = to === "disabled" ? "active" : "disabled";
       toast.success(parts.join("，"), {
         duration: UNDO_MS,
         action: okIds.length
           ? {
-              label: "撤销",
+              label: t("userManagement.undo"),
               onClick: () => {
                 void batchSetStatus({ ids: okIds, status: back })
                   .then(() => {
@@ -280,7 +310,7 @@ export function useUserActions(options: {
       });
       return okIds.length > 0;
     },
-    [actor, patch, refresh, run],
+    [actor, patch, refresh, run, t],
   );
 
   /**
@@ -291,7 +321,7 @@ export function useUserActions(options: {
     async (users: ActionUser[], amount: number, note: string): Promise<boolean> => {
       const plan = batchPlan(actor, users, "credit");
       if (plan.run.length === 0) {
-        toast.info(plan.skipText || "没有可发放的用户");
+        toast.info(plan.skipText || t("userManagement.noGrantUsers"));
         return false;
       }
       const result = await run("bulk:credit", () =>
@@ -307,14 +337,19 @@ export function useUserActions(options: {
       });
       refresh();
       const parts = [
-        `已给 ${okIds.size} 个用户各发 ${amount} 积分`,
+        t("userManagement.grantToast", { count: okIds.size, amount }),
         plan.skipText,
-        failed.length ? `失败 ${failed.length} 个：${failed[0]?.error ?? "未知原因"}` : "",
+        failed.length
+          ? t("userManagement.batchFailed", {
+              count: failed.length,
+              reason: failed[0]?.error ?? t("userManagement.unknownReason"),
+            })
+          : "",
       ].filter(Boolean);
       toast.success(parts.join("，"));
       return true;
     },
-    [actor, patch, refresh, run],
+    [actor, patch, refresh, run, t],
   );
 
   return {

@@ -1,4 +1,5 @@
 import axios from "axios";
+import i18n from "i18next";
 
 import type { exportCanvas } from "@/api/canvas";
 import type { CanvasExportVersion } from "@/api/canvas/type";
@@ -45,7 +46,7 @@ export async function runCanvasExport(deps: CanvasExportDeps): Promise<ExportOut
   const { canvasId, title, saveNow, notify, signal } = deps;
 
   if (!(await saveNow())) {
-    notify.error("还有内容没保存上，请保存成功后再导出");
+    notify.error(i18n.t("canvas:exportFlow.unsaved"));
     return "failed";
   }
   // 保存期间用户点了取消：不必再发请求
@@ -67,11 +68,9 @@ export async function runCanvasExport(deps: CanvasExportDeps): Promise<ExportOut
 
   // 取消时响应恰好已经到了：事实上没取消成，按成功处理，文件照常下载
   deps.download(exportFileName(title), result.document);
-  notify.success(`已导出「${title}」`);
+  notify.success(i18n.t("canvas:exportFlow.exported", { title }));
   if (result.skippedAssets > 0) {
-    notify.warning(
-      `有 ${result.skippedAssets} 个素材文件读不到，已跳过，对应节点导入后素材位置为空`,
-    );
+    notify.warning(i18n.t("canvas:exportFlow.skippedAssets", { count: result.skippedAssets }));
   }
   return "done";
 }

@@ -1,5 +1,6 @@
 import { useRef, type KeyboardEvent, type PointerEvent } from "react";
 import { Check, Loader2, Volume2, VolumeX, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import {
   ChromeButton,
@@ -74,11 +75,12 @@ function Handle({
   onPointerDown: (event: PointerEvent<HTMLDivElement>) => void;
   onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
 }) {
+  const { t } = useTranslation("canvas");
   return (
     <div
       role="slider"
       tabIndex={disabled ? -1 : 0}
-      aria-label={which === "start" ? "入点" : "出点"}
+      aria-label={which === "start" ? t("trimPanel.inPoint") : t("trimPanel.outPoint")}
       aria-valuemin={min}
       aria-valuemax={max}
       aria-valuenow={value}
@@ -125,6 +127,7 @@ export function TrimPanel({
   /** 点 ×：编辑态直接退出；编码中由调用方弹确认再中止 */
   onClose: () => void;
 }) {
+  const { t } = useTranslation("canvas");
   const phase = useTrimStore((state) => state.phase);
   const start = useTrimStore((state) => state.start);
   const end = useTrimStore((state) => state.end);
@@ -205,9 +208,12 @@ export function TrimPanel({
 
   return (
     <div className="nodrag nopan nowheel flex flex-col gap-2" style={{ width }}>
-      <ChromePill className="h-16 w-full gap-2 rounded-2xl px-2" aria-label="视频修剪">
-        <ChromeTooltip label={encoding ? "中止编码" : "关闭"}>
-          <ChromeButton aria-label={encoding ? "中止编码" : "关闭修剪"} onClick={onClose}>
+      <ChromePill className="h-16 w-full gap-2 rounded-2xl px-2" aria-label={t("trimPanel.title")}>
+        <ChromeTooltip label={encoding ? t("trimPanel.abortEncoding") : t("trimPanel.close")}>
+          <ChromeButton
+            aria-label={encoding ? t("trimPanel.abortEncoding") : t("trimPanel.closeTrim")}
+            onClick={onClose}
+          >
             <X />
           </ChromeButton>
         </ChromeTooltip>
@@ -241,7 +247,7 @@ export function TrimPanel({
           {/* 居中的时长胶囊 */}
           <div className="pointer-events-none absolute inset-0 grid place-items-center">
             <span className="rounded-full bg-black/70 px-3 py-1 font-mono text-[13px] font-semibold tabular-nums text-white">
-              {loading ? "加载中…" : formatTrimSeconds(end - start)}
+              {loading ? t("trimPanel.loading") : formatTrimSeconds(end - start)}
             </span>
           </div>
           <Handle
@@ -268,10 +274,16 @@ export function TrimPanel({
 
         <ChromeSeparator />
         <ChromeTooltip
-          label={hasAudio ? (discardAudio ? "保留声音" : "去掉声音") : "该视频没有声音"}
+          label={
+            hasAudio
+              ? discardAudio
+                ? t("trimPanel.keepAudio")
+                : t("trimPanel.removeAudio")
+              : t("trimPanel.noAudio")
+          }
         >
           <ChromeButton
-            aria-label="去音轨"
+            aria-label={t("trimPanel.muteTrack")}
             aria-pressed={discardAudio}
             disabled={locked || !hasAudio}
             active={discardAudio}
@@ -285,7 +297,7 @@ export function TrimPanel({
             <ChromeButton
               variant="primary"
               size="lg"
-              aria-label="确认修剪"
+              aria-label={t("trimPanel.confirm")}
               disabled={!canConfirm}
               onClick={onConfirm}
               className="rounded-xl"
@@ -305,7 +317,7 @@ export function TrimPanel({
             />
           </div>
           <p className="text-muted-foreground mt-1.5 text-center text-xs tabular-nums">
-            编码中 {progress}%
+            {t("trimPanel.encoding", { progress })}
           </p>
         </div>
       )}

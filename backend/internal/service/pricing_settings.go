@@ -49,13 +49,13 @@ func (s *PricingSettingsService) Get(ctx context.Context) (*model.PricingSetting
 // ValidatePricingSettings 校验契约范围与小数位，NaN 和无限大也不接受。
 func ValidatePricingSettings(req model.PricingSettingsReq) error {
 	if !positivePrecision(req.CreditsPerYuan, 100) {
-		return errcode.ErrInvalidParams.WithMsg("credits_per_yuan 必须大于 0 且最多两位小数")
+		return errcode.ErrInvalidParams.WithText("errors.pricing.credits_per_yuan", "credits_per_yuan 必须大于 0 且最多两位小数", nil)
 	}
 	if req.DefaultMarkupPct < 0 || req.DefaultMarkupPct > 1000 {
-		return errcode.ErrInvalidParams.WithMsg("default_markup_pct 必须为 0–1000 的整数")
+		return errcode.ErrInvalidParams.WithText("errors.pricing.default_markup_pct", "default_markup_pct 必须为 0–1000 的整数", nil)
 	}
 	if req.USDCNYOverride != nil && !positivePrecision(*req.USDCNYOverride, 10000) {
-		return errcode.ErrInvalidParams.WithMsg("usd_cny_override 必须大于 0 且最多四位小数")
+		return errcode.ErrInvalidParams.WithText("errors.pricing.usd_cny_override", "usd_cny_override 必须大于 0 且最多四位小数", nil)
 	}
 	return nil
 }

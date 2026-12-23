@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import Cropper, { type Area, type Point } from "react-easy-crop";
 import { Info, LoaderCircle, ZoomIn, ZoomOut } from "lucide-react";
@@ -43,6 +44,7 @@ export function AvatarCropDialog({
   source: CropSource | null;
   onClose: () => void;
 }) {
+  const { t } = useTranslation("profile");
   const updateAvatar = useMeStore((state) => state.updateAvatar);
   const [crop, setCrop] = useState<Point>({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(MIN_ZOOM);
@@ -67,7 +69,7 @@ export function AvatarCropDialog({
     try {
       const blob = await exportAvatar(source.url, area);
       await updateAvatar(blob, avatarExportName(blob.type));
-      toast.success("头像已更新");
+      toast.success(t("avatarUpdated"));
       onClose();
     } catch (err) {
       setError(
@@ -89,10 +91,8 @@ export function AvatarCropDialog({
     >
       <DialogContent className="sm:max-w-md" showCloseButton={!saving}>
         <DialogHeader>
-          <DialogTitle>裁剪头像</DialogTitle>
-          <DialogDescription>
-            拖动调整位置，滚轮或滑块缩放；聚焦图片后可用方向键微调。
-          </DialogDescription>
+          <DialogTitle>{t("crop")}</DialogTitle>
+          <DialogDescription>{t("cropHint")}</DialogDescription>
         </DialogHeader>
         {source && (
           <div className="bg-muted relative aspect-square w-full overflow-hidden rounded-lg">
@@ -108,7 +108,7 @@ export function AvatarCropDialog({
               onCropChange={setCrop}
               onZoomChange={setZoom}
               onCropComplete={(_: Area, pixels: Area) => setArea(pixels)}
-              cropperProps={{ "aria-label": "头像裁剪区域，方向键微调" }}
+              cropperProps={{ "aria-label": t("cropArea") }}
             />
           </div>
         )}
@@ -121,7 +121,7 @@ export function AvatarCropDialog({
             step={0.01}
             value={zoom}
             disabled={saving}
-            aria-label="缩放"
+            aria-label={t("zoom")}
             onChange={(event) => setZoom(Number(event.target.value))}
             className="accent-primary h-1.5 flex-1 cursor-pointer"
           />
@@ -130,7 +130,7 @@ export function AvatarCropDialog({
         {source?.gif && (
           <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
             <Info className="size-3.5" />
-            动图会保存为静态图
+            {t("staticPicture")}
           </p>
         )}
         {error && (
@@ -140,11 +140,11 @@ export function AvatarCropDialog({
         )}
         <DialogFooter>
           <Button variant="outline" disabled={saving} onClick={onClose}>
-            取消
+            {t("cancel")}
           </Button>
           <Button disabled={saving || !area} onClick={() => void save()}>
             {saving && <LoaderCircle className="animate-spin" />}
-            {saving ? "上传中" : "保存"}
+            {saving ? t("uploading") : t("save")}
           </Button>
         </DialogFooter>
       </DialogContent>

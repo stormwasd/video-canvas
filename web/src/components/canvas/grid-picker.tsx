@@ -2,8 +2,8 @@ import { useState } from "react";
 
 import { cn } from "@/lib/utils";
 import {
-  GRID_PICKER_TITLE,
-  PICKER_DISABLED_TITLE,
+  gridPickerTitle,
+  pickerDisabledTitle,
   isCellHighlighted,
   isCellPickable,
   pickerCells,
@@ -26,7 +26,7 @@ export function GridPicker({ onPick }: { onPick: (rows: number, cols: number) =>
   return (
     <div className="flex flex-col gap-2" data-slot="grid-picker">
       <div className="text-muted-foreground flex items-center justify-between gap-6 text-xs">
-        <span>{GRID_PICKER_TITLE}</span>
+        <span>{gridPickerTitle()}</span>
         <b className="text-foreground font-medium tabular-nums">{pickerLabel(hover)}</b>
       </div>
       <div
@@ -45,7 +45,7 @@ export function GridPicker({ onPick }: { onPick: (rows: number, cols: number) =>
               type="button"
               aria-label={`${cell.rows}×${cell.cols}`}
               aria-disabled={!pickable || undefined}
-              title={pickable ? undefined : PICKER_DISABLED_TITLE}
+              title={pickable ? undefined : pickerDisabledTitle()}
               className={cn(
                 "focus-visible:ring-node-ring/70 size-6 rounded-[5px] outline-none focus-visible:ring-2",
                 lit ? "bg-[oklch(0.78_0.12_265)]" : "bg-foreground/15",

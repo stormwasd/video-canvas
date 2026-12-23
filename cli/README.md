@@ -84,8 +84,12 @@ vc login --base https://你的站点
 
 ```bash
 vc whoami     # 验证令牌是否仍然有效
+vc status     # 显示当前站点、登录状态和可用积分
+vc doctor     # 检查凭据、站点健康和本机媒体工具
 vc logout     # 只清本机凭据
 ```
+
+排查问题时可运行 `vc doctor --json`。每项远程检查最多等待 5 秒，不会自动登录、安装依赖或更改配置。缺少可选工具为 `warn`，站点不可用或会话过期为 `fail`。诊断执行完成时退出码为 0，脚本应读取 `data.ok` 和 `data.items`。仅需确认账号时使用 `vc status --json`，查看 `data.logged_in` 和 `data.session_expired`。这两条命令拒绝带用户信息、查询串或片段的接口地址。
 
 - **令牌绑定登录时的站点**：`--base` / `VC_API_BASE` 指向别的站点时，命令会直接拒绝并提示重新 `login`，
   保存的令牌不会被发给没登录过的站点。
@@ -160,6 +164,7 @@ vc canvas resume <code> --run <操作编号> --json
 - `canvas director scene get <画布> <节点>` 读取场景和观察版本。`canvas director scene apply <画布> <节点> --epoch E --revision N --input edit.json` 按对象 ID 修改，文件示例为 `{"action":"set","collection":"props","id":"wall","fields":{"x":4}}`。支持 `characters`、`props`、`cameras`，同一属性冲突时先重读。关键帧按所属对象的 `keys` 字段提交。删除需要终端确认，仍被引用的角色或活动机位须先解除引用。
 - `asset library list` 查看个人资产库。使用 `canvas asset attach/replace/collect` 在媒体节点挂载、替换或收藏授权素材。
 - `asset download <素材ID> [--canvas <画布>] -o <文件>` 流式下载个人或画布授权素材。使用 `--canvas` 会复核画布授权和当前引用。目标文件必须未被占用。
+- `canvas media inspect <画布> <节点>` 探测当前版本。也可用 `canvas media inspect --asset ID [--canvas <画布>]` 指定素材。需要本机 ffprobe，临时下载上限 200 MiB。
 - `canvas media frame <画布> <视频节点> --epoch E --revision N --which first|last -o frame.png` 支持首尾帧。用 `--at-ms <毫秒>` 指定时间。`canvas media trim <画布> <视频或音频节点> --epoch E --revision N --from-ms N --to-ms N -o clip.mp4` 修剪视频，音频目标扩展名用 `.m4a`。两条命令需要本机安装 FFmpeg，读取授权素材并输出到新建本地文件。
 - `canvas media grid <画布> <图片节点> --epoch E --revision N -o tiles` 默认均分为 3×3，使用 `--rows` 和 `--columns` 指定行列，或传入 `--input cuts.json` 自定义切线，如 `{"xs":[0.3],"ys":[0.75]}`。需要 FFmpeg。结果按行写入新建的本地目录，并返回每张 PNG 的尺寸、路径和来源版本。
 - `canvas media annotate <画布> <图片节点> --epoch E --revision N --input strokes.json -o marked.png` 使用本机 FFmpeg。笔画文件示例为 `{"strokes":[{"color":"#FF0000","width":3,"points":[[0.25,0.5],[0.75,0.5]]}]}`。坐标从左上角起按图片宽高归一化到 `[0,1]`，`width` 用原图像素。结果包含来源版本并写入新建的本地 PNG。
@@ -222,8 +227,8 @@ vc generate image --model agnes-image-2.5-flash \
   --canvas <code> --node <节点id> --wait --timeout 300
 ```
 
-- **产物由服务端写回节点**：任务落终态时服务端直接写进画布节点并推送，不依赖浏览器在线。
-- `--canvas` 与 `--node` 要么都给、要么都不给（都不给是临时任务，产物只能从任务详情取地址）。
+- 同时指定 `--canvas` 和 `--node`，生成成功后服务端自动将产物写回节点，无需打开画布。
+- 两个参数都省略时提交临时任务，结果不回填画布。用 `vc task get <任务号>` 查看进度和结果，或用 `vc task wait <任务号>` 等待完成。
 - `--param 名=值` 可给多次，值先按 JSON 解释；复杂结构用 `--input '{...}'`（也支持 `@文件`、`-` 读标准输入，
   内容必须是 JSON 对象）。
 - 参考素材用 `--ref-image / --ref-video / --ref-audio`，可给多次或逗号分隔。
@@ -308,6 +313,6 @@ vc trace compare --by harness_key --since 30d --script <路径>
 
 CLI 用的令牌等同网页登录的权限：能访问该用户自己的画布、素材、生成任务与积分，也能上传本地素材到自己的素材库（与网页端同一个接口，同样的类型嗅探和大小上限）。管理员命令（渠道、模型、用户管理）没有封装进这一版，避免一个脚本令牌顺手改掉平台配置。
 
-**不改节点产物字段**：生成的产物由服务端写回节点，CLI 不去改 `src` / `assetId` / `outputs`，
+**不改节点产物字段**。只有绑定节点的任务由服务端回填，CLI 不直接修改 `src` / `assetId` / `outputs`，
 免得绕过画布的版本归并。**不删画布**，**不做短剧重活**。协作成片可用性由画布的 `compose` 能力声明。
 细节见站点 `/cli/docs` 的「边界与限制」。

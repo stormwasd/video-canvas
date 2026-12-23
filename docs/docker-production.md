@@ -1,25 +1,29 @@
-# 生产 Docker 部署
+# Production Docker deployment
 
-GitHub Actions 只在推送 `v*` tag 或发布 GitHub Release 时运行。流水线先执行后端和前端的格式、类型、lint、单元测试检查，全部通过后再构建并推送三个 GHCR 镜像（updater 只在启用一键升级时用到）：
+[简体中文](docker-production.zh-CN.md)
+
+> The admin console is still being translated. Menu names below are given in English, followed by the current Chinese label in parentheses. Log messages quoted here are printed in Chinese.
+
+GitHub Actions runs only when a `v*` tag is pushed or a GitHub Release is published. The pipeline first runs the backend and frontend format, type, lint and unit-test checks. Only when all of them pass does it build and push three GHCR images (the updater is only used if you enable one-click upgrades):
 
 ```text
-ghcr.io/<GitHub 用户或组织>/video-canvas-backend:<tag>
-ghcr.io/<GitHub 用户或组织>/video-canvas-web:<tag>
-ghcr.io/<GitHub 用户或组织>/video-canvas-updater:<tag>
+ghcr.io/<GitHub user or org>/video-canvas-backend:<tag>
+ghcr.io/<GitHub user or org>/video-canvas-web:<tag>
+ghcr.io/<GitHub user or org>/video-canvas-updater:<tag>
 ```
 
-## 发布
+## Release
 
 ```bash
 git tag v1.0.0
 git push origin v1.0.0
 ```
 
-发布完成后，镜像会有 `1.0.0`、`1.0` 和 `latest` 标签。
+Once the release finishes, the images are tagged `1.0.0`, `1.0` and `latest`.
 
-## 启动
+## Start
 
-在部署机器上准备环境变量（建议放在 Compose 同目录的 `.env`，不要提交）：
+On the deployment machine, prepare the environment variables (preferably in a `.env` file next to the Compose file; do not commit it):
 
 ```dotenv
 IMAGE_OWNER=your-github-owner
@@ -31,7 +35,7 @@ APP_SERVER_ALLOWED_ORIGINS=https://canvas.example.com
 WEB_PORT=38080
 ```
 
-登录 GHCR 后启动：
+Log in to GHCR and start:
 
 ```bash
 docker login ghcr.io
@@ -39,116 +43,116 @@ docker compose pull
 docker compose up -d
 ```
 
-前端容器负责静态文件，并把 `/api/`、`/api/v1/ws` 和 `/files/` 转发到后端。素材默认存在容器的本地磁盘卷里。生产环境建议接对象存储：以超级管理员登录后台，在「系统设置 → 存储配置」里添加阿里云 OSS / 腾讯云 COS / AWS S3 / Cloudflare R2，测试连接通过后设为默认即可，不需要改环境变量也不需要重启；密钥用 `APP_AI_SECRET_KEY` 加密后存库，页面上只写不读。换存储只影响新素材，旧素材仍从原存储读取。
+The frontend container serves static files and forwards `/api/`, `/api/v1/ws` and `/files/` to the backend. By default, assets are stored on a local disk volume inside the container. In production, object storage is recommended. Sign in to the admin console as a super admin, go to **System settings → Storage** (「系统设置 → 存储配置」), add Alibaba Cloud OSS, Tencent Cloud COS, AWS S3 or Cloudflare R2, and set it as the default once the connection test passes. No environment variables or restarts are needed. Keys are encrypted with `APP_AI_SECRET_KEY` before being stored, and the page lets you write them but never read them back. Switching storage only affects new assets; existing assets are still read from their original storage.
 
-> 从旧版升级：如果之前用 `APP_STORAGE_DRIVER=s3` 加 `APP_STORAGE_S3_*` 环境变量配置过对象存储（并且这些变量确实传进了后端容器），升级后首次启动会自动把它导入为一套名为「迁移自环境变量」的存储并设为默认，旧素材继续可用；导入后可以删掉这些环境变量。导入需要已配置 `APP_AI_SECRET_KEY`，否则后端会拒绝启动并说明原因。
+> Upgrading from an older version: if you previously configured object storage with `APP_STORAGE_DRIVER=s3` and the `APP_STORAGE_S3_*` environment variables (and those variables actually reached the backend container), the first start after upgrading imports them as a storage named 「迁移自环境变量」 ("migrated from environment variables") and makes it the default, so existing assets keep working. You can remove those variables after the import. The import requires `APP_AI_SECRET_KEY`; without it, the backend refuses to start and explains why.
 
-## 升级与数据库迁移
+## Upgrades and database migrations
 
-数据库结构由后端镜像里内嵌的迁移文件决定。新版本的 backend 启动时会先执行还没执行过的迁移，成功后才开始提供服务；迁移失败时进程直接退出，日志里有具体的 SQL 错误，不会带着没迁移完的库运行。从接入迁移之前的老版本（v0.3.2 及更早）升级时，第一次启动会先把旧库补齐到基线结构，不需要手工处理。
+The database schema is defined by the migration files embedded in the backend image. When a new backend version starts, it first applies any pending migrations and only then starts serving. If a migration fails, the process exits and the log shows the SQL error, so it never runs against a half-migrated database. When upgrading from a version before migrations were introduced (v0.3.2 and earlier), the first start brings the old database up to the baseline schema automatically.
 
-推荐用部署目录里的 `update.sh` 升级（`deploy.sh` 部署时已下载；也可以 `curl -fsSL https://raw.githubusercontent.com/zaylora/video-canvas/master/scripts/update.sh -o update.sh`）：
+The recommended way to upgrade is the `update.sh` script in your deployment directory (`deploy.sh` downloads it; you can also run `curl -fsSL https://raw.githubusercontent.com/zaylora/video-canvas/master/scripts/update.sh -o update.sh`):
 
 ```bash
-./update.sh               # 升级到 GitHub 上最新的正式版本
-./update.sh --tag 0.4.0   # 升级或回退到指定版本
+./update.sh               # Upgrade to the latest release on GitHub
+./update.sh --tag 0.4.0   # Upgrade or roll back to a specific version
 ```
 
-它依次执行：改 `IMAGE_TAG` → 取目标版本的 compose 文件 → 拉镜像 → **备份数据库**到 `backups/`（保留最近 3 份）→ 重建 → 等 `/health` 报告目标版本。任何一步失败都会自动退回原来的版本；`./update.sh --help` 查看全部选项。`IMAGE_TAG=latest` 的部署无法确认版本、也无法自动回退，建议改成具体版本号。
+It runs these steps in order: update `IMAGE_TAG` → fetch the Compose file for the target version → pull images → **back up the database** to `backups/` (keeping the latest 3) → recreate containers → wait until `/health` reports the target version. If any step fails, it rolls back to the original version automatically. Run `./update.sh --help` for all options. Deployments using `IMAGE_TAG=latest` cannot confirm the version or roll back automatically, so pin a specific version instead.
 
-不用脚本时，先手动备份（迁移只向前，没有自动回滚），再把 `.env` 里的 `IMAGE_TAG` 改成目标版本，执行 `docker compose pull && docker compose up -d`：
+Without the script, back up manually first (migrations only go forward and are never rolled back automatically), then change `IMAGE_TAG` in `.env` to the target version and run `docker compose pull && docker compose up -d`:
 
 ```bash
 docker compose exec -T postgres pg_dump -U postgres -Fc video_canvas > backup-$(date +%Y%m%d%H%M).dump
 ```
 
-### 后台一键升级（可选）
+### One-click upgrades from the admin console (optional)
 
-启用后，超级管理员可以在后台「系统设置 → 版本与升级」里点按钮升级或回退，流程和 `update.sh` 完全相同（它就是在 updater 容器里执行 `update.sh`）。updater 挂载 docker.sock，**等同服务器 root 权限**，所以默认不启动：
+Once enabled, a super admin can upgrade or roll back with a button under **System settings → Version and upgrades** (「系统设置 → 版本与升级」). The process is exactly the same as `update.sh`, because it runs `update.sh` inside the updater container. The updater mounts `docker.sock`, **which is equivalent to root access on the server**, so it does not start by default:
 
 ```bash
-# 在部署目录执行；deploy.sh 新部署的 .env 里已经有 UPDATER_TOKEN，老部署先补一行
+# Run in the deployment directory. New deployments from deploy.sh already have UPDATER_TOKEN in .env; for older deployments, add it first
 grep -q '^UPDATER_TOKEN=' .env || echo "UPDATER_TOKEN=$(openssl rand -hex 32)" >> .env
-docker compose up -d                      # 让 backend 读到 token
-docker compose --profile updater up -d    # 启动 updater
+docker compose up -d                      # Let the backend pick up the token
+docker compose --profile updater up -d    # Start the updater
 ```
 
-- updater 必须在宿主机的部署目录里启动：它把当前目录挂载为 `/deploy`。
-- 一键升级只能升到后台检查到的最新正式版本；回退只能退到最近一次一键升级之前的版本。部署用 `IMAGE_TAG=latest` 时不能一键升级。
-- 升级时 updater 自己不会被重建；要升级 updater 本身，在部署目录再执行一次 `docker compose --profile updater up -d`。
-- 停用：`docker compose --profile updater rm -sf updater`。
+- Start the updater from the deployment directory on the host: it mounts the current directory as `/deploy`.
+- One-click upgrades only go to the latest release the console has found, and rollbacks only go back to the version before the most recent one-click upgrade. One-click upgrades are unavailable when the deployment uses `IMAGE_TAG=latest`.
+- The updater does not recreate itself during an upgrade. To upgrade the updater itself, run `docker compose --profile updater up -d` again in the deployment directory.
+- To disable it: `docker compose --profile updater rm -sf updater`.
 
-### 画布实时协作（内测）
+### Real-time canvas collaboration (beta)
 
-站点默认允许开启实时协作。后台一键升级到支持此默认值的版本后，画布所有者可以从画布菜单逐张开启。
+Real-time collaboration can be turned on by default. After a one-click upgrade to a version with this default, canvas owners can enable it canvas by canvas from the canvas menu.
 
-在部署目录的 `.env` 设置 `APP_CANVAS_COLLABORATION_ENABLED=false` 并执行 `docker compose up -d backend`，可停止开启更多画布。已开启的画布仍可协同编辑。要结束某张画布的协作，由所有者选择「关闭协作」，系统按最后确认版本恢复个人编辑，已有共享成员仍可查看。
+To stop more canvases from enabling it, set `APP_CANVAS_COLLABORATION_ENABLED=false` in the deployment directory's `.env` and run `docker compose up -d backend`. Canvases that already have it enabled can still be edited together. To end collaboration on a canvas, the owner chooses "Turn off collaboration" (「关闭协作」); the canvas goes back to single-owner editing from the last confirmed version, and existing members can still view it.
 
-### Agent 服务
+### Agent service
 
-画布 Agent 是独立的常驻服务（`agent` 容器，镜像 `video-canvas-agent`，Pi Durable + SQLite），**默认随 Compose 一起启动**：
+The canvas Agent is a separate long-running service (the `agent` container, image `video-canvas-agent`, Pi Durable + SQLite) and **starts with Compose by default**:
 
-- 会话、运行、审批、事件和对话历史都在 agent 容器自己的数据里（`agent_data` 卷）；backend 负责登录校验、反向代理前端的接口，并提供平台能力（画布读写、模型代理和计费、生成任务、素材）；
-- 服务重启后没跑完的运行，停机时间不超过 `AGENT_RESUME_WINDOW_SECONDS`（默认 300 秒）会自动续跑，界面显示「恢复中」，超过就标为「已中断」由用户点「继续」。backend 重启不影响运行；
-- 可以单独发版、跟上 Pi 的更新；backend 镜像里没有 Node。
+- Sessions, runs, approvals, events and conversation history live in the agent container's own data (the `agent_data` volume). The backend checks logins, reverse-proxies the frontend's requests, and provides platform capabilities (canvas reads and writes, model proxying and billing, generation tasks, assets).
+- If the service restarts with runs still in progress, runs resume automatically when the downtime is no longer than `AGENT_RESUME_WINDOW_SECONDS` (300 seconds by default), and the UI shows them as resuming. Beyond that, they are marked as interrupted and the user can continue them. Restarting the backend does not affect runs.
+- It can be released on its own schedule and keep up with Pi updates. The backend image does not include Node.
 
-只在 compose 内网提供服务，不对外开放任何端口。backend 和 agent 之间用同一个服务令牌（`.env` 里的 `AGENT_SERVICE_TOKEN`）互相认，令牌是唯一的凭据，请当作密码保管。**`deploy.sh` 新部署时会生成它；`update.sh`（包括后台一键升级）从没有独立 Agent 服务的旧版本升上来时，发现 `.env` 里没有就自动生成一个**（已有的不会动）。
+The service is only reachable inside the Compose network and exposes no ports. The backend and the agent authenticate each other with a shared service token (`AGENT_SERVICE_TOKEN` in `.env`). The token is the only credential, so treat it like a password. **`deploy.sh` generates it for new deployments, and `update.sh` (including one-click upgrades) generates one when upgrading from a version without the separate Agent service and `.env` does not have it yet.** An existing token is never changed.
 
-- **确认生效**：`docker compose ps` 里有 `agent` 且状态是 healthy；backend 启动日志里有「画布 Agent 平台 API 已启动」。agent 的健康检查还包含一项自检：它启动后会向 backend 核对「对外 ID 的编码密钥」是否一致，**不一致时报 unhealthy**（一键升级会因此自动回退），日志里会说明怎么改。backend 默认使用镜像里配置文件的 `id_key`，agent 的 `AGENT_ID_KEY` 默认也是 `id_key`；只有你改过 backend 的密钥才需要在 `.env` 里同步设 `AGENT_ID_KEY`。
-- **不用 Agent**：`.env` 里设 `APP_AGENT_ENABLED=false`，画布里的 Agent 会提示「暂不可用」（agent 容器仍会启动，空闲时几乎不占资源）。还要在后台「AI 配置」里发布 agent 类型的模型才有可用模型。
-- **旧会话不会迁移**：从旧版本（Agent 跑在 backend 容器里）升上来之后，画布上看到的是 agent 服务里的新会话；之前保存在 backend 数据库里的旧会话不再显示（数据还在，后台的运行记录、导出和统计仍可查旧运行）。
-- **后台的「运行记录」、导出、统计**：新的运行和旧的运行在同一个列表里；新的运行比实际结束晚几秒（最多约 10 秒）出现在列表里，评价和撤销之后摘要也是这样更新。
-- **Gemini 工具调用 ID**：原始 ID 内含 `thoughtSignature`，可能长达数千字符，保留在 Agent 的 Pi 对话历史供下一次模型请求使用；发给 backend 的工具记录、画布改动和运行时间线只用确定性的短关联 ID（最多 64 字符）。审批内部仍保留原始 ID 以便恢复对话，导出的审批 ID 使用短关联 ID；不要截断原始 ID 或拿关联 ID 代替写工具的幂等键。
-- **重启 agent 容器**：没跑完的运行按上面的窗口续跑。停止时服务有最多 30 秒收尾，不会中止运行。
-- 现在只支持**一个** agent 容器：不要把它扩成多副本（SQLite 单写者）。`agent_data` 是本地卷，不要换成网络盘。
-- agent 容器不访问 Postgres、不持有任何渠道密钥；模型调用（含计费）、画布读写、生成任务、素材都经 backend。
+- **Check that it is running**: `docker compose ps` shows `agent` as healthy, and the backend start-up log contains 「画布 Agent 平台 API 已启动」 ("canvas Agent platform API started"). The agent's health check also includes a self-check: after starting, it confirms with the backend that the external-ID encoding key matches. **If it does not match, the agent reports unhealthy** (which makes a one-click upgrade roll back automatically), and the log explains how to fix it. The backend uses `id_key` from the configuration file in its image by default, and the agent's `AGENT_ID_KEY` also defaults to `id_key`. You only need to set `AGENT_ID_KEY` in `.env` if you changed the backend's key.
+- **Running without the Agent**: set `APP_AGENT_ENABLED=false` in `.env`. The Agent in the canvas then says it is unavailable (the agent container still starts and uses almost no resources when idle). The Agent also needs an agent-type model published under **AI configuration** (「AI 配置」) in the admin console before any model is available.
+- **Old sessions are not migrated**: after upgrading from a version where the Agent ran inside the backend container, the canvas shows new sessions from the agent service. Old sessions stored in the backend database are no longer shown (the data is still there, and old runs remain visible in the admin console's run records, exports and statistics).
+- **Run records, exports and statistics in the admin console**: new and old runs appear in the same list. New runs show up a few seconds after they actually end (up to about 10 seconds), and summaries update the same way after ratings and undos.
+- **Gemini tool call IDs**: the original ID contains `thoughtSignature` and can be thousands of characters long. It is kept in the Agent's Pi conversation history for the next model request. Tool records, canvas changes and run timelines sent to the backend only use a deterministic short correlation ID (at most 64 characters). Approvals keep the original ID internally so the conversation can be restored, while exported approval IDs use the short correlation ID. Do not truncate the original ID, and do not use the correlation ID in place of a write tool's idempotency key.
+- **Restarting the agent container**: unfinished runs resume within the window above. On shutdown, the service has up to 30 seconds to wrap up and does not abort runs.
+- Only **one** agent container is supported. Do not scale it to multiple replicas (SQLite has a single writer). `agent_data` is a local volume; do not move it to network storage.
+- The agent container does not access Postgres and holds no channel keys. Model calls (including billing), canvas reads and writes, generation tasks and assets all go through the backend.
 
-**升级与备份**
+**Upgrades and backups**
 
-`update.sh`（包括后台一键升级）除了 Postgres 的 `pre-<版本>-<时间>.dump`，还会**在线**备份 agent 的数据到 `backups/pre-<版本>-<时间>.agent.sqlite`：不用停机、不打断运行，用目标版本的镜像读 `agent_data` 卷，备份完做完整性检查，两种备份各保留最近 `--keep-backups` 份。**备份失败会中止升级**（服务保持原样）；卷里还没有数据（第一次升级到有 Agent 服务的版本）时不算失败。Agent 的数据只向前升级（迁移只新增），所以升级前备份。
+Besides the Postgres dump `pre-<version>-<time>.dump`, `update.sh` (including one-click upgrades) also backs up the agent's data **online** to `backups/pre-<version>-<time>.agent.sqlite`. It needs no downtime and does not interrupt runs: it reads the `agent_data` volume with the target version's image and runs an integrity check after the backup. Both kinds of backup keep the latest `--keep-backups` copies. **A failed backup stops the upgrade** (services stay as they were). An empty volume (the first upgrade to a version with the Agent service) does not count as a failure. Agent data only migrates forward (migrations only add things), so back it up before upgrading.
 
-升级失败会自动退回旧版本。如果新版本已经升级过 agent 的数据、旧镜像因此拒绝启动（日志里是「数据库的版本 N 比当前代码新」），`update.sh` 会报「需要人工处理」并指出备份文件：换回新版镜像，或按下面的步骤恢复。
+A failed upgrade rolls back to the old version automatically. If the new version has already upgraded the agent's data and the old image therefore refuses to start (the log says 「数据库的版本 N 比当前代码新」, "database version N is newer than the current code"), `update.sh` reports that manual action is needed and points to the backup file. Either switch back to the new image, or restore with the steps below.
 
-**恢复 agent 的数据**（在部署目录执行；先停 agent，恢复后再起）：
+**Restoring the agent's data** (run in the deployment directory; stop the agent first and start it again after restoring):
 
 ```bash
 docker compose stop agent
 docker compose run --rm --no-deps -T --entrypoint sh agent -c \
   'rm -f /data/agent.sqlite /data/agent.sqlite-wal /data/agent.sqlite-shm && cat > /data/agent.sqlite' \
-  < backups/pre-0.4.0-20261026120000.agent.sqlite      # 换成要恢复的备份文件
+  < backups/pre-0.4.0-20261026120000.agent.sqlite      # Replace with the backup file to restore
 docker compose up -d agent
 ```
 
-手动备份（随时可以做，服务不停）：
+Manual backup (can be done at any time without stopping the service):
 
 ```bash
 docker compose run --rm --no-deps -T --entrypoint sh agent -c \
   'AGENT_DB_PATH=/data/agent.sqlite node dist/backup-cli.js /tmp/b.sqlite 1>&2 && cat /tmp/b.sqlite' > backups/manual-$(date +%Y%m%d%H%M%S).agent.sqlite
 ```
 
-**从旧版本升级后回退到旧版本**：用 `update.sh --tag <旧版本>` 回退镜像即可，旧版本的 Agent 跑在 backend 容器里，看到的是 backend 数据库里的旧会话；agent 服务里的新会话留在 `agent_data` 卷里（再升级回来还在）。**没跑完的新运行在退回时不会自动续跑**，退回前先等它们结束。想彻底清掉 agent 的数据：`docker compose down` 后 `docker volume rm <项目名>_agent_data`（先确认已备份）。
+**Rolling back after upgrading from an old version**: roll back the images with `update.sh --tag <old version>`. In the old version, the Agent runs inside the backend container and shows the old sessions from the backend database. New sessions from the agent service stay in the `agent_data` volume (they are still there if you upgrade again). **Unfinished new runs do not resume after rolling back**, so wait for them to finish first. To remove the agent's data completely, run `docker compose down` and then `docker volume rm <project name>_agent_data` (make sure you have a backup first).
 
-**已知限制**：agent 的事件和会话目前没有保留期清理，数据只增不减，按用量规划 `agent_data` 卷的大小；备份文件也会随之变大。
+**Known limitation**: agent events and sessions are not yet cleaned up after a retention period, so the data only grows. Size the `agent_data` volume for your usage; backup files grow along with it.
 
-### 联网工具与搜索（可选）
+### Web tools and search (optional)
 
-画布 Agent 通过自己管理的 pi-web-access MCP 子进程查资料、读网页（`web_search`、`web_fetch`），使用 `get_search_content` 分页读取完整内容。联网请求不再经过 backend；平台仍决定本轮是否提供联网工具，所有调用沿用 Agent 的时间线、取消和步数限制。画布每个运行片段最多搜索或抓取 20 次，后台模式不限，分页读取缓存不占联网次数。网页只作为不可信资料，不执行其中的指令。
+The canvas Agent looks things up and reads web pages (`web_search`, `web_fetch`) through a pi-web-access MCP subprocess that it manages itself, and uses `get_search_content` to read full content page by page. Web requests no longer go through the backend. The platform still decides whether web tools are offered in each turn, and every call follows the Agent's timeline, cancellation and step limits. Each canvas run segment can search or fetch at most 20 times; the Agent assistant in the admin console has no limit, and reading cached pages does not count. Web pages are treated as untrusted material, and instructions in them are never followed.
 
-- **开关**：默认开启；`.env` 里设 `APP_AGENT_WEB_ENABLED=false` 可以关闭，关闭后模型看不到这两个工具。
-- **搜索源**：缺省可使用 Exa 的公开免 Key MCP，会限流。生产环境建议在 `.env` 配置独立的 `EXA_API_KEY`、`BRAVE_API_KEY` 或 `TAVILY_API_KEY`，Compose 只传给 Agent；也支持 `FIRECRAWL_API_KEY`。这些凭据不会传入模型提示词。配置变化后重新创建 Agent 容器。
-- **抓取**：优先请求网站提供的 Markdown，再提取 HTML 正文；不启用浏览器 Cookie、GitHub 克隆、视频或 PDF。第三方托管正文抓取兜底关闭。
-- **自部署搜索**：`APP_AGENT_SEARXNG_URL` 同时映射为子进程的 `SEARXNG_BASE_URL`。插件仍校验该地址的出站策略；默认 Compose 的 `http://searxng:8080` 解析到私网，不能直接沿用旧 Go 端的可信内网例外。当前优先使用独立搜索 Key；自部署端点需单独验证，不能通过广泛放行内网来绕过检查。平台联网开关仍使用 `APP_AGENT_WEB_ENABLED`。
-- **隔离与资源**：每个用户会话独立 MCP 进程与配置目录，位于 Agent 数据卷的 `web-access/`。最多保留 8 个进程，空闲超过 15 分钟回收；进程回收、故障或服务重启后，旧 responseId 可能失效，需要重新读取网页。超过容量时优先回收空闲进程，全忙时返回稍后重试。付费请求中断后不自动重放。
-- **开发代理**：仅本地开发 Compose 设置 `AGENT_WEB_ALLOW_FAKE_IP=true`，放行代理使用的 `198.18.0.0/15`；生产默认关闭，其他内网地址仍受插件出站检查限制。
-- 搜索词会发给第三方。系统提示词要求 Agent 不要把未公开的剧本、台词放进搜索词；有保密要求的部署请关闭联网。
+- **Switch**: on by default. Set `APP_AGENT_WEB_ENABLED=false` in `.env` to turn it off; the model then does not see these tools.
+- **Search providers**: by default, Exa's public keyless MCP can be used, but it is rate-limited. In production, configure your own `EXA_API_KEY`, `BRAVE_API_KEY` or `TAVILY_API_KEY` in `.env`; Compose passes them only to the Agent. `FIRECRAWL_API_KEY` is also supported. These credentials are never included in model prompts. Recreate the Agent container after changing the configuration.
+- **Fetching**: the Agent first asks the site for Markdown, then extracts the HTML body. Browser cookies, GitHub cloning, video and PDF are not enabled. The fallback to third-party hosted content extraction is off.
+- **Self-hosted search**: `APP_AGENT_SEARXNG_URL` is also mapped to the subprocess's `SEARXNG_BASE_URL`. The plugin still checks the outbound policy for that address. The default Compose address `http://searxng:8080` resolves to a private network, so the trusted-intranet exception from the old Go implementation does not carry over. For now, a dedicated search key is preferred; a self-hosted endpoint needs separate verification and must not bypass the check by opening up the intranet broadly. The platform web switch is still `APP_AGENT_WEB_ENABLED`.
+- **Isolation and resources**: each user session has its own MCP process and configuration directory, under `web-access/` in the Agent data volume. At most 8 processes are kept, and processes idle for more than 15 minutes are reclaimed. After a process is reclaimed or fails, or the service restarts, old response IDs may no longer work and the page needs to be read again. When capacity is reached, idle processes are reclaimed first; if all are busy, the Agent is told to retry later. Interrupted paid requests are not replayed automatically.
+- **Development proxy**: only the local development Compose file sets `AGENT_WEB_ALLOW_FAKE_IP=true`, which allows the `198.18.0.0/15` range used by proxies. It is off in production, and other private addresses remain subject to the plugin's outbound check.
+- Search terms are sent to third parties. The system prompt tells the Agent not to put unpublished scripts or dialogue into search terms. Turn web access off for deployments with confidentiality requirements.
 
-查看迁移状态（只读）：
+Check migration status (read-only):
 
 ```bash
 docker compose run --rm --no-deps backend migrate status
 ```
 
-退回旧版本镜像时，如果新版本已经执行过迁移，旧程序会拒绝启动并提示「数据库已执行过本程序没有的迁移」。确认那些迁移只是新增表或列（向后兼容）后，可以设置 `APP_DATABASE_ALLOW_NEWER_SCHEMA=true` 让旧版本照常运行；否则用升级前的备份恢复：
+When rolling back to an older image after the new version has already applied migrations, the old program refuses to start with the message 「数据库已执行过本程序没有的迁移」 ("the database has migrations this program does not know about"). If you have confirmed that those migrations only add tables or columns (backward compatible), set `APP_DATABASE_ALLOW_NEWER_SCHEMA=true` to let the old version run normally. Otherwise, restore from the backup taken before the upgrade:
 
 ```bash
 docker compose stop backend plugin-runner

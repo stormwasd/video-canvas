@@ -78,3 +78,16 @@ describe("describeReturn：回跳页按订单状态给用户的提示", () => {
     expect(d.detail.length).toBeGreaterThan(0);
   });
 });
+
+test("支付回跳按英文界面显示订单状态", async () => {
+  const { default: i18n } = await import("i18next");
+  const previous = i18n.language;
+  try {
+    await i18n.changeLanguage("en-US");
+    expect(describeReturn(order({ status: "credited" })).title).toBe(
+      "Payment successful. 10,500 credits added",
+    );
+  } finally {
+    await i18n.changeLanguage(previous);
+  }
+});

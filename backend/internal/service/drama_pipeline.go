@@ -215,7 +215,7 @@ func (s *DramaService) executeDrama(ctx context.Context, run *dramaRun) (*dramaR
 	case "storyboard":
 		return s.runStoryboard(ctx, run, vars, selected)
 	default:
-		err = errcode.ErrInvalidParams.WithMsg("不支持的流水线步骤")
+		err = errcode.ErrInvalidParams.WithText("errors.drama.unsupportedStep", "不支持的流水线步骤", nil)
 	}
 	return result, err
 }
@@ -251,7 +251,7 @@ func (s *DramaService) runBreakdown(ctx context.Context, run *dramaRun, vars map
 func (s *DramaService) runAssetPrompts(ctx context.Context, run *dramaRun, vars map[string]any) (*dramaResult, error) {
 	var assets []DramaCanvasAsset
 	if e := json.Unmarshal(run.job.InputJSON, &assets); e != nil || len(assets) == 0 {
-		return nil, errcode.ErrDramaStepNotReady.WithMsg("没有待生成提示词的新资产")
+		return nil, errcode.ErrDramaStepNotReady.WithText("errors.drama.missingAssetPrompts", "没有待生成提示词的新资产", nil)
 	}
 	if s.canvas == nil {
 		return nil, errcode.ErrInternal
@@ -267,7 +267,7 @@ func (s *DramaService) runAssetPrompts(ctx context.Context, run *dramaRun, vars 
 	}
 	result := &dramaResult{cost: cp.Cost}
 	if len(cp.Filtered) > 0 {
-		result.failure = errcode.ErrDramaContentFiltered.WithMsg(filteredMessage(cp.Filtered))
+		result.failure = filteredError(cp.Filtered)
 	}
 	return result, nil
 }

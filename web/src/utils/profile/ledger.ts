@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import type { LedgerItemDto, LedgerPageSize, LedgerType } from "@/api/me/type";
 
 /** 每页条数的可选值，后端只接受这三档 */
@@ -11,12 +12,24 @@ const MAX_PAGE_SLOTS = 7;
 
 /** 流水类型的中文名 */
 export const LEDGER_TYPE_LABEL: Record<LedgerType, string> = {
-  initial: "初始积分",
-  freeze: "冻结",
-  settle: "生成结算",
-  refund: "解冻退回",
-  admin_adjust: "管理员调整",
-  recharge: "充值",
+  get initial() {
+    return i18n.t("profile:initial");
+  },
+  get freeze() {
+    return i18n.t("profile:freeze");
+  },
+  get settle() {
+    return i18n.t("profile:settle");
+  },
+  get refund() {
+    return i18n.t("profile:refund");
+  },
+  get admin_adjust() {
+    return i18n.t("profile:admin_adjust");
+  },
+  get recharge() {
+    return i18n.t("profile:recharge");
+  },
 };
 
 /** 页码条里的一项：页码或省略号 */
@@ -87,9 +100,9 @@ export function ledgerAmount(item: Pick<LedgerItemDto, "type" | "amount">): {
   const abs = Math.abs(item.amount);
   switch (item.type) {
     case "freeze":
-      return { text: `冻结 ${abs}`, tone: "muted" };
+      return { text: i18n.t("profile:freezeAmount", { amount: abs }), tone: "muted" };
     case "refund":
-      return { text: `解冻 ${abs}`, tone: "muted" };
+      return { text: i18n.t("profile:refundAmount", { amount: abs }), tone: "muted" };
     case "settle":
       return { text: `−${abs}`, tone: "default" };
     case "initial":
@@ -109,12 +122,12 @@ export function ledgerAmount(item: Pick<LedgerItemDto, "type" | "amount">): {
  * @returns 副标题文案，以及它是不是管理员备注
  */
 export function ledgerSubtitle(item: LedgerItemDto): { text: string; note: boolean } {
-  if (item.taskId) return { text: `任务 #${item.taskId}`, note: false };
-  if (item.agentCallId) return { text: "Agent 对话", note: false };
+  if (item.taskId) return { text: i18n.t("profile:task", { id: item.taskId }), note: false };
+  if (item.agentCallId) return { text: i18n.t("profile:agentChat"), note: false };
   // 管理员调整和充值的备注都是后端写好的整句（充值写着金额和订单号），按纯文本一行截断、悬停看全文
   if (item.type === "admin_adjust" || item.type === "recharge")
     return { text: item.note, note: true };
-  if (item.type === "initial") return { text: "注册赠送", note: false };
+  if (item.type === "initial") return { text: i18n.t("profile:signupBonus"), note: false };
   // 其余带备注的流水（如片场转写：「片场转写 · 第 1 集片段 01 · H3」）也是后端写好的整句
   if (item.note) return { text: item.note, note: true };
   return { text: "", note: false };

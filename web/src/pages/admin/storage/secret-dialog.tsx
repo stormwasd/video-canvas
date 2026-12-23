@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -57,6 +58,7 @@ function SecretBody({
   onClose: () => void;
   onReplaced: (view: StorageView) => void;
 }) {
+  const { t } = useTranslation("admin");
   const aliveRef = useAliveRef();
   const meta = PROVIDER_META[storage.provider as CloudProvider];
   const [accessKeyId, setAccessKeyId] = useState("");
@@ -73,7 +75,7 @@ function SecretBody({
     try {
       const view = await replaceStorageSecret(storage.id, body);
       if (!aliveRef.current) return;
-      toast.success("凭证已替换，新凭证测试通过");
+      toast.success(t("storage.credentialsReplaced"));
       onReplaced(view);
       onClose();
     } catch {
@@ -92,9 +94,9 @@ function SecretBody({
       }}
     >
       <DialogHeader>
-        <DialogTitle>替换凭证</DialogTitle>
+        <DialogTitle>{t("storage.replaceCredentials")}</DialogTitle>
         <DialogDescription>
-          存储 <b>{storage.name}</b>
+          {t("storage.storage")} <b>{storage.name}</b>
         </DialogDescription>
       </DialogHeader>
       <FormField label={meta.keyLabel} htmlFor="storage-new-key" required>
@@ -122,11 +124,11 @@ function SecretBody({
       </FormField>
       <DialogFooter>
         <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
-          取消
+          {t("storage.cancel")}
         </Button>
         <Button type="submit" disabled={!ready || busy}>
           {busy && <Loader2 className="animate-spin" />}
-          测试并替换
+          {t("storage.testAndReplace")}
         </Button>
       </DialogFooter>
     </form>

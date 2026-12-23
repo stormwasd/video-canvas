@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Tag } from "@/components/admin-ui/tag";
 import {
   StepList,
@@ -18,6 +19,7 @@ import type { ProbeState } from "./use-storage-probe";
  * @param withDirect 勾选了浏览器直传：提示这一步无法在这里验证
  */
 export function ProbePanel({ state, withDirect }: { state: ProbeState; withDirect: boolean }) {
+  const { t } = useTranslation("admin");
   if (state.kind === "idle") return null;
   if (state.kind === "running") {
     return (
@@ -25,7 +27,7 @@ export function ProbePanel({ state, withDirect }: { state: ProbeState; withDirec
         <StepList>
           <StepListItem status="running">
             <StepListIcon status="running" />
-            <StepListName>正在测试连接…</StepListName>
+            <StepListName>{t("storage.testing")}</StepListName>
           </StepListItem>
         </StepList>
       </div>
@@ -36,10 +38,12 @@ export function ProbePanel({ state, withDirect }: { state: ProbeState; withDirec
   return (
     <div className="rounded-lg border p-3" data-slot="probe-panel">
       <div className="mb-2 flex items-center gap-2 text-sm font-medium">
-        测试结果
+        {t("storage.testResult")}
         <Tag tone={summary.tone}>{summary.text}</Tag>
         {state.source === "saved" && (
-          <span className="text-muted-foreground text-xs font-normal">使用已保存的配置</span>
+          <span className="text-muted-foreground text-xs font-normal">
+            {t("storage.usesSaved")}
+          </span>
         )}
       </div>
       <StepList>
@@ -48,8 +52,8 @@ export function ProbePanel({ state, withDirect }: { state: ProbeState; withDirec
             <StepListIcon status={step.status} />
             <StepListName>
               {step.index}. {step.name}
-              {step.status === "skipped" && "（已跳过）"}
-              {step.status === "notrun" && "（未执行）"}
+              {step.status === "skipped" && t("storage.skipped")}
+              {step.status === "notrun" && t("storage.notRun")}
             </StepListName>
             {step.durationText && <StepListDuration>{step.durationText}</StepListDuration>}
             {step.issue && (
@@ -59,7 +63,7 @@ export function ProbePanel({ state, withDirect }: { state: ProbeState; withDirec
                   {step.issue.hint && <div className="mt-0.5">{step.issue.hint}</div>}
                   {step.issue.raw && (
                     <details className="text-muted-foreground mt-1">
-                      <summary className="cursor-pointer">原始错误</summary>
+                      <summary className="cursor-pointer">{t("storage.rawError")}</summary>
                       <code className="font-mono break-all whitespace-pre-wrap">
                         {step.issue.raw}
                       </code>
@@ -72,7 +76,7 @@ export function ProbePanel({ state, withDirect }: { state: ProbeState; withDirec
         ))}
       </StepList>
       {withDirect && (
-        <p className="text-muted-foreground mt-2 text-xs">浏览器直传未验证，请确认桶已配置 CORS</p>
+        <p className="text-muted-foreground mt-2 text-xs">{t("storage.unverifiedDirectUpload")}</p>
       )}
     </div>
   );

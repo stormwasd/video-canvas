@@ -156,12 +156,13 @@ function describeRefInput(input: Record<string, unknown>): string {
 function formatSubmittedItems(items: GenerateItem[]): string {
   const lines: string[] = [];
   for (const item of items) {
+    const target = item.node_id ? `节点 ${item.node_id}：` : "";
     if (item.task) {
       lines.push(
-        `+ 节点 ${item.node_id || "-"}：任务 ${item.task.task_ref || item.task.id}（${item.task.status}，冻结 ${item.task.credits} 积分）`,
+        `+ ${target}任务 ${item.task.task_ref || item.task.id}（${item.task.status}，冻结 ${item.task.credits} 积分）`,
       );
     } else if (item.error) {
-      lines.push(`! 节点 ${item.node_id || "-"}：失败 ${item.error.status} ${item.error.message}`);
+      lines.push(`! ${target}失败 ${item.error.status} ${item.error.message}`);
     }
   }
   return lines.length ? lines.join("\n") : "（没有提交任何任务）";
@@ -195,10 +196,7 @@ function requiredFiledImages(flags: Flags, kind: string): string[] {
   return unique;
 }
 
-/**
- * 提交一次生成。产物回填由画布负责：任务已经绑在节点上，打开画布时按节点拉取生成记录并落到节点，
- * 与在网页上点生成是同一条链路——CLI 不自己改节点，也就不会和画布里的编辑抢版本。
- */
+/** 仅绑定画布和节点的任务由服务端回填产物。CLI 不修改节点。 */
 export async function generate(ctx: Ctx, args: Args): Promise<void> {
   const kind = args.positional[0];
   const usage =
@@ -282,6 +280,7 @@ export async function generate(ctx: Ctx, args: Args): Promise<void> {
     );
   }
 
+  const temporaryNote = "临时任务的生成结果不回填画布。";
   if (!wait) {
     emit(
       ctx,
@@ -289,7 +288,10 @@ export async function generate(ctx: Ctx, args: Args): Promise<void> {
       [
         formatSubmittedItems(items),
         "",
-        "任务已提交；完成后产物由服务端写回节点，不需要打开画布。看进度：task get <id>；要在这里等：加 --wait。",
+        node === undefined
+          ? "任务已提交。" + temporaryNote
+          : "任务已提交，生成成功后产物会自动写回节点，无需打开画布。",
+        "用 vc task get <任务号> 查看进度和结果，或用 vc task wait <任务号> 等待完成。",
       ].join("\n"),
     );
     return;
@@ -312,7 +314,7 @@ export async function generate(ctx: Ctx, args: Args): Promise<void> {
     (task) => TERMINAL_TASK_STATUSES.has(task.status) && task.status !== "succeeded",
   );
   if (!errored && !pending.length && !failed.length) {
-    emit(ctx, data, human);
+    emit(ctx, data, node === undefined ? [human, temporaryNote].join("\n") : human);
     return;
   }
 

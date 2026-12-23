@@ -1,4 +1,5 @@
 import type { PaymentProduct, PaymentProductRequest } from "@/api/admin/payment/type.d";
+import i18n from "i18next";
 
 import { fenToYuanInput, parseNonNegativeInt, parseYuanToFen } from "./money";
 
@@ -61,28 +62,29 @@ export const productToForm = (product: PaymentProduct): ProductFormValues => ({
 export function validateProductForm(values: ProductFormValues): ProductFormErrors {
   const errors: ProductFormErrors = {};
   const name = values.name.trim();
-  if (!name) errors.name = "请填写名称";
+  if (!name) errors.name = i18n.t("admin:payment.productNameRequired");
   else if (charCount(name) > PRODUCT_NAME_MAX)
-    errors.name = `名称不能超过 ${PRODUCT_NAME_MAX} 个字`;
+    errors.name = i18n.t("admin:payment.productNameTooLong", { max: PRODUCT_NAME_MAX });
 
   const fen = parseYuanToFen(values.price);
-  if (fen === null) errors.price = "请填写金额，最多两位小数";
-  else if (fen < 1) errors.price = "售价必须大于 0";
-  else if (fen > PRODUCT_PRICE_MAX_FEN) errors.price = "售价不能超过 1,000,000 元";
+  if (fen === null) errors.price = i18n.t("admin:payment.priceRequired");
+  else if (fen < 1) errors.price = i18n.t("admin:payment.pricePositive");
+  else if (fen > PRODUCT_PRICE_MAX_FEN) errors.price = i18n.t("admin:payment.priceTooHigh");
 
   const base = parseNonNegativeInt(values.base);
-  if (base === null) errors.base = "请填写基础积分（整数）";
-  else if (base < 1) errors.base = "基础积分必须大于 0";
-  else if (base > PRODUCT_CREDITS_MAX) errors.base = "基础积分太大";
+  if (base === null) errors.base = i18n.t("admin:payment.baseCreditsRequired");
+  else if (base < 1) errors.base = i18n.t("admin:payment.baseCreditsPositive");
+  else if (base > PRODUCT_CREDITS_MAX) errors.base = i18n.t("admin:payment.creditsTooHigh");
 
   if (values.bonus.trim() !== "") {
     const bonus = parseNonNegativeInt(values.bonus);
-    if (bonus === null) errors.bonus = "赠送积分必须是整数";
-    else if (bonus > PRODUCT_CREDITS_MAX) errors.bonus = "赠送积分太大";
+    if (bonus === null) errors.bonus = i18n.t("admin:payment.bonusCreditsInteger");
+    else if (bonus > PRODUCT_CREDITS_MAX)
+      errors.bonus = i18n.t("admin:payment.bonusCreditsTooHigh");
   }
 
   if (charCount(values.badge.trim()) > PRODUCT_BADGE_MAX)
-    errors.badge = `角标不能超过 ${PRODUCT_BADGE_MAX} 个字`;
+    errors.badge = i18n.t("admin:payment.badgeTooLong", { max: PRODUCT_BADGE_MAX });
   return errors;
 }
 

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Loader2, Stethoscope } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -104,6 +105,7 @@ export function StorageForm({
   onDirtyChange: (dirty: boolean) => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation("admin");
   const aliveRef = useAliveRef();
   const editing = !!storage;
   const readOnly = !canWrite;
@@ -187,7 +189,7 @@ export function StorageForm({
   const resync = async (conflict: boolean) => {
     const fresh = await refetch();
     if (!fresh || !aliveRef.current) return;
-    if (conflict) toast.warning("该存储刚被其他人修改，已刷新为最新内容，请确认后重新保存");
+    if (conflict) toast.warning(t("storage.conflict"));
     onConflict();
   };
 
@@ -200,9 +202,9 @@ export function StorageForm({
         ? await updateStorage(storage.id, buildUpdateBody(form, storage.version))
         : await createStorage(buildCreateBody(form));
       if (view.check && !view.check.ok) {
-        toast.warning("已保存，但测试未通过：修复前不能设为默认");
+        toast.warning(t("storage.savedTestFailed"));
       } else {
-        toast.success(storage ? "已保存" : "已创建。测试通过后可以设为默认");
+        toast.success(storage ? t("storage.saved") : t("storage.created"));
       }
       onDirtyChange(false);
       onSaved();
@@ -218,7 +220,11 @@ export function StorageForm({
   const draftFailed =
     probe.state.kind === "done" && probe.state.source === "draft" && !probe.state.result.ok;
   const errorCount = Object.keys(errors).length;
-  const title = readOnly ? "查看存储" : editing ? "编辑存储" : "新建存储";
+  const title = readOnly
+    ? t("storage.viewStorage")
+    : editing
+      ? t("storage.editStorage")
+      : t("storage.create");
 
   return (
     <>
@@ -234,16 +240,16 @@ export function StorageForm({
           if (!readOnly) void save();
         }}
       >
-        {readOnly && <ReadOnlyNotice what="修改存储配置" className="mb-5" />}
+        {readOnly && <ReadOnlyNotice what={t("storage.changeStorage")} className="mb-5" />}
         {submitted && errorCount > 0 && (
           <Notice tone="danger" className="mb-5">
-            {errorCount} 项需要修正
+            {t("storage.errorCount", { count: errorCount })}
           </Notice>
         )}
 
         <FormSection>
           <FormSectionHeader>
-            <FormSectionTitle>服务商</FormSectionTitle>
+            <FormSectionTitle>{t("storage.provider")}</FormSectionTitle>
           </FormSectionHeader>
           <ProviderPicker
             presets={presets}
@@ -258,7 +264,7 @@ export function StorageForm({
 
         <FormSection>
           <FormSectionHeader>
-            <FormSectionTitle>基本信息</FormSectionTitle>
+            <FormSectionTitle>{t("storage.general")}</FormSectionTitle>
           </FormSectionHeader>
           <LocationFields {...section} />
           {form.provider === "s3" && (
@@ -270,7 +276,7 @@ export function StorageForm({
 
         <FormSection>
           <FormSectionHeader>
-            <FormSectionTitle>访问凭证</FormSectionTitle>
+            <FormSectionTitle>{t("storage.credentials")}</FormSectionTitle>
           </FormSectionHeader>
           <CredentialFields
             {...section}
@@ -282,7 +288,7 @@ export function StorageForm({
 
         <FormSection>
           <FormSectionHeader>
-            <FormSectionTitle>访问方式</FormSectionTitle>
+            <FormSectionTitle>{t("storage.access")}</FormSectionTitle>
           </FormSectionHeader>
           <AccessFields {...section} />
         </FormSection>
@@ -305,17 +311,17 @@ export function StorageForm({
             onClick={() => void runTest()}
           >
             {testing ? <Loader2 className="animate-spin" /> : <Stethoscope />}
-            测试连接
+            {t("storage.testConnection")}
           </Button>
         )}
         <div className="ml-auto flex items-center gap-2">
           <Button type="button" variant="outline" onClick={onClose}>
-            {readOnly ? "关闭" : "取消"}
+            {readOnly ? t("storage.close") : t("storage.cancel")}
           </Button>
           {!readOnly && (
             <Button type="submit" form="storage-form" disabled={testing || saving}>
               {saving && <Loader2 className="animate-spin" />}
-              {draftFailed ? "仍然保存（不可设为默认）" : "保存"}
+              {draftFailed ? t("storage.forceSave") : t("storage.save")}
             </Button>
           )}
         </div>

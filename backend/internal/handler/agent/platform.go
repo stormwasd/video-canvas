@@ -15,6 +15,7 @@ import (
 	"video-canvas/internal/handler"
 	"video-canvas/internal/model"
 	"video-canvas/internal/pkg/errcode"
+	"video-canvas/internal/pkg/i18n"
 	"video-canvas/internal/pkg/idcodec"
 	"video-canvas/internal/pkg/logger"
 	"video-canvas/internal/pkg/response"
@@ -346,7 +347,7 @@ func (h *PlatformHandler) PrepareRun(c *gin.Context) {
 	if c.Request.ContentLength != 0 && !handler.BindJSON(c, &req) {
 		return
 	}
-	out, err := h.svc.PrepareRun(c.Request.Context(), rc, agentsvc.PrepareRequest{Message: req.Message, MaxSteps: req.MaxSteps})
+	out, err := h.svc.PrepareRun(c.Request.Context(), rc, agentsvc.PrepareRequest{Message: req.Message, MaxSteps: req.MaxSteps, Locale: i18n.FromRequest(c.Request)})
 	if err != nil {
 		response.Fail(c, err)
 		return

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { cn } from "@/lib/utils";
 
@@ -9,6 +10,7 @@ import { cn } from "@/lib/utils";
  * @param className 追加的样式，画布节点里要带上 nodrag 才不会点一下就拖动节点
  */
 export function TaskIdTag({ id, className }: { id?: string | null; className?: string }) {
+  const { t } = useTranslation("generation");
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
@@ -33,8 +35,8 @@ export function TaskIdTag({ id, className }: { id?: string | null; className?: s
   return (
     <button
       type="button"
-      title="点击复制任务 ID"
-      aria-label={`任务 ID ${id}，点击复制`}
+      title={t("taskId.copyTitle")}
+      aria-label={t("taskId.ariaLabel", { id })}
       onClick={() => void copy()}
       className={cn(
         "text-muted-foreground/80 hover:text-foreground grid max-w-full cursor-pointer text-[10px] leading-tight break-all outline-none focus-visible:underline",
@@ -42,9 +44,11 @@ export function TaskIdTag({ id, className }: { id?: string | null; className?: s
       )}
     >
       {/* 两段文字叠在同一格里，按钮尺寸由较高的那段定；复制后只切换可见性，不改行数，周围的内容不会跟着跳 */}
-      <span className={cn("col-start-1 row-start-1", copied && "invisible")}>任务 ID：{id}</span>
+      <span className={cn("col-start-1 row-start-1", copied && "invisible")}>
+        {t("taskId.label", { id })}
+      </span>
       <span aria-hidden className={cn("col-start-1 row-start-1", !copied && "invisible")}>
-        已复制任务 ID
+        {t("taskId.copied")}
       </span>
     </button>
   );

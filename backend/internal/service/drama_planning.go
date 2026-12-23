@@ -217,7 +217,7 @@ func expandPlanningRange(ctx context.Context, tx repository.DramaTx, p *model.Dr
 		end = p.UnitsTotal
 	}
 	if end < 1 || end > p.UnitsTotal {
-		return errcode.ErrInvalidParams.WithMsg("规划范围超出原文单元")
+		return errcode.ErrInvalidParams.WithText("errors.drama.planningRange", "规划范围超出原文单元", nil)
 	}
 	if p.Phase != "done" || end <= p.RangeEnd || p.SourceKind == "script" {
 		return errcode.ErrDramaPhase

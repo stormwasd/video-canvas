@@ -1,0 +1,204 @@
+{
+  "modes": {
+    "all": {
+      "label": "All-in-one",
+      "hint": "Builds, edits, and organizes the canvas your way, and requests generation when needed"
+    },
+    "script": {
+      "label": "Script writing",
+      "hint": "Writes only the script and dialogue; no shot breakdown, no image or video nodes"
+    },
+    "storyboard": {
+      "label": "Shot breakdown",
+      "hint": "Breaks the script into character and shot groups, with references connected"
+    },
+    "prompt": {
+      "label": "Prompt tuning",
+      "hint": "Only edits prompts on existing nodes; never adds or deletes"
+    }
+  },
+  "tools": {
+    "canvas_get_state": {
+      "label": "Read canvas",
+      "verb": "Read"
+    },
+    "canvas_apply_ops": {
+      "label": "Edit canvas",
+      "verb": "Edit"
+    },
+    "canvas_arrange": {
+      "label": "Arrange layout",
+      "verb": "Arrange"
+    },
+    "canvas_delete": {
+      "label": "Request deletion",
+      "verb": "Delete"
+    },
+    "canvas_inspect_image": {
+      "label": "View image",
+      "verb": "Image"
+    },
+    "plan_update": {
+      "label": "Update plan",
+      "verb": "Plan"
+    },
+    "show_card": {
+      "label": "Show card",
+      "verb": "Show"
+    },
+    "ask_user": {
+      "label": "Ask you",
+      "verb": "Ask"
+    },
+    "model_list": {
+      "label": "View available models",
+      "verb": "Models"
+    },
+    "generate_media": {
+      "label": "Request generation",
+      "verb": "Generate"
+    },
+    "task_get": {
+      "label": "Check task",
+      "verb": "Task"
+    },
+    "skill_search": {
+      "label": "Search skills",
+      "verb": "Skill"
+    },
+    "skill_read": {
+      "label": "Read skill",
+      "verb": "Skill"
+    },
+    "canvas_inspect_video": {
+      "label": "View video",
+      "verb": "Video"
+    },
+    "canvas_capture_frame": {
+      "label": "Capture video frame",
+      "verb": "Frame"
+    },
+    "web_search": {
+      "label": "Search the web",
+      "verb": "Search"
+    },
+    "web_fetch": {
+      "label": "Read web page",
+      "verb": "Web"
+    },
+    "codemode": {
+      "label": "Run script",
+      "verb": "Script"
+    },
+    "drama_read": {
+      "label": "Read short drama",
+      "verb": "Read"
+    },
+    "drama_update_outline": {
+      "label": "Edit outline",
+      "verb": "Outline"
+    },
+    "drama_update_episode": {
+      "label": "Edit script",
+      "verb": "Script"
+    },
+    "drama_update_segment": {
+      "label": "Edit clip",
+      "verb": "Clip"
+    },
+    "drama_run_job": {
+      "label": "Submit task",
+      "verb": "Submit"
+    }
+  },
+  "runStatus": {
+    "failed": {
+      "title": "Run failed",
+      "hint": "Try again with different wording"
+    },
+    "timeout": {
+      "title": "Run timed out",
+      "hint": "Continue, or try again with different wording"
+    },
+    "interrupted": {
+      "title": "Run interrupted",
+      "hint": "The service restarted or the run process exited. You can resume from where it stopped"
+    },
+    "budget_exhausted": {
+      "title": "This round's budget is used up",
+      "hint": "Add more budget to continue"
+    },
+    "step_limit": {
+      "title": "Reached this round's step limit",
+      "hint": "Continuing gives it another round of steps"
+    },
+    "canceled": {
+      "title": "Stopped",
+      "hint": "Unfinished plan items are kept; you can have it pick up where it left off"
+    },
+    "expired": {
+      "title": "Wait timed out",
+      "hint": "You didn't respond in time, so this round has ended"
+    }
+  },
+  "activity": {
+    "aborted": "Stopped",
+    "processed": "Worked",
+    "processedFor": "Worked {{seconds}}s",
+    "separator": ", ",
+    "repeated_one": "{{phrase}} {{count}} time",
+    "repeated_other": "{{phrase}} {{count}} times",
+    "andMore": "{{list}}, and more ({{count}} kinds)",
+    "phrase": {
+      "read": "read the canvas",
+      "edit": "edited the canvas",
+      "arrange": "arranged the layout",
+      "delete": "requested deletion",
+      "look": "viewed images",
+      "plan": "updated the plan",
+      "ask": "asked you a question",
+      "models": "checked available models",
+      "generate": "requested generation",
+      "task": "checked tasks",
+      "skill": "looked up skills",
+      "script": "ran a script",
+      "video": "viewed a video",
+      "frame": "captured a video frame",
+      "search": "searched the web",
+      "web": "read a web page",
+      "unknown": "used “{{verb}}”"
+    },
+    "adminPhrase": {
+      "admin_query": "queried admin records",
+      "admin_get_resource": "read an admin resource",
+      "admin_list_models": "viewed the model list",
+      "admin_get_model": "read a model config",
+      "admin_list_channels": "viewed channels",
+      "admin_get_pricing_settings": "read pricing settings",
+      "admin_quote_preview": "previewed prices",
+      "admin_propose_changes": "submitted a change request",
+      "admin_list_plugins": "viewed plugins",
+      "admin_get_plugin": "read plugin code",
+      "admin_plugin_check": "validated a plugin",
+      "admin_request_secret": "asked for a secret",
+      "admin_test_run": "requested a test run"
+    },
+    "repeated": "repeated"
+  },
+  "watch": {
+    "taskState": {
+      "running": "Generating",
+      "succeeded": "Done",
+      "failed": "Failed"
+    },
+    "queued": "All done · Agent continues after the current run",
+    "waiting": "Waiting on generation · {{settled}}/{{total}} done",
+    "titlePending": "⏸ Needs approval · ",
+    "noticeApproval": "{{name}}: Agent needs you to approve a generation batch",
+    "noticeSettled": "{{name}}: Generation finished, Agent is reviewing the results",
+    "failedCount_one": " · {{count}} failed",
+    "failedCount_other": " · {{count}} failed",
+    "stopWaiting": "Stop waiting"
+  },
+  "read": "read"
+}

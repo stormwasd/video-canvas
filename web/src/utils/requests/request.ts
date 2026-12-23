@@ -1,6 +1,8 @@
 import axios from "axios";
+import i18n from "i18next";
 import { toast } from "sonner";
 import type { AxiosInstance, AxiosResponse, InternalAxiosRequestConfig } from "axios";
+import { getCurrentLocale } from "@/i18n/current";
 import { parseCanvasVersions, stringifyCanvasVersions } from "../canvas/collaboration-version";
 import { clearSession } from "../storage/session";
 import { getToken } from "../storage/token";
@@ -130,6 +132,8 @@ instance.interceptors.request.use(
   (config) => {
     const token = getToken();
     if (token) config.headers.Authorization = `Bearer ${token}`;
+    // 后端按它返回对应语言的错误文案
+    config.headers.set("Accept-Language", getCurrentLocale());
     if (/^\/(?:canvas(?:\/|$)|agent\/|generation-tasks(?:\/|$))/.test(config.url ?? "")) {
       const transform = config.transformResponse;
       config.transformResponse = [
@@ -168,7 +172,7 @@ instance.interceptors.response.use(
     if (response.data.code !== 0) {
       return reject(
         new ApiError(
-          response.data.msg || "请求失败",
+          response.data.msg || i18n.t("common:request.failed"),
           response.data.code,
           response.status,
           response.data,
@@ -191,17 +195,17 @@ instance.interceptors.response.use(
       );
     }
     if (!axios.isAxiosError(error)) {
-      return reject(new ApiError("请求失败", "UNKNOWN_ERROR", 0));
+      return reject(new ApiError(i18n.t("common:request.failed"), "UNKNOWN_ERROR", 0));
     }
 
     const silent = error.config?.silent;
     if (error.code === "ECONNABORTED" || error.code === "ETIMEDOUT") {
-      return reject(new ApiError("请求超时", "TIMEOUT", 0), silent);
+      return reject(new ApiError(i18n.t("common:request.timeout"), "TIMEOUT", 0), silent);
     }
 
     const response = error.response;
     if (!response) {
-      return reject(new ApiError("网络异常，请检查后端服务", "NETWORK_ERROR", 0), silent);
+      return reject(new ApiError(i18n.t("common:request.network"), "NETWORK_ERROR", 0), silent);
     }
 
     if (response.status === 401) clearSession();
@@ -210,7 +214,10 @@ instance.interceptors.response.use(
     if (body?.code === ACCOUNT_DISABLED_CODE) handleAccountDisabled(error.config?.url);
     const code: ApiErrorCode = body && body.code !== 0 ? body.code : `HTTP_${response.status}`;
 
-    return reject(new ApiError(body?.msg || "请求失败", code, response.status, body), silent);
+    return reject(
+      new ApiError(body?.msg || i18n.t("common:request.failed"), code, response.status, body),
+      silent,
+    );
   },
 );
 

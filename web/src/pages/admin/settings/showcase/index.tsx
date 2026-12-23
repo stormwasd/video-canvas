@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, type ReactNode } from "react";
 import { Film, ImageIcon, Minus, Plus, Upload } from "lucide-react";
 
@@ -62,17 +63,20 @@ function ShowcasePreview({
   items: ReturnType<typeof useShowcaseAdmin>["playerItems"];
   settings: ShowcaseSettings;
 }) {
+  const { t } = useTranslation("admin");
   const player = useShowcasePlayer(items, settings.clip_seconds, settings.poster_only_on_save_data);
   const playing = settings.show_on_login && items.length > 0;
 
-  let note: string | null =
-    `${items.length} 条 · 一轮约 ${items.length * settings.clip_seconds} 秒`;
-  if (!settings.show_on_login) note = "登录页播放已关闭";
+  let note: string | null = t("showcase.previewDuration", {
+    count: items.length,
+    seconds: items.length * settings.clip_seconds,
+  });
+  if (!settings.show_on_login) note = t("showcase.playbackOff");
   else if (items.length === 0) note = null;
 
   return (
     <Card className={cn(GLASS_PANEL, "gap-0 py-0")}>
-      <PanelHead title="实时预览" />
+      <PanelHead title={t("showcase.preview")} />
       <CardContent className="py-4">
         <div className="bg-stage text-on-stage relative aspect-[16/10] overflow-hidden rounded-xl">
           {/* 没有作品时和登录页一样是两团柔光的渐变 */}
@@ -81,14 +85,14 @@ function ShowcasePreview({
           <div className="pointer-events-none absolute inset-0 z-10 bg-[linear-gradient(to_bottom,var(--stage-scrim-edge)_0%,transparent_24%,transparent_58%,var(--stage-scrim-edge)_100%),radial-gradient(ellipse_58%_46%_at_50%_47%,var(--stage-scrim-center),transparent_72%)]" />
           <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 pb-3.5">
             <span className="text-[17px] font-semibold tracking-tight [text-shadow:0_1px_12px_oklch(0_0_0/0.4)]">
-              从一句话，到一部片。
+              {t("showcase.tagline")}
             </span>
             <span className="bg-on-stage block h-4.5 w-[22%] rounded-full" />
           </div>
           <p className="text-on-stage-muted absolute inset-x-2.5 bottom-2 z-10 truncate text-[11px]">
             {playing && player.current
               ? `“${player.current.prompt}”`
-              : "没有启用的作品，显示默认背景"}
+              : t("showcase.defaultPreview")}
           </p>
         </div>
         {playing && (
@@ -130,6 +134,7 @@ function SettingsPanel({
   canWrite: boolean;
   onChange: (next: ShowcaseSettings) => void;
 }) {
+  const { t } = useTranslation("admin");
   const setSeconds = (seconds: number) => {
     if (seconds < CLIP_SECONDS_MIN || seconds > CLIP_SECONDS_MAX) return;
     onChange({ ...settings, clip_seconds: seconds });
@@ -137,13 +142,13 @@ function SettingsPanel({
 
   return (
     <Card className={cn(GLASS_PANEL, "gap-0 py-0")}>
-      <PanelHead title="轮播设置" />
+      <PanelHead title={t("showcase.carouselSettings")} />
       <CardContent className="py-1.5">
-        <SettingRow title="每条播放时长">
+        <SettingRow title={t("showcase.clipLength")}>
           <div className="border-border inline-flex items-center overflow-hidden rounded-lg border">
             <button
               type="button"
-              aria-label="减少一秒"
+              aria-label={t("showcase.decreaseSecond")}
               disabled={!canWrite || settings.clip_seconds <= CLIP_SECONDS_MIN}
               onClick={() => setSeconds(settings.clip_seconds - 1)}
               className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 grid size-7.5 place-items-center outline-none focus-visible:ring-2 focus-visible:ring-inset disabled:opacity-40 disabled:hover:bg-transparent"
@@ -151,11 +156,11 @@ function SettingsPanel({
               <Minus className="size-4" />
             </button>
             <output className="w-11 text-center text-sm tabular-nums">
-              {settings.clip_seconds} 秒
+              {t("showcase.duration", { seconds: settings.clip_seconds })}
             </output>
             <button
               type="button"
-              aria-label="增加一秒"
+              aria-label={t("showcase.increaseSecond")}
               disabled={!canWrite || settings.clip_seconds >= CLIP_SECONDS_MAX}
               onClick={() => setSeconds(settings.clip_seconds + 1)}
               className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 grid size-7.5 place-items-center outline-none focus-visible:ring-2 focus-visible:ring-inset disabled:opacity-40 disabled:hover:bg-transparent"
@@ -164,7 +169,7 @@ function SettingsPanel({
             </button>
           </div>
         </SettingRow>
-        <SettingRow title="登录页播放" htmlFor="showcase-on-login">
+        <SettingRow title={t("showcase.playOnLogin")} htmlFor="showcase-on-login">
           <Switch
             id="showcase-on-login"
             checked={settings.show_on_login}
@@ -172,7 +177,7 @@ function SettingsPanel({
             onCheckedChange={(checked) => onChange({ ...settings, show_on_login: checked })}
           />
         </SettingRow>
-        <SettingRow title="省流量时只显示封面" htmlFor="showcase-save-data">
+        <SettingRow title={t("showcase.saveData")} htmlFor="showcase-save-data">
           <Switch
             id="showcase-save-data"
             checked={settings.poster_only_on_save_data}
@@ -193,6 +198,7 @@ function SettingsPanel({
  * super_admin 可改，admin 只读。请求错误的全局提示由拦截器弹，这里不重复。
  */
 export default function ShowcaseSettingsPage() {
+  const { t } = useTranslation("admin");
   const role = useAdminStore((state) => state.role);
   const canWrite = canManageInfra(role);
   const admin = useShowcaseAdmin();
@@ -206,23 +212,23 @@ export default function ShowcaseSettingsPage() {
       <main className="px-4 py-6 lg:px-6">
         <PageHeader>
           <PageHeaderHeading>
-            <PageHeaderTitle>登录页展示</PageHeaderTitle>
+            <PageHeaderTitle>{t("showcase.title")}</PageHeaderTitle>
           </PageHeaderHeading>
           {canWrite && (
             <PageHeaderActions>
               <Button variant="outline" onClick={() => setSheet({ open: true, item: null })}>
                 <Upload />
-                上传视频
+                {t("showcase.uploadVideo")}
               </Button>
               <Button onClick={() => setLibraryOpen(true)}>
                 <ImageIcon />
-                从素材库添加
+                {t("showcase.addFromLibrary")}
               </Button>
             </PageHeaderActions>
           )}
         </PageHeader>
 
-        {!canWrite && <ReadOnlyNotice className="mb-4" what="修改登录页展示" />}
+        {!canWrite && <ReadOnlyNotice className="mb-4" what={t("showcase.editShowcase")} />}
 
         {status === "loading" && <Skeleton className="h-80 w-full rounded-xl" />}
         {status === "error" && <SettingsError onRetry={() => void admin.reload()} />}
@@ -230,21 +236,27 @@ export default function ShowcaseSettingsPage() {
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
             <Card className={cn(GLASS_PANEL, "gap-0 py-0")}>
               <PanelHead
-                title="展示作品"
+                title={t("showcase.showcaseClips")}
                 aside={
                   view.items.length > 0
-                    ? `${enabledCount} / ${view.items.length} 已启用`
+                    ? t("showcase.enabledCount", {
+                        enabled: enabledCount,
+                        total: view.items.length,
+                      })
                     : undefined
                 }
               />
               {view.items.length > 0 && enabledCount === 0 && (
                 <Notice tone="warning" className="m-3 mb-0">
-                  没有启用的作品，登录页显示默认背景
+                  {t("showcase.defaultBackground")}
                 </Notice>
               )}
               {enabledCount > RECOMMENDED_MAX && (
                 <Notice tone="warning" className="m-3 mb-0">
-                  已启用 {enabledCount} 条，建议不超过 {RECOMMENDED_MAX} 条
+                  {t("showcase.recommendation", {
+                    enabled: enabledCount,
+                    recommended: RECOMMENDED_MAX,
+                  })}
                 </Notice>
               )}
               {view.items.length === 0 ? (
@@ -252,12 +264,12 @@ export default function ShowcaseSettingsPage() {
                   <EmptyStateIcon>
                     <Film />
                   </EmptyStateIcon>
-                  <EmptyStateTitle>还没有展示作品</EmptyStateTitle>
+                  <EmptyStateTitle>{t("showcase.empty")}</EmptyStateTitle>
                   {canWrite && (
                     <EmptyStateActions>
                       <Button onClick={() => setLibraryOpen(true)}>
                         <ImageIcon />
-                        从素材库添加
+                        {t("showcase.addFromLibrary")}
                       </Button>
                     </EmptyStateActions>
                   )}

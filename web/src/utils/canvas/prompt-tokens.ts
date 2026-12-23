@@ -111,6 +111,7 @@ export function expandPrompt(
   }
   if (lead.length === 0) return body;
   const extra = body.trim();
+  // i18n-ignore: 拼进发给模型的提示词，不随界面语言变
   return extra ? `${lead.join("\n\n")}\n\n补充说明：${extra}` : lead.join("\n\n");
 }
 

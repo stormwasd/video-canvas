@@ -73,6 +73,19 @@ test(
 );
 
 test(
+  "重开数据库后英语运行保留语言",
+  withStore((store, clock, dbPath) => {
+    const run = newRun(store, newSession(store).id, { locale: "en-US" });
+    const reopened = openStore(dbPath, { workerId: 2, now: clock.now });
+    try {
+      assert.equal(reopened.getRunById(run.id).locale, "en-US");
+    } finally {
+      reopened.close();
+    }
+  }),
+);
+
+test(
   "画布交付和运行互斥，只有原租约能释放",
   withStore((store) => {
     const session = newSession(store);

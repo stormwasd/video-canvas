@@ -638,6 +638,29 @@ func TestGenerationTaskHandler_Get(t *testing.T) {
 	}
 }
 
+func TestGenerationTaskHandler_ListErrorLocale(t *testing.T) {
+	env := newGenTaskEnv(t)
+	tests := []struct {
+		name, query, zh, en string
+	}{
+		{"mode", "?ids=1&status=active", "ids、status=active、node_id + canvas_project_id 必须且只能传一种", "Provide exactly one of ids, status=active, or node_id with canvas_project_id."},
+		{"node pair", "?node_id=voice:c1", "node_id 与 canvas_project_id 必须同时传", "Provide both node_id and canvas_project_id."},
+		{"canvas ID", "?node_id=voice:c1&canvas_project_id=0", "canvas_project_id 格式错误", "canvas_project_id has an invalid format."},
+		{"task IDs", "?ids=1,,2", "ids 格式错误，应为逗号分隔的任务 id", "ids must be a comma-separated list of task IDs."},
+		{"task ID limit", "?ids=" + strings.Repeat("1,", 100) + "1", "ids 最多 100 个", "Provide at most 100 task IDs."},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			for _, locale := range []struct{ header, want string }{{"", tc.zh}, {"en-US", tc.en}} {
+				status, resp := env.call(t, http.MethodGet, "/api/v1/generation-tasks"+tc.query, "", map[string]string{"Accept-Language": locale.header})
+				if status != http.StatusBadRequest || genTaskRespCode(resp) != errcode.ErrInvalidParams.Code || resp["msg"] != locale.want {
+					t.Errorf("Accept-Language %q: status=%d, response=%v, want message %q", locale.header, status, resp, locale.want)
+				}
+			}
+		})
+	}
+}
+
 func TestGenerationTaskHandler_List(t *testing.T) {
 	env := newGenTaskEnv(t)
 	a := env.repo.add(model.GenerationTask{UserID: 1, Status: model.TaskRunning})
@@ -720,6 +743,21 @@ func TestGenerationTaskHandler_List(t *testing.T) {
 			t.Fatalf("data 应是空数组：%#v", resp["data"])
 		}
 	})
+}
+
+func TestGenerationTaskHandler_CancelFinalizingLocale(t *testing.T) {
+	env := newGenTaskEnv(t)
+	task := env.repo.add(model.GenerationTask{UserID: 1, Status: model.TaskFinalizing, Credits: 10})
+	path := "/api/v1/generation-tasks/" + genTaskItoa(task.ID) + "/cancel"
+	for _, tc := range []struct{ locale, message string }{
+		{"zh-CN", "结果已生成，正在保存，无法取消"},
+		{"en-US", "The result has been generated and is being saved. It cannot be canceled."},
+	} {
+		status, resp := env.call(t, http.MethodPost, path, "", map[string]string{"Accept-Language": tc.locale})
+		if status != http.StatusConflict || genTaskRespCode(resp) != errcode.ErrTaskNotCancelable.Code || resp["msg"] != tc.message {
+			t.Errorf("%s: %d %v", tc.locale, status, resp)
+		}
+	}
 }
 
 func TestGenerationTaskHandler_Cancel(t *testing.T) {

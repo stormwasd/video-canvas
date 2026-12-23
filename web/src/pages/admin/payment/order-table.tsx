@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { PaymentOrderAdmin } from "@/api/admin/payment/type.d";
 import { EmptyState, EmptyStateActions, EmptyStateTitle } from "@/components/admin-ui/empty-state";
 import { TableSkeletonRows } from "@/components/admin-ui/table-skeleton-rows";
@@ -26,6 +27,7 @@ import type { LoadStatus } from "../use-admin";
  * @param order 订单（只用到状态相关字段）
  */
 export function OrderStatusTag({ order }: { order: PaymentOrderAdmin }) {
+  useTranslation("admin");
   const tag = orderStatusTag(order);
   if (!tag.hint) return <Tag tone={tag.tone}>{tag.label}</Tag>;
   return (
@@ -70,13 +72,16 @@ export function OrderTable({
   onClearFilters: () => void;
   onOpen: (order: PaymentOrderAdmin) => void;
 }) {
+  const { t } = useTranslation("admin");
   if (status === "error") {
     return (
       <EmptyState className="border-0">
-        <EmptyStateTitle className="text-destructive">订单加载失败</EmptyStateTitle>
+        <EmptyStateTitle className="text-destructive">
+          {t("payment.ui.ordersFailed")}
+        </EmptyStateTitle>
         <EmptyStateActions>
           <Button variant="outline" size="sm" onClick={onRetry}>
-            重试
+            {t("payment.ui.retry")}
           </Button>
         </EmptyStateActions>
       </EmptyState>
@@ -85,11 +90,13 @@ export function OrderTable({
   if (status === "ready" && orders.length === 0) {
     return (
       <EmptyState className="border-0">
-        <EmptyStateTitle>{filtering ? "没有符合条件的订单" : "还没有支付订单"}</EmptyStateTitle>
+        <EmptyStateTitle>
+          {filtering ? t("payment.ui.noMatchingOrders") : t("payment.ui.noOrders")}
+        </EmptyStateTitle>
         {filtering && (
           <EmptyStateActions>
             <Button variant="outline" size="sm" onClick={onClearFilters}>
-              清除筛选
+              {t("payment.ui.clearFilters")}
             </Button>
           </EmptyStateActions>
         )}
@@ -100,14 +107,14 @@ export function OrderTable({
     <Table data-slot="payment-order-table">
       <TableHeader>
         <TableRow className="bg-muted/40 hover:bg-muted/40">
-          <TableHead className="px-4">订单号</TableHead>
-          <TableHead>用户</TableHead>
-          <TableHead>商品</TableHead>
-          <TableHead className="text-right">金额</TableHead>
-          <TableHead className="text-right">到账积分</TableHead>
-          <TableHead>方式 / 渠道</TableHead>
-          <TableHead>状态</TableHead>
-          <TableHead className="px-4">创建时间</TableHead>
+          <TableHead className="px-4">{t("payment.ui.orderNumber")}</TableHead>
+          <TableHead>{t("payment.ui.user")}</TableHead>
+          <TableHead>{t("payment.ui.product")}</TableHead>
+          <TableHead className="text-right">{t("payment.ui.amount")}</TableHead>
+          <TableHead className="text-right">{t("payment.ui.creditedCredits")}</TableHead>
+          <TableHead>{t("payment.ui.methodChannel")}</TableHead>
+          <TableHead>{t("payment.ui.status")}</TableHead>
+          <TableHead className="px-4">{t("payment.ui.createdAt")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -118,7 +125,7 @@ export function OrderTable({
               key={order.order_no}
               data-order-no={order.order_no}
               tabIndex={0}
-              aria-label={`查看订单 ${order.order_no}`}
+              aria-label={t("payment.ui.viewOrder", { number: order.order_no })}
               className={cn(
                 "focus-visible:ring-ring/50 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset",
               )}

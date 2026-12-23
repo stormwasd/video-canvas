@@ -1,5 +1,6 @@
 import { useCallback, useRef } from "react";
 import { useReactFlow } from "@xyflow/react";
+import i18n from "i18next";
 import { toast } from "sonner";
 
 import { submitNodeWhenReady } from "@/components/canvas-editor/node-actions";
@@ -65,7 +66,7 @@ export function useStoryboardShotGeneration(storyboardId: string) {
       const shot = board.shots[index];
       const no = formatShotNumber(index + 1);
       if (!shot.scene.trim()) {
-        toast.error(`先写第 ${no} 镜的画面描述`);
+        toast.error(i18n.t("storyboard:generation.missingScene", { number: no }));
         return null;
       }
       busy.current.add(shotId);
@@ -110,7 +111,14 @@ export function useStoryboardShotGeneration(storyboardId: string) {
   const generateImage = useCallback(
     async (shotId: string) => {
       const failed = await startImage(shotId);
-      if (failed) toast.error(`第 ${failed.no} 镜没能开始生成：${failed.reason}`);
+      if (failed) {
+        toast.error(
+          i18n.t("storyboard:generation.startFailed", {
+            number: failed.no,
+            reason: failed.reason,
+          }),
+        );
+      }
     },
     [startImage],
   );
@@ -138,9 +146,19 @@ export function useStoryboardShotGeneration(storyboardId: string) {
     async (shotIds: string[]) => {
       const failed = (await Promise.all(shotIds.map(startImage))).filter((f) => f !== null);
       if (failed.length === 1) {
-        toast.error(`第 ${failed[0].no} 镜没能开始生成：${failed[0].reason}`);
+        toast.error(
+          i18n.t("storyboard:generation.startFailed", {
+            number: failed[0].no,
+            reason: failed[0].reason,
+          }),
+        );
       } else if (failed.length > 1) {
-        toast.error(`${failed.length} 镜没能开始生成：${failed[0].reason}`);
+        toast.error(
+          i18n.t("storyboard:generation.startFailedMany", {
+            count: failed.length,
+            reason: failed[0].reason,
+          }),
+        );
       }
     },
     [startImage],
@@ -175,7 +193,7 @@ export function useStoryboardShotGeneration(storyboardId: string) {
       const shot = board.shots[index];
       const no = formatShotNumber(index + 1);
       if (!shot.scene.trim()) {
-        toast.error(`先写第 ${no} 镜的画面描述`);
+        toast.error(i18n.t("storyboard:generation.missingScene", { number: no }));
         return;
       }
       busy.current.add(key);
@@ -217,7 +235,7 @@ export function useStoryboardShotGeneration(storyboardId: string) {
           data: {
             kind: "video",
             label: newNodeLabel(
-              `镜头 ${no} 视频`,
+              i18n.t("storyboard:nodeLabel.shotVideo", { number: no }),
               nodes.map((n) => n.data.label),
             ),
             prompt: seed.prompt,

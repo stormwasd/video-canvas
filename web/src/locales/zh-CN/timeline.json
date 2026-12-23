@@ -1,0 +1,98 @@
+{
+  "trackKind": {
+    "overlay": "叠加轨",
+    "text": "字幕轨",
+    "audio": "音频轨"
+  },
+  "trackName": {
+    "overlay": "叠加",
+    "text": "字幕",
+    "audio": "音效",
+    "main": "主轨",
+    "voice": "配音"
+  },
+  "newSubtitle": "新字幕",
+  "errors": {
+    "clipNotFound": "找不到这一段",
+    "trackLocked": "这条轨已锁定",
+    "playheadOutside": "播放头不在这一段上",
+    "tooCloseToEdge": "离段边缘太近（每段至少 0.5 秒）",
+    "selectClipOrPlayhead": "先选中一段，或把播放头放到段上",
+    "playheadMustBeInside": "播放头要落在这一段中间",
+    "trimTooShort": "裁完不足 0.5 秒，请改用删除",
+    "mainDragToReorder": "主轨的片段请拖动排序",
+    "wrongTrack": "这类片段不能放到这条轨",
+    "occupied": "这里已有片段，换个位置",
+    "cannotAddTrack": "不能新增这种轨道",
+    "trackLimit_one": "{{kind}}最多 {{count}} 条",
+    "trackLimit_other": "{{kind}}最多 {{count}} 条",
+    "trackNotFound": "找不到这条轨",
+    "notForMain": "这类素材不能放进主轨",
+    "notForTimeline": "这类素材不能放进时间线",
+    "audioTracksFull": "音频轨已满，先腾出位置",
+    "placeholderNoSplit": "待采用的片段不能拆分",
+    "placeholderNoTrim": "待采用的片段不能裁剪",
+    "mediaBroken": "素材已失效，请先换版本或删掉",
+    "selectClipOrMainPlayhead": "先选中一段，或把播放头放到主轨的片段上",
+    "selectClip": "先选中一段",
+    "textNoOriginalLength": "文字片段没有原长",
+    "mediaUnavailableRestore": "素材不可用，不能恢复原长",
+    "subtitleAtPlayhead": "播放头处已有字幕",
+    "trackLimit": "trackLimit"
+  },
+  "inspector": {
+    "clipInfo": "片段信息",
+    "noSelection": "未选中片段",
+    "styleTitle": "标题",
+    "styleSubtitle": "字幕",
+    "trackLocked": "轨道已锁定",
+    "start": "起点",
+    "duration": "时长",
+    "end": "结束",
+    "sound": "声音",
+    "volume": "音量",
+    "fade": "淡入淡出",
+    "fadeIn": "淡入",
+    "fadeOut": "淡出",
+    "frame": "画面",
+    "position": "位置",
+    "positionX": "横向位置",
+    "positionY": "纵向位置",
+    "scale": "缩放",
+    "opacity": "不透明度",
+    "text": "文字",
+    "textContent": "文字内容",
+    "style": "样式",
+    "posTop": "顶部",
+    "posMiddle": "中间",
+    "posBottom": "底部",
+    "fontSize": "字号"
+  },
+  "clipActions": {
+    "restoreImage": "恢复默认 3 秒",
+    "restoreLength": "恢复原长",
+    "unmute": "取消静音",
+    "mute": "静音此段",
+    "delete": "删除"
+  },
+  "mediaPanel": {
+    "label": "素材",
+    "import": "导入",
+    "filters": {
+      "all": "全部",
+      "video": "视频",
+      "image": "图片",
+      "audio": "音频"
+    }
+  },
+  "overlayPresets": {
+    "fill": "铺满",
+    "center": "居中",
+    "topRight": "右上小窗",
+    "bottomLeft": "左下小窗"
+  },
+  "addTrack": {
+    "label": "新增轨道",
+    "trigger": "轨道"
+  }
+}

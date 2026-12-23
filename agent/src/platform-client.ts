@@ -22,6 +22,7 @@ export interface RunContext {
   canvas_id: string;
   /** 任务模式，空按全能创作 */
   mode?: string;
+  locale?: "zh-CN" | "en-US";
   /** 本次运行的 Agent 模型 */
   model_key?: string;
   /** 用户选中的节点 */
@@ -286,7 +287,10 @@ export function createPlatform({ baseUrl, serviceToken, fetchImpl = fetch }: Pla
       );
     }
     const headers: Record<string, string> = { "X-Agent-Service-Token": serviceToken };
-    if (rc) headers["X-Agent-Context"] = encodeRunContext(rc);
+    if (rc) {
+      headers["X-Agent-Context"] = encodeRunContext(rc);
+      headers["Accept-Language"] = rc.locale ?? "zh-CN";
+    }
     if (extra.idemKey) headers["X-Idempotency-Key"] = extra.idemKey;
     if (body !== undefined) headers["content-type"] = "application/json";
     let res: Response;
@@ -407,7 +411,11 @@ export function createPlatform({ baseUrl, serviceToken, fetchImpl = fetch }: Pla
     /** 运行准备：模型规格、系统提示词、工具声明、版本；带 message 时还有第一条用户消息。不带 message 是续跑 */
     prepare: (
       rc: RunContext,
-      req: { message?: string; max_steps?: number; page_context?: unknown } = {},
+      req: {
+        message?: string;
+        max_steps?: number;
+        page_context?: unknown;
+      } = {},
       signal?: AbortSignal,
     ) => call<RunSetup>("POST", "/runs/prepare", rc, req, { signal }),
     /** 审批预估：工具参数 → 审批内容和预估积分，不落库 */

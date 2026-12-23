@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -14,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { GLASS_PANEL } from "@/components/admin-ui/glass";
-import { OPS_ONLY_REASON } from "@/utils/admin/payment/channel";
+import { opsOnlyReason } from "@/utils/admin/payment/channel";
 import {
   MAX_PENDING_RANGE,
   callbackPreview,
@@ -46,6 +47,7 @@ function SettingsForm({
   canWrite: boolean;
   onSaved: (next: PaymentSettings) => void;
 }) {
+  const { t } = useTranslation("admin");
   const aliveRef = useAliveRef();
   const [values, setValues] = useState(() => settingsToForm(settings));
   const [saving, setSaving] = useState(false);
@@ -61,7 +63,7 @@ function SettingsForm({
     try {
       const next = await updatePaymentSettings(settingsFormToRequest(values));
       if (!aliveRef.current) return;
-      toast.success("全局设置已保存");
+      toast.success(t("payment.ui.settingsSaved"));
       setValues(settingsToForm(next));
       onSaved(next);
     } catch {
@@ -81,7 +83,7 @@ function SettingsForm({
       <CardContent className="flex flex-col gap-5">
         <div className="flex items-center justify-between gap-4">
           <label htmlFor="payment-enabled" className="min-w-0 text-sm font-medium">
-            支付总开关
+            {t("payment.ui.paymentsEnabled")}
           </label>
           <Switch
             id="payment-enabled"
@@ -92,10 +94,10 @@ function SettingsForm({
         </div>
 
         <FormField
-          label="站点公网地址"
+          label={t("payment.ui.publicUrl")}
           htmlFor="payment-base-url"
           error={errors.publicBaseUrl}
-          hint="不带路径"
+          hint={t("payment.ui.noPath")}
         >
           <Input
             id="payment-base-url"
@@ -111,7 +113,7 @@ function SettingsForm({
         </FormField>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField label="微信由谁承接" htmlFor="payment-method-wechat">
+          <FormField label={t("payment.ui.wechatChannel")} htmlFor="payment-method-wechat">
             <OptionSelect
               id="payment-method-wechat"
               value={values.methodWechat}
@@ -120,7 +122,7 @@ function SettingsForm({
               onValueChange={(value) => setValues((prev) => ({ ...prev, methodWechat: value }))}
             />
           </FormField>
-          <FormField label="支付宝由谁承接" htmlFor="payment-method-alipay">
+          <FormField label={t("payment.ui.alipayChannel")} htmlFor="payment-method-alipay">
             <OptionSelect
               id="payment-method-alipay"
               value={values.methodAlipay}
@@ -132,10 +134,10 @@ function SettingsForm({
         </div>
 
         <FormField
-          label="每人最多未支付订单"
+          label={t("payment.ui.pendingLimit")}
           htmlFor="payment-max-pending"
           error={errors.maxPending}
-          hint={`${MAX_PENDING_RANGE.min}–${MAX_PENDING_RANGE.max} 笔`}
+          hint={t("payment.ui.rangeHint", MAX_PENDING_RANGE)}
           className="sm:max-w-48"
         >
           <Input
@@ -151,14 +153,14 @@ function SettingsForm({
         </FormField>
 
         <p className="text-muted-foreground font-mono text-xs break-all">
-          回调地址：{preview ?? "未配置站点公网地址"}
+          {t("payment.ui.callbackPreview", { url: preview ?? t("payment.ui.publicUrlMissing") })}
         </p>
       </CardContent>
       <CardFooter className="justify-end border-t py-3">
-        <ReasonTooltip reason={canWrite ? null : OPS_ONLY_REASON}>
+        <ReasonTooltip reason={canWrite ? null : opsOnlyReason()}>
           <Button type="submit" disabled={disabled || invalid || !dirty}>
             {saving && <Loader2 className="animate-spin" />}
-            保存
+            {t("payment.ui.save")}
           </Button>
         </ReasonTooltip>
       </CardFooter>
@@ -182,6 +184,7 @@ export function SettingsCard({
   canWrite: boolean;
   onSaved: () => void;
 }) {
+  const { t } = useTranslation("admin");
   const aliveRef = useAliveRef();
   const [settings, setSettings] = useState<PaymentSettings | null>(null);
   const [status, setStatus] = useState<LoadStatus>("loading");
@@ -216,8 +219,8 @@ export function SettingsCard({
     <Card className={GLASS_PANEL} data-slot="payment-settings-card">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          全局设置
-          {!canWrite && <Tag>只读 · 仅运维可修改</Tag>}
+          {t("payment.ui.globalSettings")}
+          {!canWrite && <Tag>{t("payment.ui.readOnly")}</Tag>}
         </CardTitle>
       </CardHeader>
       {status === "loading" && (
@@ -227,9 +230,9 @@ export function SettingsCard({
       )}
       {status === "error" && (
         <CardContent className="flex items-center gap-3">
-          <span className="text-destructive text-sm">加载失败</span>
+          <span className="text-destructive text-sm">{t("payment.ui.loadFailed")}</span>
           <Button variant="outline" size="sm" onClick={retry}>
-            重试
+            {t("payment.ui.retry")}
           </Button>
         </CardContent>
       )}

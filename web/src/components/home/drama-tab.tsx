@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { useTranslation } from "react-i18next";
 import { motion } from "motion/react";
 import { ChevronRight, Plus } from "lucide-react";
 
@@ -23,11 +24,12 @@ const DOT_BG =
 
 /** 一部最近短剧的卡片：封面（没有封面时用渐变海报）、片名和更新时间，点一下进工作台 */
 function RecentDrama({ drama }: { drama: DramaSummary }) {
+  const { t } = useTranslation("home");
   return (
     <motion.div whileTap={TAP} className="min-w-0">
       <Link
         to={`/drama/${drama.id}`}
-        aria-label={`打开短剧 ${drama.title}`}
+        aria-label={t("dramaTab.open", { title: drama.title })}
         className={cn(
           CARD,
           "group/recent text-cover-foreground focus-visible:ring-ring/60 block outline-none focus-visible:ring-3",
@@ -61,6 +63,7 @@ function RecentDrama({ drama }: { drama: DramaSummary }) {
  * 超过 3 部时右上角出现「更多」，进作品页的「个人短剧」。多拉一部只用来判断「还有没有更多」。
  */
 export function DramaTab() {
+  const { t } = useTranslation("home");
   const list = useDramaList(RECENT_LIMIT + 1);
   const recent = list.items.slice(0, RECENT_LIMIT);
 
@@ -73,7 +76,7 @@ export function DramaTab() {
             to="/canvases?scope=drama"
             className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex items-center gap-0.5 rounded-md px-1 text-[13px] transition-colors duration-120 outline-none focus-visible:ring-3"
           >
-            更多
+            {t("canvasTab.more")}
             <ChevronRight className="size-3.5" />
           </Link>
         )}
@@ -92,7 +95,7 @@ export function DramaTab() {
             <span className="bg-foreground text-background grid size-8 place-items-center rounded-lg">
               <Plus className="size-4" />
             </span>
-            新建短剧
+            {t("dramaTab.new")}
           </Link>
         </motion.div>
 

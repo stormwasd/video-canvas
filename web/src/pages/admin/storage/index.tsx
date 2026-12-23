@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useAdminConfigChanged } from "@/hooks/use-admin-config-changed";
 import { Plus } from "lucide-react";
 import { useCallback, useState } from "react";
@@ -41,6 +42,7 @@ import { useStorages } from "./use-storages";
  * 请求错误的全局提示由拦截器弹，这里不重复。
  */
 export default function StoragePage() {
+  const { t } = useTranslation("admin");
   const role = useAdminStore((state) => state.role);
   const canWrite = canManageInfra(role);
   const list = useStorages();
@@ -57,8 +59,8 @@ export default function StoragePage() {
       try {
         const result = await checkStorage(storage.id);
         const summary = probeSummary(result);
-        if (result.ok) toast.success(`「${storage.name}」测试通过`);
-        else toast.error(`「${storage.name}」测试未通过：${summary.text}`);
+        if (result.ok) toast.success(t("storage.passedNamed", { name: storage.name }));
+        else toast.error(t("storage.failedNamed", { name: storage.name, hint: summary.text }));
         await reload();
       } catch {
         // 请求失败的全局 toast 已弹，行上的按钮在 finally 里恢复
@@ -66,7 +68,7 @@ export default function StoragePage() {
         setBusyId(null);
       }
     },
-    [reload],
+    [reload, t],
   );
 
   const remove = useCallback(
@@ -87,26 +89,26 @@ export default function StoragePage() {
     <DataPage>
       <PageHeader>
         <PageHeaderHeading>
-          <PageHeaderTitle>存储配置</PageHeaderTitle>
+          <PageHeaderTitle>{t("storage.title")}</PageHeaderTitle>
         </PageHeaderHeading>
         {canWrite && (
           <PageHeaderActions>
             <Button disabled={status !== "ready"} onClick={() => setTarget({ kind: "new" })}>
               <Plus />
-              新建存储
+              {t("storage.create")}
             </Button>
           </PageHeaderActions>
         )}
       </PageHeader>
 
-      {!canWrite && <ReadOnlyNotice className="mb-4" what="新建、编辑、测试、设为默认、删除存储" />}
+      {!canWrite && <ReadOnlyNotice className="mb-4" what={t("storage.writeActions")} />}
 
       {status === "error" && (
         <EmptyState>
-          <EmptyStateTitle className="text-destructive">加载失败</EmptyStateTitle>
+          <EmptyStateTitle className="text-destructive">{t("storage.loadFailed")}</EmptyStateTitle>
           <EmptyStateActions>
             <Button variant="outline" size="sm" onClick={() => void reload()}>
-              重试
+              {t("storage.retry")}
             </Button>
           </EmptyStateActions>
         </EmptyState>
@@ -119,11 +121,7 @@ export default function StoragePage() {
           {current && <DefaultStorageCard storage={current} presets={presets} />}
           <DataPanel className={cn(list.refreshing && "opacity-60")}>
             <TableToolbar>
-              <ListSearch
-                value={list.q}
-                onCommit={list.setQ}
-                placeholder="搜索名称、服务商、桶或 Endpoint"
-              />
+              <ListSearch value={list.q} onCommit={list.setQ} placeholder={t("storage.search")} />
               <TableToolbarCount shown={storages.length} total={list.total} />
             </TableToolbar>
             <DataPanelBody>

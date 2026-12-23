@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -25,6 +26,7 @@ export function ChannelsTab({
   channels: PaymentChannels;
   canWrite: boolean;
 }) {
+  const { t } = useTranslation("admin");
   const { channels: list, status, reload, retry, replace } = channels;
   /** 抽屉当前对应的渠道标识；关闭时只收起抽屉、保留标识，退出动画里内容不会先消失 */
   const [provider, setProvider] = useState<string | null>(null);
@@ -32,13 +34,13 @@ export function ChannelsTab({
 
   const disable = (channel: PaymentChannel) =>
     confirm({
-      title: `停用「${channel.name}」？`,
+      title: t("payment.ui.disableConfirm", { name: channel.name }),
       destructive: true,
-      confirmLabel: "停用",
+      confirmLabel: t("payment.ui.disable"),
       description: disableConsequence(channel),
       onConfirm: async () => {
         const view = await disablePaymentChannel(channel.provider);
-        toast.success(`「${channel.name}」已停用`);
+        toast.success(t("payment.ui.disabledToast", { name: channel.name }));
         replace(view);
         void reload();
       },

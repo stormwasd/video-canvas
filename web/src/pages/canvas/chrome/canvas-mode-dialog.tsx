@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { CanvasModePreviewDto } from "@/api/canvas/type";
 import type { CanvasModeAdapter } from "@/components/canvas-workbench/canvas-session";
@@ -13,6 +14,14 @@ import {
   AlertDialogTitle,
 } from "@/components/admin-ui/alert-dialog";
 import { ApiError } from "@/utils/requests/request";
+
+/** 弹窗里的错误：本地提示存 key，渲染时再翻译；接口返回的错误原样显示 */
+type ModeError =
+  | { key: "impactLoadFailed" | "syncFirst" | "changed" | "switchFailed" }
+  | { text: string };
+
+const errorOf = (failure: unknown, key: "impactLoadFailed" | "switchFailed"): ModeError =>
+  failure instanceof Error ? { text: failure.message } : { key };
 
 export function CanvasModeDialog({
   canvasId,
@@ -33,7 +42,8 @@ export function CanvasModeDialog({
 }) {
   const [impact, setImpact] = useState<CanvasModePreviewDto | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { t } = useTranslation("collab");
+  const [error, setError] = useState<ModeError | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -44,7 +54,7 @@ export function CanvasModeDialog({
         if (current) setImpact(result);
       },
       (failure: unknown) => {
-        if (current) setError(failure instanceof Error ? failure.message : "无法读取影响范围。");
+        if (current) setError(errorOf(failure, "impactLoadFailed"));
       },
     );
     return () => {
@@ -64,7 +74,7 @@ export function CanvasModeDialog({
     setError(null);
     try {
       if (beforeConfirm && !(await beforeConfirm())) {
-        setError("请先同步修改并处理冲突。");
+        setError({ key: "syncFirst" });
         return;
       }
       await adapter.set(impact.revision, active, impact.preview);
@@ -74,9 +84,9 @@ export function CanvasModeDialog({
       if (failure instanceof ApiError && failure.status === 409 && failure.code === 30002) {
         setImpact(null);
         setAttempt((count) => count + 1);
-        setError("画布版本或成员范围已变化，请核对更新后的影响并重新确认。");
+        setError({ key: "changed" });
       } else {
-        setError(failure instanceof Error ? failure.message : "切换协作模式失败。");
+        setError(errorOf(failure, "switchFailed"));
       }
     } finally {
       setBusy(false);
@@ -87,28 +97,40 @@ export function CanvasModeDialog({
     <AlertDialog open={open} onOpenChange={(next) => !next && !busy && close()}>
       <AlertDialogContent surface="glass" className="rounded-2xl [corner-shape:squircle]">
         <AlertDialogHeader>
-          <AlertDialogTitle>{active ? "开启实时协作？" : "关闭这张画布的协作？"}</AlertDialogTitle>
+          <AlertDialogTitle>
+            {active ? t("mode.enableTitle") : t("mode.disableTitle")}
+          </AlertDialogTitle>
           <AlertDialogDescription>
             {impact
-              ? `「${impact.title}」版本 ${impact.revision}。${impact.editors} 位编辑者、${impact.viewers} 位查看者。${active ? "已有编辑者可重新加入，查看者继续只读。" : "成员仍可查看最后已同步的内容。当前编辑会话和未提交草稿将失效。"}`
+              ? t("mode.impact", {
+                  title: impact.title,
+                  revision: impact.revision,
+                  editors: impact.editors,
+                  viewers: impact.viewers,
+                  detail: active ? t("mode.enableImpact") : t("mode.disableImpact"),
+                })
               : error
-                ? "需要读取当前影响范围才能确认。"
-                : "正在读取当前影响范围…"}
+                ? t("mode.impactRequired")
+                : t("mode.impactLoading")}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {error && (
           <p role="alert" className="text-destructive text-sm">
-            {error}
+            {"key" in error ? t(`mode.${error.key}`) : error.text}
           </p>
         )}
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={busy}>取消</AlertDialogCancel>
+          <AlertDialogCancel disabled={busy}>{t("mode.cancel")}</AlertDialogCancel>
           <AlertDialogAction
             variant={active ? "default" : "destructive"}
             disabled={busy || !impact}
             onClick={() => void confirm()}
           >
-            {busy ? "正在处理…" : active ? "确认开启协作" : "确认关闭协作"}
+            {busy
+              ? t("mode.processing")
+              : active
+                ? t("mode.confirmEnable")
+                : t("mode.confirmDisable")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

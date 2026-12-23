@@ -1,12 +1,10 @@
 import axios from "axios";
+import i18n from "i18next";
 
 import type { importCanvas } from "@/api/canvas";
 import type { CanvasImportResultDto } from "@/api/canvas/type";
 
-import { IMPORT_TOO_LARGE_MESSAGE, MAX_IMPORT_BYTES, precheckImportText } from "./transfer-file";
-
-/** 读取所选文件失败时给用户的提示 */
-const READ_FAILED_MESSAGE = "读取文件失败";
+import { importTooLargeMessage, MAX_IMPORT_BYTES, precheckImportText } from "./transfer-file";
 
 /** 导入报告，列表页弹窗和流程共用 */
 export type ImportReport = CanvasImportResultDto["report"];
@@ -65,7 +63,7 @@ export function summarizeImportReport(report: ImportReport): ImportReportSummary
  */
 export async function runCanvasImport(deps: CanvasImportDeps): Promise<ImportOutcome> {
   const { file, signal } = deps;
-  if (file.size > MAX_IMPORT_BYTES) return { kind: "invalid", message: IMPORT_TOO_LARGE_MESSAGE };
+  if (file.size > MAX_IMPORT_BYTES) return { kind: "invalid", message: importTooLargeMessage() };
 
   let text: string;
   try {
@@ -74,7 +72,7 @@ export async function runCanvasImport(deps: CanvasImportDeps): Promise<ImportOut
     /**
      * 读文件不经过请求层，没有全局提示；文件被移走、权限变化等都会读失败，要就地告诉用户。
      */
-    return { kind: "invalid", message: READ_FAILED_MESSAGE };
+    return { kind: "invalid", message: i18n.t("canvas:importFlow.readFailed") };
   }
   // 读文件期间用户点了取消：不必再发请求
   if (signal?.aborted) return { kind: "cancelled" };

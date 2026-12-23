@@ -68,19 +68,19 @@ func scenesFromView(views []DramaScriptSceneView, roster *scriptRoster) ([]scrip
 	out := make([]script.Scene, len(views))
 	for i, v := range views {
 		if v.LocationID != 0 && !roster.hasLocation(uint64(v.LocationID)) {
-			return nil, errcode.ErrInvalidParams.WithMsg(fmt.Sprintf("第 %d 场的地点不存在", i+1))
+			return nil, errcode.ErrInvalidParams.WithText("errors.drama.sceneLocationMissing", "第 {{scene}} 场的地点不存在", map[string]any{"scene": i + 1})
 		}
 		sc := script.Scene{ID: uint64(v.ID), IntExt: v.IntExt, TimeLabel: v.TimeLabel, LocationID: uint64(v.LocationID), Title: v.Title, Summary: v.Summary, Emotions: orEmpty(v.Emotions), Props: orEmpty(v.Props)}
 		for _, id := range v.ExtraCharacterIDs {
 			if !roster.hasCharacter(uint64(id)) {
-				return nil, errcode.ErrInvalidParams.WithMsg(fmt.Sprintf("第 %d 场的出场人物不存在", i+1))
+				return nil, errcode.ErrInvalidParams.WithText("errors.drama.sceneCharacterMissing", "第 {{scene}} 场的出场人物不存在", map[string]any{"scene": i + 1})
 			}
 			sc.ExtraCharacterIDs = append(sc.ExtraCharacterIDs, uint64(id))
 		}
 		for j, e := range v.Elements {
 			el, err := elementFromView(e, roster)
 			if err != nil {
-				return nil, errcode.ErrInvalidParams.WithMsg(fmt.Sprintf("第 %d 场第 %d 行：%s", i+1, j+1, err.Error()))
+				return nil, errcode.ErrInvalidParams.WithText("errors.drama.sceneElementInvalid", "第 {{scene}} 场第 {{element}} 行：{{reason}}", map[string]any{"scene": i + 1, "element": j + 1, "reason": err.Error()})
 			}
 			sc.Elements = append(sc.Elements, el)
 		}

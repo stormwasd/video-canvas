@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { KeyRound } from "lucide-react";
 
 import { FormField } from "@/components/admin-ui/form-field";
@@ -20,6 +21,7 @@ export function CredentialFields({
   onReplace,
   ...props
 }: SectionProps & { secretSet: boolean; onReplace?: () => void }) {
+  const { t } = useTranslation("admin");
   const { form, patch, errors, readOnly, editing } = props;
   const meta = PROVIDER_META[form.provider];
 
@@ -36,14 +38,14 @@ export function CredentialFields({
               readOnly
             />
             {secretSet ? (
-              <Tag tone="success">Secret 已设置</Tag>
+              <Tag tone="success">{t("storage.secretSet")}</Tag>
             ) : (
-              <Tag tone="warning">Secret 未设置</Tag>
+              <Tag tone="warning">{t("storage.secretUnset")}</Tag>
             )}
             {!readOnly && onReplace && (
               <Button type="button" variant="outline" onClick={onReplace}>
                 <KeyRound />
-                替换
+                {t("storage.replace")}
               </Button>
             )}
           </div>
@@ -70,7 +72,7 @@ export function CredentialFields({
         label={meta.secretLabel}
         htmlFor="storage-secret"
         error={errors.secretKey}
-        hint="保存后不再显示"
+        hint={t("storage.secretHidden")}
         required
       >
         <Input

@@ -17,6 +17,7 @@ import (
 
 	"video-canvas/internal/model"
 	"video-canvas/internal/pkg/errcode"
+	"video-canvas/internal/pkg/i18n"
 	"video-canvas/internal/pkg/idcodec"
 	"video-canvas/internal/pkg/ws"
 	"video-canvas/internal/provider"
@@ -1209,6 +1210,21 @@ func TestGenerationTaskService_SubmitTest(t *testing.T) {
 // ---------------------------------------------------------------------------
 // 查询 / 对账
 // ---------------------------------------------------------------------------
+
+func TestGenerationTaskService_GetLocalizedFailure(t *testing.T) {
+	env := newTaskSvcEnv(defaultTaskLimits())
+	ctx := i18n.WithLocale(context.Background(), i18n.EnUS)
+	for _, tc := range []struct{ code, stored, want string }{
+		{"timeout", "排队超时，积分已退回", "The queue timed out and your credits were refunded."},
+		{"provider_error", "供应商原文", "供应商原文"},
+	} {
+		task := env.repo.addTask(model.GenerationTask{UserID: 1, Status: model.TaskFailed, ErrorCode: tc.code, ErrorMessage: tc.stored})
+		view, err := env.svc.Get(ctx, 1, task.ID)
+		if err != nil || view.ErrorMessage != tc.want {
+			t.Fatalf("Get = %+v, %v; want %q", view, err, tc.want)
+		}
+	}
+}
 
 func TestGenerationTaskService_Get(t *testing.T) {
 	env := newTaskSvcEnv(defaultTaskLimits())

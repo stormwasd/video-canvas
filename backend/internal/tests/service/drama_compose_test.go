@@ -14,6 +14,7 @@ import (
 	"video-canvas/internal/drama"
 	"video-canvas/internal/model"
 	"video-canvas/internal/pkg/errcode"
+	"video-canvas/internal/pkg/i18n"
 	"video-canvas/internal/pkg/idcodec"
 	"video-canvas/internal/pkg/videoframe"
 	"video-canvas/internal/provider"
@@ -518,6 +519,13 @@ func TestDramaCompose_AttachedBrokenRejectedAndEmptyAttachedUnchanged(t *testing
 	composeTracks(t, broken, false, []drama.Track{audio(99)}, main)
 	_, err := composeService(broken, &composeFiles{r: broken}, &composeProcessor{}).CreateJob(ctx, 7, 1, &model.DramaJobReq{Step: "compose", Episodes: []int{1}})
 	dramaCheckCode(t, err, errcode.ErrDramaTimelineBroken.Code)
+	var localized *errcode.Error
+	if !errors.As(err, &localized) {
+		t.Fatal(err)
+	}
+	if got := i18n.T(i18n.EnUS, localized.Key, localized.Msg, localized.Params); got != "Timeline track “配音”, clip 1 has an unavailable asset. Change its version or remove the clip" {
+		t.Errorf("English message: %q", got)
+	}
 
 	// 附属轨都是空的：冻结输入不带附属轨，合成计划里也没有
 	r := newComposeMemory()

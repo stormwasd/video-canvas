@@ -1,5 +1,16 @@
 import { useRef, useState } from "react";
-import { Diamond, Pause, Play, SkipBack, Trash2, UserRound, Video } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import type { CameraMoveController } from "./use-camera-move";
+import {
+  ArrowRightLeft,
+  Diamond,
+  Pause,
+  Play,
+  SkipBack,
+  Trash2,
+  UserRound,
+  Video,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { cn } from "@/lib/utils";
@@ -24,7 +35,7 @@ const FIELD_CLASS =
  * 编辑器底部的时间轴：播放控制、时长、记录关键帧、运镜预设，
  * 下面每个机位、每个人物一条轨道。点刻度或拖播放头跳转，拖关键帧改时间，右键关键帧切换插值。
  */
-export function DirectorTimeline() {
+export function DirectorTimeline({ move }: { move: CameraMoveController }) {
   const scene = useDirectorStore((state) => state.scene);
   const t = useDirectorStore((state) => state.t);
   const playing = useDirectorStore((state) => state.playing);
@@ -37,6 +48,7 @@ export function DirectorTimeline() {
   const lanesRef = useRef<HTMLDivElement>(null);
   if (!scene) return null;
 
+  if (move.config) return <MoveTimeline move={move} />;
   const store = () => useDirectorStore.getState();
   const isCamera = !!selectedId && scene.cameras.some((c) => c.id === selectedId);
   const keyable = isCamera || (!!selectedId && scene.characters.some((c) => c.id === selectedId));
@@ -104,6 +116,7 @@ export function DirectorTimeline() {
   return (
     <section className="border-border bg-card grid min-h-0 grid-rows-[44px_minmax(0,1fr)] border-t">
       <div className="border-border flex items-center gap-1.5 overflow-x-auto border-b px-2">
+        <ModeSwitch move={move} />
         <IconButton
           title={playing ? "暂停（空格）" : "播放（空格）"}
           onClick={() => store().setPlaying(!playing)}
@@ -303,6 +316,137 @@ function IconButton({
     >
       {children}
     </button>
+  );
+}
+
+function ModeSwitch({ move }: { move: CameraMoveController }) {
+  const { t } = useTranslation("director");
+  return (
+    <div className="bg-muted flex shrink-0 rounded-lg p-0.5">
+      {[false, true].map((enabled) => {
+        const active = enabled === !!move.config;
+        return (
+          <button
+            type="button"
+            key={String(enabled)}
+            aria-pressed={active}
+            className={cn(
+              "focus-visible:ring-ring h-7 rounded-md px-2.5 text-xs outline-none focus-visible:ring-2",
+              active
+                ? "bg-background text-foreground font-medium shadow-sm"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+            onClick={() => {
+              if (!active) {
+                if (enabled) move.enter();
+                else move.change(null);
+              }
+            }}
+          >
+            {enabled ? t("move.mode") : t("move.tracks")}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function MoveTimeline({ move }: { move: CameraMoveController }) {
+  const { t } = useTranslation("director");
+  const cameras = useDirectorStore((s) => s.scene?.cameras);
+  const frame = move.useFrame((s) => s.frame);
+  const config = move.config;
+  if (!config || !cameras) return null;
+  const picker = (key: "from" | "to") => {
+    const label = key === "from" ? t("move.from") : t("move.to");
+    const other = config[key === "from" ? "to" : "from"];
+    return (
+      <label className="text-muted-foreground flex shrink-0 items-center gap-2 text-xs">
+        {label}
+        <select
+          className={cn(FIELD_CLASS, "max-w-44")}
+          value={cameras.some((c) => c.id === config[key]) ? config[key] : ""}
+          onChange={(event) => move.change({ ...config, [key]: event.target.value })}
+        >
+          <option disabled value="">
+            {t("move.choose")}
+          </option>
+          {cameras.map((c) => (
+            <option key={c.id} value={c.id} disabled={c.id === other}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      </label>
+    );
+  };
+  return (
+    <section className="border-border bg-card grid min-h-0 grid-rows-[44px_minmax(0,1fr)] border-t">
+      <div className="border-border flex items-center gap-2 overflow-x-auto border-b px-2">
+        <ModeSwitch move={move} />
+        <Divider />
+        {picker("from")}
+        <IconButton
+          title={t("move.swap")}
+          onClick={() => move.change({ ...config, from: config.to, to: config.from })}
+        >
+          <ArrowRightLeft className="size-3.5" />
+        </IconButton>
+        {picker("to")}
+        <Divider />
+        <label className="text-muted-foreground flex shrink-0 items-center gap-2 text-xs">
+          {t("move.duration")}
+          <select
+            className={FIELD_CLASS}
+            aria-label={t("move.duration")}
+            value={config.duration}
+            onChange={(event) => move.change({ ...config, duration: Number(event.target.value) })}
+          >
+            {DURATIONS.map((d) => (
+              <option key={d} value={d}>
+                {d}s
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="flex flex-col justify-center gap-2 overflow-auto px-4 py-2">
+        {move.shot ? (
+          <>
+            <div className="flex items-center gap-2">
+              <IconButton
+                title={move.playing ? t("move.pause") : t("move.play")}
+                onClick={move.toggle}
+              >
+                {move.playing ? <Pause className="size-4" /> : <Play className="size-4" />}
+              </IconButton>
+              <IconButton title={t("move.reset")} onClick={() => move.seek(0)}>
+                <SkipBack className="size-4" />
+              </IconButton>
+              <span className="text-muted-foreground text-xs">A</span>
+              <input
+                type="range"
+                aria-label={t("move.seek")}
+                className="accent-primary focus-visible:ring-ring min-w-12 flex-1 cursor-pointer focus-visible:ring-2"
+                min={0}
+                max={move.last}
+                value={frame}
+                onChange={(event) => move.seek(Number(event.target.value))}
+              />
+              <span className="text-muted-foreground text-xs">B</span>
+              <span className="w-32 shrink-0 text-right text-xs tabular-nums">
+                F{frame} · {(frame / DIRECTOR_FPS).toFixed(2)}s / {config.duration.toFixed(1)}s
+              </span>
+            </div>
+            <p className="text-muted-foreground text-center text-xs">{t("move.hint")}</p>
+          </>
+        ) : (
+          <p role="status" className="text-muted-foreground text-center text-sm">
+            {cameras.length < 2 ? t("move.need") : t("move.missing")}
+          </p>
+        )}
+      </div>
+    </section>
   );
 }
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import { copyToClipboard } from "@/utils/admin/clipboard";
@@ -11,7 +12,7 @@ import { copyToClipboard } from "@/utils/admin/clipboard";
  */
 function CopyButton({
   text,
-  label = "复制",
+  label,
   className,
   iconOnly,
   variant = "ghost",
@@ -27,6 +28,7 @@ function CopyButton({
   /** 两种复制方式都失败时调用；不传则静默 */
   onError?: () => void;
 }) {
+  const { t } = useTranslation("admin");
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
@@ -55,7 +57,7 @@ function CopyButton({
       onClick={() => void copy()}
     >
       {copied ? <Check /> : <Copy />}
-      {!iconOnly && (copied ? "已复制" : label)}
+      {!iconOnly && (copied ? t("shared.copied") : label || t("shared.copy"))}
     </Button>
   );
 }

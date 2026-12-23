@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useMemo } from "react";
 
 import type { ThroughputPoint } from "@/api/admin/queue/type";
@@ -44,50 +45,65 @@ export function ThroughputCard({
   stale: boolean;
   onRetry: () => void;
 }) {
+  const { t } = useTranslation("admin");
   const summary = useMemo(() => summarizeThroughput(points ?? []), [points]);
   const bars = useMemo(() => throughputBars(points ?? []), [points]);
 
   return (
     <Card className={GLASS_PANEL} data-slot="throughput-card" size="sm">
       <CardHeader>
-        <CardTitle>近 1 小时</CardTitle>
+        <CardTitle>{t("queue.lastHour")}</CardTitle>
         <CardDescription className="text-xs tabular-nums">
           {points
-            ? `完成 ${summary.succeeded} · 失败 ${summary.failed}（${formatPercent(summary.failureRate)}）· 平均排队 ${formatDuration(summary.avgWaitMs / 1000)}`
+            ? t("queue.throughputSummary", {
+                succeeded: summary.succeeded,
+                failed: summary.failed,
+                rate: formatPercent(summary.failureRate),
+                wait: formatDuration(summary.avgWaitMs / 1000, t),
+              })
             : " "}
         </CardDescription>
         <CardAction>
           <ul className="text-muted-foreground flex gap-3 text-xs" aria-hidden>
             <li className="flex items-center gap-1.5">
               <span className="bg-status-success size-2 rounded-[2px]" />
-              完成
+              {t("queue.completed")}
             </li>
             <li className="flex items-center gap-1.5">
               <span className="bg-destructive size-2 rounded-[2px]" />
-              失败
+              {t("screens.failed")}
             </li>
           </ul>
         </CardAction>
       </CardHeader>
       <CardContent>
         {status === "error" && !points ? (
-          <ChartError title="吞吐曲线加载失败" onRetry={onRetry} />
+          <ChartError title={t("queue.throughputError")} onRetry={onRetry} />
         ) : !points ? (
           <Skeleton style={{ height: CHART_HEIGHT }} />
         ) : summary.empty ? (
-          <p className="text-muted-foreground py-6 text-center text-sm">最近 1 小时没有任务</p>
+          <p className="text-muted-foreground py-6 text-center text-sm">
+            {t("queue.emptyThroughput")}
+          </p>
         ) : (
           <>
             <div
               role="img"
-              aria-label={`近 1 小时按分钟的完成数与失败数：完成 ${summary.succeeded}，失败 ${summary.failed}`}
+              aria-label={t("queue.chartLabel", {
+                succeeded: summary.succeeded,
+                failed: summary.failed,
+              })}
               className="flex items-end gap-0.5"
               style={{ height: CHART_HEIGHT }}
             >
               {bars.map((bar) => (
                 <div
                   key={bar.minute}
-                  title={`${formatClock(bar.minute)} 完成 ${bar.succeeded} · 失败 ${bar.failed}`}
+                  title={t("queue.barLabel", {
+                    time: formatClock(bar.minute),
+                    succeeded: bar.succeeded,
+                    failed: bar.failed,
+                  })}
                   className="flex h-full min-w-0 flex-1 flex-col-reverse"
                 >
                   <span
@@ -102,14 +118,14 @@ export function ThroughputCard({
               ))}
             </div>
             <div className="text-muted-foreground mt-1 flex justify-between text-[11px]">
-              <span>{bars.length} 分钟前</span>
-              <span>现在</span>
+              <span>{t("queue.minutesAgo", { count: bars.length })}</span>
+              <span>{t("queue.now")}</span>
             </div>
           </>
         )}
         {stale && points && (
           <p className="mt-2 text-xs text-amber-600 dark:text-amber-400">
-            刷新失败，显示的是旧数据
+            {t("screens.loadStale")}
           </p>
         )}
       </CardContent>

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import { useDirectorStore } from "@/store/director";
@@ -13,14 +14,16 @@ const DirectorViewport = lazy(() =>
 const PREVIEW_SESSION = "shared-preview";
 
 function LoadingScene() {
+  const { t } = useTranslation("director");
   return (
     <p role="status" className="p-4">
-      正在加载场景…
+      {t("sharedPreview.loading")}
     </p>
   );
 }
 
 export default function SharedDirectorPreview({ scene }: { scene: DirectorScene }) {
+  const { t } = useTranslation("director");
   const [ready, setReady] = useState(false);
   const time = useDirectorStore((state) => state.t);
   const playing = useDirectorStore((state) => state.playing);
@@ -99,11 +102,11 @@ export default function SharedDirectorPreview({ scene }: { scene: DirectorScene 
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <Button size="sm" variant="outline" disabled={!ready} onClick={toggle}>
-          {playing ? "暂停" : "播放"}
+          {playing ? t("sharedPreview.pause") : t("sharedPreview.play")}
         </Button>
         <input
           type="range"
-          aria-label="播放进度"
+          aria-label={t("sharedPreview.progress")}
           className="min-w-32 flex-1"
           min={0}
           max={scene.duration}
@@ -113,10 +116,13 @@ export default function SharedDirectorPreview({ scene }: { scene: DirectorScene 
           onChange={(event) => useDirectorStore.getState().setTime(Number(event.target.value))}
         />
         <span className="text-muted-foreground text-xs tabular-nums">
-          {time.toFixed(1)} / {scene.duration.toFixed(1)} 秒
+          {t("sharedPreview.time", {
+            time: time.toFixed(1),
+            duration: scene.duration.toFixed(1),
+          })}
         </span>
         <select
-          aria-label="查看机位"
+          aria-label={t("sharedPreview.viewCamera")}
           value={camera}
           className="bg-muted max-w-40 rounded-md p-1"
           onChange={(event) => {
@@ -125,7 +131,7 @@ export default function SharedDirectorPreview({ scene }: { scene: DirectorScene 
             else director.setViewMode("director");
           }}
         >
-          <option value="">导演视角</option>
+          <option value="">{t("viewMode.director")}</option>
           {scene.cameras.map((item) => (
             <option key={item.id} value={item.id}>
               {item.name}

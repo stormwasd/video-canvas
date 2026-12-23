@@ -1,22 +1,22 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/logo-dark.svg" />
-    <img src="docs/assets/brand/logo-light.svg" alt="连镜 Logo" width="88" />
+    <img src="docs/assets/brand/logo-light.svg" alt="Kule logo" width="88" />
   </picture>
 </p>
 
 <div align="center">
 
-# 连镜
+# Kule 连镜
 
-**有想法，就能出片。**
+**Meaning lives between the shots.**
 
-让 AI 视频创作不再有门槛，每个人都能把自己的想法做出来。
+Take the barrier out of AI video creation, so everyone can turn their own ideas into reality.
 
-导入一部小说、一组商品图，或者只是一个念头，
-连镜帮你拆出角色和分镜，在画布上连成流程，一步步做成视频。
+Import a novel, a set of product images, or just a passing thought.
+Kule breaks it into characters and shots, connects the steps on a canvas, and turns it into video, one step at a time.
 
-[在线体验](https://canvas.vbing.site) · [你能做什么](#你能做什么) · [自己部署](#自己部署) · [English](README.en.md)
+[Live demo](https://canvas.vbing.site) · [What you can do](#what-you-can-do) · [Self-hosting](#self-hosting) · [简体中文](README.zh-CN.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-black.svg)](LICENSE)
 [![GitHub Release](https://img.shields.io/github/v/tag/zaylora/video-canvas?label=version)](https://github.com/zaylora/video-canvas/tags)
@@ -24,199 +24,216 @@
 
 </div>
 
-## 你能做什么
-
-### 短剧工作室：把小说做成分集短剧
-
-- 导入长剧本或小说，AI 研读后产出故事大纲和分集剧本。
-- 自动拆出角色、场景、道具，统一管理成资产。
-- 按分镜生成视频；角色的主图和音色会自动带到用到他的镜头里。
+## Sponsorship
 
 <table>
   <tr>
-    <th width="50%">全流程总览</th>
-    <th width="50%">剧本与大纲研读</th>
-  </tr>
-  <tr>
-    <td><a href="docs/assets/screenshots/短剧工作室-总览.png"><img src="docs/assets/screenshots/短剧工作室-总览.png" alt="短剧工作室-全流程总览" /></a></td>
-    <td><a href="docs/assets/screenshots/短剧工作室-剧本.png"><img src="docs/assets/screenshots/短剧工作室-剧本.png" alt="短剧工作室-剧本与大纲研读" /></a></td>
-  </tr>
-  <tr>
-    <th>角色与场景资产管理</th>
-    <th>故事板与提示词转写</th>
-  </tr>
-  <tr>
-    <td><a href="docs/assets/screenshots/短剧工作室资产管理.png"><img src="docs/assets/screenshots/短剧工作室资产管理.png" alt="短剧工作室-资产管理" /></a></td>
-    <td><a href="docs/assets/screenshots/短剧工作室-故事板.png"><img src="docs/assets/screenshots/短剧工作室-故事板.png" alt="短剧工作室-故事板与提示词转写" /></a></td>
-  </tr>
-  <tr>
-    <th>分镜片场与视频生成</th>
-    <th>音色库</th>
-  </tr>
-  <tr>
-    <td><a href="docs/assets/screenshots/短剧工作室分镜.png"><img src="docs/assets/screenshots/短剧工作室分镜.png" alt="短剧工作室-分镜片场" /></a></td>
-    <td><a href="docs/assets/screenshots/音色库.png"><img src="docs/assets/screenshots/音色库.png" alt="资产-音色库" /></a></td>
-  </tr>
-  <tr>
-    <th colspan="2">剪辑工作台</th>
-  </tr>
-  <tr>
-    <td colspan="2"><a href="docs/assets/screenshots/%E5%89%AA%E8%BE%91%E5%B7%A5%E4%BD%9C%E5%8F%B0.png"><img src="docs/assets/screenshots/%E5%89%AA%E8%BE%91%E5%B7%A5%E4%BD%9C%E5%8F%B0.png" alt="剪辑工作台" /></a></td>
+    <td><a href="https://grooroute.pro/sign-up?aff=Rjxg"><img src="docs/assets/sponsors/grooroute-pro.jpg" alt="GrooRoute Pro" width="180" /></a></td>
+    <td>
+      <strong>Thanks to GrooRoute Pro for sponsoring Kule</strong><br />
+      GrooRoute Pro provides an API for text and image models.<br />
+      <a href="https://grooroute.pro/sign-up?aff=Rjxg"><strong>Sign up for GrooRoute Pro →</strong></a>
+    </td>
   </tr>
 </table>
 
-### 营销工作室：把商品图做成带货短视频
+## What you can do
 
-- 上传商品图、模特图和参考视频，选好投放平台、出片模型和画幅时长。
-- AI 先整理商品卖点，拆解参考视频的镜头，再写出跟拍脚本和创意脚本。
-- 出片提示词可以手改；一键全部出片，也可以单条重出。
+### Drama Studio: turn a novel into a short drama
+
+- Import a long script or novel, and AI reads it to produce a story outline and episode scripts.
+- Characters, scenes and props are broken out and managed as shared assets.
+- Shots are turned into video; a character's main image and voice are carried automatically into every shot that uses that character.
 
 <table>
   <tr>
-    <th width="50%">营销工作室首页</th>
-    <th width="50%">脚本与成片创作台</th>
+    <th width="50%">Overview</th>
+    <th width="50%">Script and outline</th>
   </tr>
   <tr>
-    <td><a href="docs/assets/screenshots/营销工作室首页.png"><img src="docs/assets/screenshots/营销工作室首页.png" alt="营销工作室-首页" /></a></td>
-    <td><a href="docs/assets/screenshots/营销工作室.png"><img src="docs/assets/screenshots/营销工作室.png" alt="营销工作室-脚本与成片创作台" /></a></td>
+    <td><a href="docs/assets/screenshots/短剧工作室-总览.png"><img src="docs/assets/screenshots/短剧工作室-总览.png" alt="Drama Studio - Overview" /></a></td>
+    <td><a href="docs/assets/screenshots/短剧工作室-剧本.png"><img src="docs/assets/screenshots/短剧工作室-剧本.png" alt="Drama Studio - Script and outline" /></a></td>
+  </tr>
+  <tr>
+    <th>Characters and scenes</th>
+    <th>Storyboard and prompt rewrite</th>
+  </tr>
+  <tr>
+    <td><a href="docs/assets/screenshots/短剧工作室资产管理.png"><img src="docs/assets/screenshots/短剧工作室资产管理.png" alt="Drama Studio - Asset management" /></a></td>
+    <td><a href="docs/assets/screenshots/短剧工作室-故事板.png"><img src="docs/assets/screenshots/短剧工作室-故事板.png" alt="Drama Studio - Storyboard and prompt rewrite" /></a></td>
+  </tr>
+  <tr>
+    <th>Shots and video generation</th>
+    <th>Voice library</th>
+  </tr>
+  <tr>
+    <td><a href="docs/assets/screenshots/短剧工作室分镜.png"><img src="docs/assets/screenshots/短剧工作室分镜.png" alt="Drama Studio - Shots" /></a></td>
+    <td><a href="docs/assets/screenshots/音色库.png"><img src="docs/assets/screenshots/音色库.png" alt="Assets - Voice library" /></a></td>
+  </tr>
+  <tr>
+    <th colspan="2">Editing workspace</th>
+  </tr>
+  <tr>
+    <td colspan="2"><a href="docs/assets/screenshots/%E5%89%AA%E8%BE%91%E5%B7%A5%E4%BD%9C%E5%8F%B0.png"><img src="docs/assets/screenshots/%E5%89%AA%E8%BE%91%E5%B7%A5%E4%BD%9C%E5%8F%B0.png" alt="Editing workspace" /></a></td>
   </tr>
 </table>
 
-### 无限画布：想怎么连，就怎么连
+### Marketing Studio: turn product images into promo videos
 
-- 文本、图片、视频、音频节点互相连线，上游的结果直接作为下游生成的参考。
-- 在画布里和 Agent 对话，它能帮你创建、编辑和排列节点，联网搜索资料，改动可以撤销。
-- 图片扩图和编辑、视频修剪和截取帧；每次生成都保留历史版本，随时切换。
+- Upload a product image, a model image and a reference video, then pick the platform, video model, aspect ratio and duration.
+- AI first sorts out the product's selling points, breaks the reference video into shots, then writes a follow-the-reference script and original creative scripts.
+- The generation prompt can be edited by hand. Generate everything at once, or regenerate a single video.
 
-<a href="docs/assets/screenshots/%E7%94%BB%E5%B8%83.png"><img src="docs/assets/screenshots/%E7%94%BB%E5%B8%83.png" alt="无限画布" /></a>
+<table>
+  <tr>
+    <th width="50%">Marketing Studio home</th>
+    <th width="50%">Script and video workspace</th>
+  </tr>
+  <tr>
+    <td><a href="docs/assets/screenshots/营销工作室首页.png"><img src="docs/assets/screenshots/营销工作室首页.png" alt="Marketing Studio - Home" /></a></td>
+    <td><a href="docs/assets/screenshots/营销工作室.png"><img src="docs/assets/screenshots/营销工作室.png" alt="Marketing Studio - Script and video workspace" /></a></td>
+  </tr>
+</table>
 
-### 还有这些
+### Infinite canvas: connect things any way you like
 
-- **3D 导演台**：用人台、道具和多机位摆出构图，把机位画面导出为视频和首帧图片，再放回画布。
-- **首页对话**：选好模型和参数直接生成，结果按对话保存，可以重试、再编辑，或作为下一次生成的参考素材。
-- **个人资产库**：上传素材、按文件夹整理；生成结果一键入库，也能从资产库添加到画布。
+- Connect text, image, video and audio nodes. The output of an upstream node is used directly as a reference for downstream generation.
+- Chat with the Agent inside the canvas. It can create, edit and arrange nodes and search the web, and its changes can be undone.
+- Outpaint and edit images; trim videos and capture frames. Every generation keeps its version history, and you can switch between versions at any time.
 
-## 三步开始
+<a href="docs/assets/screenshots/%E7%94%BB%E5%B8%83.png"><img src="docs/assets/screenshots/%E7%94%BB%E5%B8%83.png" alt="Infinite canvas" /></a>
 
-1. 打开[在线体验](https://canvas.vbing.site)，注册账号。
-2. 说出想法，或导入素材：在首页写下你想做的，或者导入剧本、小说、商品图。
-3. 让 AI 帮你拆解，再连起来出片：在工作室里一步步确认，或在画布上把节点连成流程，生成视频。
+### And more
 
-## 支持的模型
+- **3D director's desk**: Compose shots with mannequins, props and multiple cameras, then export camera views as videos and first-frame images back to the canvas.
+- **Home conversations**: Pick a model and parameters on the home page and generate right away. Results are kept as a conversation and can be retried, edited, or used as references for the next generation.
+- **Personal asset library**: Upload media and organize it in folders. Generated results can be added in one click and placed back onto any canvas.
 
-内置 20 多个模型协议插件：
+## Get started in three steps
 
-| 类型       | 内置插件                                                                                                                    |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------- |
-| 文本       | OpenAI、Anthropic                                                                                                           |
-| 图片       | OpenAI、OpenAI 兼容（对话生图）、豆包（火山方舟）、阿里云百炼                                                               |
-| 视频       | Sora、Google Veo（Gemini API / Vertex AI）、豆包（火山方舟）、即梦、可灵、Vidu、MiniMax 海螺、阿里云百炼、xAI、New API 网关 |
-| 音频与音乐 | 豆包（火山语音）、SunoAPI（音乐、歌词）、音潮 Incho                                                                         |
+1. Open the [live demo](https://canvas.vbing.site) and register.
+2. Share your idea or import your material: write what you want to make on the home page, or import a script, a novel or product images.
+3. Let AI break it down, then connect the steps into a video: confirm each step in a studio, or connect nodes into a flow on the canvas and generate.
 
-自己部署时，具体能用哪些模型取决于你在后台渠道里配置并启用了什么。没有你要的供应商？按[插件契约](backend/docs/plugin-contract.md)写一个 JS 文件上传即可。
+## Supported models
 
-## 自己部署
+More than 20 built-in model protocol plugins:
 
-想给团队共用，或者让数据留在自己手里？连镜可以一条命令自托管。
+| Type | Built-in plugins |
+| ---- | ---------------- |
+| Text | OpenAI, Anthropic |
+| Image | OpenAI, OpenAI-compatible (chat-based image generation), Doubao (Volcengine Ark), Alibaba Bailian |
+| Video | Sora, Google Veo (Gemini API / Vertex AI), Doubao (Volcengine Ark), Jimeng, Kling, Vidu, MiniMax Hailuo, Alibaba Bailian, xAI, New API gateway |
+| Audio and music | Doubao (Volcengine speech), SunoAPI (music, lyrics), Incho |
 
-- **多人共用**：账号、积分（提交时冻结，成功扣除，失败或取消退回）、在线充值、用量记录和操作审计，都在管理后台里。
-- **模型自己接**：每种供应商协议是一个 JS 插件，运行在没有网络、文件和定时器权限的隔离进程里。渠道 Key 加密保存，只能写入，不能读出；画布 Agent 是独立服务，不持有渠道密钥。
-- **素材存储可选**：默认本地磁盘；生产环境可在后台添加阿里云 OSS、腾讯云 COS、AWS S3、Cloudflare R2，并指定默认存储。
-- **升级可回退**：升级前自动备份数据库，任何一步失败自动退回原版本；超级管理员也可以在后台一键升级。
+When you self-host, which models you can actually use depends on what you configure and enable in the admin console channels. Missing a provider? Write a JS file following the [plugin contract](backend/docs/plugin-contract.md) and upload it.
 
-### Docker 部署
+## Self-hosting
 
-服务器需要安装 [Docker](https://docs.docker.com/get-docker/)（含 Compose v2）和 `curl`。无需先克隆仓库：
+Want to share it with a team, or keep your data in your own hands? Kule can be self-hosted with one command.
+
+- **Shared by many users**: accounts, credits (frozen on submission, charged on success, refunded on failure or cancellation), online top-up, usage records and audit logs, all in the admin console.
+- **Bring your own models**: each provider protocol is a JS plugin running in an isolated process with no network, file or timer access. Channel keys are stored encrypted and are write-only; the canvas Agent is a separate service and holds no channel keys.
+- **Choose where assets live**: local disk by default; in production you can add Alibaba Cloud OSS, Tencent Cloud COS, AWS S3 or Cloudflare R2 in the admin console and choose a default.
+- **Upgrades can be rolled back**: the database is backed up before every upgrade and any failed step reverts to the previous version. A super admin can also upgrade from the admin console.
+
+### Deploy with Docker
+
+The server needs [Docker](https://docs.docker.com/get-docker/) (with Compose v2) and `curl`. There is no need to clone the repository:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/zaylora/video-canvas/master/scripts/deploy.sh | bash
 ```
 
-完成后访问 `http://{你的ip}:38080`。通过 IP 或域名访问时，需用 `--origin` 指定对应的访问地址，如 `bash -s -- --origin http://{你的ip}:38080`，否则跨域校验会拒绝请求。
+When it finishes, open `http://{your-ip}:38080`. When accessing through an IP or a domain, pass the matching address with `--origin`, e.g. `bash -s -- --origin http://{your-ip}:38080`; otherwise the cross-origin check rejects requests.
 
-> 运行远程脚本前，建议先阅读 [`scripts/deploy.sh`](scripts/deploy.sh) 并确认脚本内容。
+> Before running a remote script, read [`scripts/deploy.sh`](scripts/deploy.sh) and make sure you are comfortable with what it does.
 
-### 首次使用
+### First run
 
-1. 打开页面注册账号。首个注册账号会成为超级管理员。
-2. 进入 **管理后台 → 渠道**，选择供应商插件，填写 Base URL 和 API Key，通过连通性检查后保存。
-3. 在渠道下拉取或新建模型，完成校验并启用。
-4. 返回首页生成素材，或者新建画布，通过节点组织生成流程。
+1. Open the app and register. The first account in the system becomes the super admin.
+2. Go to **Admin console → Channels**, choose a provider plugin, enter the Base URL and API key, and save once the connectivity check passes.
+3. Fetch or create models under the channel, validate them and enable them.
+4. Go back to the home page to generate, or create a canvas and organize the generation flow with nodes.
 
-### 更新
+### Updates
 
-更新至最新正式版本：
+To update to the latest release:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/zaylora/video-canvas/master/scripts/update.sh | bash
 ```
 
-<a href="docs/assets/screenshots/%E5%90%8E%E5%8F%B0%E7%AE%A1%E7%90%86.png"><img src="docs/assets/screenshots/%E5%90%8E%E5%8F%B0%E7%AE%A1%E7%90%86.png" alt="后台管理" /></a>
+For custom ports, domains, pinned versions, rollback and the full production configuration, see [Production Docker deployment](docs/docker-production.md).
+
+<a href="docs/assets/screenshots/%E5%90%8E%E5%8F%B0%E7%AE%A1%E7%90%86.png"><img src="docs/assets/screenshots/%E5%90%8E%E5%8F%B0%E7%AE%A1%E7%90%86.png" alt="Admin console" /></a>
 
 <details>
-<summary>架构图</summary>
+<summary>Architecture</summary>
 
 ```mermaid
 flowchart LR
   Web["Web<br/>React + React Flow"] -->|"HTTP / WebSocket"| API["Backend<br/>Go + Gin"]
   API --> PG[("PostgreSQL")]
   API --> Redis[("Redis")]
-  API -->|"校验登录态后反向代理"| Agent["Agent 服务<br/>TypeScript + SQLite"]
-  Agent -->|"平台 API：画布 / 模型代理 / 计费"| API
-  API --> Runner["plugin-runner<br/>JS 插件沙箱"]
-  Runner --> Providers["模型供应商"]
+  API -->|"reverse proxy after login check"| Agent["Agent service<br/>TypeScript + SQLite"]
+  Agent -->|"Platform API: canvas / model proxy / billing"| API
+  API --> Runner["plugin-runner<br/>JS plugin sandbox"]
+  Runner --> Providers["Model providers"]
 ```
 
 </details>
 
-## 文档
+## Documentation
 
-| 内容                         | 文档                                                                                                    |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------- |
-| 开发环境、架构、测试与发布   | [开发指南](docs/development.md) · [贡献指南](CONTRIBUTING.md)                                           |
-| 生产部署                     | [生产 Docker 部署](docs/docker-production.md)                                                           |
-| 后端结构、配置项、完整接口表 | [backend/README.md](backend/README.md)                                                                  |
-| AI 管理接口、插件契约        | [admin-ai-api.md](backend/docs/admin-ai-api.md) · [plugin-contract.md](backend/docs/plugin-contract.md) |
-| 产品与交互设计               | [docs/design/](docs/design/)                                                                            |
-| 版本变更                     | [CHANGELOG.md](CHANGELOG.md)                                                                            |
+The guides below are in English, each with a Chinese version. Backend references, design documents and the changelog are in Chinese.
 
-## 参与贡献
+| Topic                                     | Document                                                                                                |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Development setup, architecture, releases | [Development guide](docs/development.md) · [Contributing](CONTRIBUTING.md)                              |
+| Deployment                                | [Production Docker deployment](docs/docker-production.md) · [Docker development](docs/docker-development.md) |
+| Backend structure, configuration, API     | [backend/README.md](backend/README.md) (Chinese)                                                        |
+| AI admin API, plugin contract             | [admin-ai-api.md](backend/docs/admin-ai-api.md) · [plugin-contract.md](backend/docs/plugin-contract.md) (Chinese) |
+| Product and interaction design            | [docs/design/](docs/design/) (Chinese)                                                                  |
+| Changelog                                 | [CHANGELOG.md](CHANGELOG.md) (Chinese)                                                                  |
 
-欢迎提交 Issue、功能建议和 Pull Request。如果你正在使用连镜，也欢迎分享你的作品、工作流和使用体验。
+## Contributing
 
-开始贡献前，请先阅读 [贡献指南](CONTRIBUTING.md)（如何提 Issue 和 PR）和 [开发指南](docs/development.md)（环境、规范、提交前检查）。
+Issues, feature requests and pull requests are welcome. If you use Kule, we would also love to hear about your creations, your workflow and any problems you run into.
 
-如果连镜对你有帮助，欢迎给项目一个 ⭐ Star，让更多创作者发现它。
+Before contributing, read the [contributing guide](CONTRIBUTING.md) (how to file issues and open pull requests) and the [development guide](docs/development.md) (environment setup, coding standards, pre-submit checks).
 
-感谢每一位参与连镜的贡献者：
+If Kule is useful to you, a ⭐ Star helps more creators find it.
+
+Thanks to everyone who has contributed to Kule:
 
 <a href="https://github.com/zaylora/video-canvas/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=zaylora/video-canvas" alt="连镜贡献者" />
+  <img src="https://contrib.rocks/image?repo=zaylora/video-canvas" alt="Kule contributors" />
 </a>
 
-## 致谢与社区
+## Community
 
-- [LINUX DO](https://linux.do) — 新的理想型社区
+- [LINUX DO](https://linux.do) — a new kind of ideal community
 
-## 联系我们
+## Contact
 
 <table>
   <tr>
-    <th>联系作者</th>
-    <th>加入交流群</th>
+    <th>Contact the author</th>
+    <th>WeChat group</th>
   </tr>
   <tr>
-    <td><img src="docs/assets/community/wechat-author.jpg" alt="连镜作者微信二维码" width="240" /></td>
-    <td><img src="docs/assets/community/wechat-group.jpg" alt="连镜微信交流群二维码" width="240" /></td>
+    <td><img src="docs/assets/community/wechat-author.jpg" alt="Kule author WeChat QR code" width="240" /></td>
+    <td><img src="docs/assets/community/wechat-group.jpg" alt="Kule WeChat group QR code" width="240" /></td>
   </tr>
 </table>
 
-## 支持与赞助
+## Buy the author a coffee
 
-如果连镜对你有所帮助，欢迎用微信扫码请作者喝杯咖啡，支持项目的持续开发和维护。
+If Kule helps you, you can buy the author a coffee by scanning the WeChat code below. It supports ongoing development and maintenance.
 
-<a href="docs/assets/screenshots/%E6%94%B6%E6%AC%BE%E7%A0%81.jpg"><img src="docs/assets/screenshots/%E6%94%B6%E6%AC%BE%E7%A0%81.jpg" alt="微信收款码" width="240" /></a>
+<a href="docs/assets/screenshots/%E6%94%B6%E6%AC%BE%E7%A0%81.jpg"><img src="docs/assets/screenshots/%E6%94%B6%E6%AC%BE%E7%A0%81.jpg" alt="WeChat payment QR code" width="240" /></a>
 
-## 许可证
+## License
 
 [MIT](LICENSE)

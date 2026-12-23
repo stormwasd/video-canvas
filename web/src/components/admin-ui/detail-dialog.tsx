@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import { X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -80,6 +81,7 @@ function DetailDialogHeader({
   fallbackTitle: string;
   onClose: () => void;
 }) {
+  const { t } = useTranslation("admin");
   const ready = title !== null;
   return (
     <div className="flex items-start gap-4 border-b px-6 py-4">
@@ -102,13 +104,19 @@ function DetailDialogHeader({
           </DialogDescription>
         ) : (
           <>
-            <DialogDescription className="sr-only">加载中</DialogDescription>
+            <DialogDescription className="sr-only">{t("shared.loading")}</DialogDescription>
             <Skeleton className="mt-1.5 h-4 w-32" />
           </>
         )}
       </div>
       {actions}
-      <Button type="button" variant="ghost" size="icon-sm" aria-label="关闭" onClick={onClose}>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        aria-label={t("shared.close")}
+        onClick={onClose}
+      >
         <X />
       </Button>
     </div>

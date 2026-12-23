@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import type { PaymentChannel, PaymentMethod, PaymentSettings } from "@/api/admin/payment/type.d";
 
 /** 每人最多未支付订单数的范围，与后端 min=1,max=10 一致 */
@@ -5,14 +6,22 @@ export const MAX_PENDING_RANGE = { min: 1, max: 10 } as const;
 
 /** 支付方式的短名，用在表格和下拉里 */
 export const METHOD_LABEL: Record<PaymentMethod, string> = {
-  wechat: "微信",
-  alipay: "支付宝",
+  get wechat() {
+    return i18n.t("admin:payment.wechat");
+  },
+  get alipay() {
+    return i18n.t("admin:payment.alipay");
+  },
 };
 
 /** 支付方式的完整名，用在“承接：微信支付”这类句子里 */
 export const METHOD_FULL_LABEL: Record<PaymentMethod, string> = {
-  wechat: "微信支付",
-  alipay: "支付宝",
+  get wechat() {
+    return i18n.t("admin:payment.wechatFull");
+  },
+  get alipay() {
+    return i18n.t("admin:payment.alipay");
+  },
 };
 
 /** 全局设置表单的取值：数字用原始文本，提交前再换算 */
@@ -61,9 +70,9 @@ export function validateSettingsForm(values: SettingsFormValues): SettingsFormEr
   const errors: SettingsFormErrors = {};
   const base = normalizeBaseUrl(values.publicBaseUrl);
   if (base) {
-    if (base.length > 200) errors.publicBaseUrl = "地址太长";
+    if (base.length > 200) errors.publicBaseUrl = i18n.t("admin:payment.addressTooLong");
     else if (!/^https?:\/\/[^/\s?#]+$/i.test(base))
-      errors.publicBaseUrl = "请填写不带路径的地址，如 https://example.com";
+      errors.publicBaseUrl = i18n.t("admin:payment.baseUrlHint");
   }
   const pending = Number(values.maxPending);
   if (
@@ -71,7 +80,7 @@ export function validateSettingsForm(values: SettingsFormValues): SettingsFormEr
     pending < MAX_PENDING_RANGE.min ||
     pending > MAX_PENDING_RANGE.max
   )
-    errors.maxPending = `请填写 ${MAX_PENDING_RANGE.min}–${MAX_PENDING_RANGE.max} 之间的整数`;
+    errors.maxPending = i18n.t("admin:payment.pendingRange", MAX_PENDING_RANGE);
   return errors;
 }
 
@@ -133,12 +142,14 @@ export interface MethodOption {
  */
 export function methodOptions(channels: PaymentChannel[], method: PaymentMethod): MethodOption[] {
   return [
-    { value: "", label: "不开放", disabled: false },
+    { value: "", label: i18n.t("admin:payment.notOpen"), disabled: false },
     ...channels
       .filter((channel) => channel.methods.includes(method))
       .map((channel) => ({
         value: channel.provider,
-        label: channel.enabled ? channel.name : `${channel.name}（未启用）`,
+        label: channel.enabled
+          ? channel.name
+          : `${channel.name}${i18n.t("admin:payment.disabledSuffix")}`,
         disabled: !channel.enabled,
       })),
   ];

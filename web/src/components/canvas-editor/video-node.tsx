@@ -1,4 +1,5 @@
 import { useCallback, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import {
   NO_VIDEO_FILING,
   useVideoFiling,
@@ -193,6 +194,7 @@ export function TaskPromptPanel({
   /** 视频参考图的备案检查结果，由节点持有（标题行徽标也要用）；没有就当没开启 */
   filing?: VideoFilingState;
 }) {
+  const { t } = useTranslation(["canvas", "generation"]);
   const { promptEditing } = useNodeExtensions();
   const canvasId = useCurrentCanvasId();
   const generation = useCanvasGeneration();
@@ -211,19 +213,19 @@ export function TaskPromptPanel({
   }, [modelsStatus, reloadModels]);
 
   const modelLabel = vm.offline
-    ? "模型已下线"
+    ? t("generation:taskNode.blocked.offline")
     : modelsStatus === "error"
-      ? "模型加载失败"
+      ? t("generation:taskNode.blocked.modelsFailed")
       : modelsStatus === "ready" && !vm.model
-        ? "暂无可用模型"
+        ? t("generation:taskNode.blocked.noModel")
         : undefined;
 
   const notice = vm.submitError
     ? { tone: "error" as const, text: vm.submitError }
     : vm.offline
-      ? { tone: "error" as const, text: "这个模型已经下线，请换一个模型后再生成" }
+      ? { tone: "error" as const, text: t("generation:taskNode.blocked.offline") }
       : !generation.canGenerate
-        ? { tone: "info" as const, text: "可编辑提示词与参数，发起生成需画布所有者授权" }
+        ? { tone: "info" as const, text: t("mediaNode.noPermission") }
         : null;
 
   const locked = vm.running || vm.submitting;
@@ -302,11 +304,13 @@ export function TaskPromptPanel({
         onSubmit={() => void vm.submit()}
         secondarySubmit={secondarySubmit}
         canSubmit={!vm.blockedReason && !filing.reason}
-        hint={vm.blockedReason ?? filing.reason ?? "开始生成"}
+        hint={vm.blockedReason ?? filing.reason ?? t("mediaNode.generate")}
         placeholder={
           vm.promptBinding
-            ? `上游「${vm.promptBinding.sourceLabel}」的文字会自动并入，输入 @ 引用素材`
-            : `${meta?.placeholder ?? "写下你想要的内容。"}输入 @ 引用画布里的素材。`
+            ? t("mediaNode.upstreamPrompt", { name: vm.promptBinding.sourceLabel })
+            : t("mediaNode.promptMention", {
+                prompt: meta?.placeholder ?? t("mediaNode.promptFallback"),
+              })
         }
         mention={vm.mention}
         promptMaxLength={vm.caps?.prompt?.max_length}
@@ -333,9 +337,12 @@ export function TaskPromptPanel({
           <>
             {panelProps && params.length > 0 && (
               <Popover>
-                <PopoverTrigger className={cn(PANEL_CHIP_CLASS, "shrink-0")} aria-label="生成参数">
+                <PopoverTrigger
+                  className={cn(PANEL_CHIP_CLASS, "shrink-0")}
+                  aria-label={t("generation:parameterPanel.trigger")}
+                >
                   <span className="min-w-0 truncate">
-                    {paramSummary(vm.caps, vm.params) || "参数"}
+                    {paramSummary(vm.caps, vm.params) || t("generation:parameterPanel.settings")}
                   </span>
                   <ChevronDown className="opacity-50" />
                 </PopoverTrigger>
@@ -425,6 +432,7 @@ function MediaTaskNode({
   selected?: boolean;
   kind: MediaTaskKind;
 }) {
+  const { t } = useTranslation("canvas");
   const { getNode, updateNodeData } = useReactFlow<CanvasNode>();
   const generation = useTaskGeneration(id, kind);
   const vm = useTaskNode(id, data, kind, generation);
@@ -578,7 +586,7 @@ function MediaTaskNode({
           <NodeVideoBody
             view={view}
             aspect={aspect}
-            placeholder={`选中后输入提示词生成${meta?.label ?? ""}`}
+            placeholder={t(`mediaNode.empty.${kind}`)}
             mediaType={mediaType}
             placeholderIcon={PlaceholderIcon ? <PlaceholderIcon className="size-10" /> : undefined}
             placeholderActions={
@@ -639,6 +647,7 @@ const MEDIA_HANDLES: NodeCardHandle[] = [
 
 function SharedMediaTaskNode({ id, data, kind }: MediaNodeProps & { kind: MediaTaskKind }) {
   const meta = NODE_META.get(kind);
+  const { t } = useTranslation("canvas");
   const Icon = meta?.icon;
   const Placeholder = meta?.placeholderIcon;
   const mediaType = data.mediaType ?? kind;
@@ -667,7 +676,7 @@ function SharedMediaTaskNode({ id, data, kind }: MediaNodeProps & { kind: MediaT
         view={view}
         aspect={aspect}
         mediaType={mediaType}
-        placeholder={`暂无${meta?.label ?? "素材"}`}
+        placeholder={t(`mediaNode.sharedEmpty.${kind}`)}
         placeholderIcon={Placeholder ? <Placeholder className="size-10" /> : undefined}
       />
     </NodeCard>

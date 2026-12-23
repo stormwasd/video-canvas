@@ -1,0 +1,263 @@
+{
+  "capabilities": {
+    "refKeys": {
+      "images": "Reference images",
+      "videos": "Reference videos",
+      "audios": "Reference audio"
+    },
+    "refKind": {
+      "image": "image",
+      "video": "video",
+      "audio": "audio"
+    },
+    "ops": {
+      "t2v": "Text to video",
+      "i2v": "Image to video",
+      "omni": "Multimodal reference",
+      "t2i": "Text to image",
+      "i2i": "Image to image"
+    },
+    "promptFormatGeneric": "General",
+    "promptPort": "Prompt",
+    "notice": {
+      "imageLimit": "Up to {{max}} reference images are supported. Extra images were omitted.",
+      "noAudioRef": "This model does not support audio references. The character voice was omitted."
+    },
+    "opHint": {
+      "hasRefs": "{{op}} is unavailable while references are attached.",
+      "needsLink": "Connect a {{kinds}} node."
+    },
+    "videoRef": {
+      "imageAction": "Add a reference image",
+      "imageHint": "Choose a canvas image or upload a reference.",
+      "mediaAction": "Add reference media",
+      "mediaHint": "This model supports {{kinds}}. Choose from the canvas or upload."
+    },
+    "upload": {
+      "fallbackLabel": "Reference media",
+      "unsupported": "This model does not support {{label}}.",
+      "full": "You can add up to {{max}} items for {{label}}.",
+      "tooLarge": "Each file for {{label}} must be at most {{maxMb}} MB."
+    },
+    "param": {
+      "reselect": "Select {{label}} again.",
+      "integer": "{{label}} must be a whole number.",
+      "min": "{{label}} must be at least {{min}}.",
+      "max": "{{label}} must be at most {{max}}.",
+      "required": "Enter {{label}}."
+    },
+    "character": {
+      "voicePending": "The voice for “{{name}}” is still generating.",
+      "avatarMissing": "The image for “{{name}}” is unavailable, or this mode does not support image references.",
+      "voiceDropped": "The voice for “{{name}}” was omitted. Choose a mode that supports audio references."
+    },
+    "refLimit": "You can add up to {{max}} items for {{label}}. Remove the extras.",
+    "needImage": "This mode requires at least one reference image.",
+    "needRef": "Multimodal reference requires at least one reference.",
+    "needSound": "Enable audio generation to use the character voice.",
+    "prompt": {
+      "upstreamEmpty": "“{{name}}” does not have any text yet.",
+      "required": "Enter a prompt.",
+      "tooLongWithPreset": "With presets applied, the prompt exceeds {{max}} characters. Remove a preset or shorten the prompt.",
+      "tooLong": "The prompt must be at most {{max}} characters."
+    },
+    "summary": {
+      "on": "{{label}} on",
+      "off": "{{label}} off"
+    }
+  },
+  "result": {
+    "empty": "No result was generated",
+    "fileName": "Generated result"
+  },
+  "task": {
+    "status": {
+      "expired": "Generation timed out",
+      "failed": "Generation failed",
+      "canceled": "Canceled"
+    },
+    "emptyResult": "No result was generated. Try again.",
+    "stale": "The task status expired. Generate again."
+  },
+  "send": {
+    "waitUpload": "Wait for reference uploads to finish",
+    "uploadFailed": "A reference failed to upload. Retry or remove it before sending.",
+    "insufficient": "Insufficient credits ({{need}} required, {{available}} available)",
+    "modelRejects": "This model does not support {{kind}} references. Remove them or choose another model.",
+    "currentOp": "Current mode",
+    "opRejects": "“{{op}}” does not accept {{kind}} references. Switch modes or remove the references."
+  },
+  "pending": {
+    "queued": "Queued",
+    "queuedDetail": "Starts automatically when earlier tasks finish",
+    "running": "Generating",
+    "syncing": "Syncing task status…",
+    "elapsed": "Elapsed {{duration}}",
+    "finalizing": "Finishing",
+    "saving": {
+      "image": "Saving image",
+      "video": "Saving video",
+      "audio": "Saving audio"
+    }
+  },
+  "submitError": {
+    "credits": "Not enough credits to generate",
+    "limit": "The queue is full. Wait for earlier tasks to finish.",
+    "unavailable": "This model is temporarily unavailable. Try another model.",
+    "invalidWithDetail": "Invalid parameters: {{detail}}",
+    "invalid": "Check the parameters and try again.",
+    "asset": "The selected media is missing or expired. Choose it again.",
+    "network": "A network error prevented submission. Try again.",
+    "unknown": "Submission failed. Try again later."
+  },
+  "price": {
+    "token": "Per token",
+    "perUnit_one": "{{count}} credit",
+    "perUnit_other": "{{count}} credits",
+    "perSecond_one": "{{count}} credit/sec",
+    "perSecond_other": "{{count}} credits/sec",
+    "perUnitFrom_one": "From {{count}} credit",
+    "perUnitFrom_other": "From {{count}} credits",
+    "perSecondFrom_one": "From {{count}} credit/sec",
+    "perSecondFrom_other": "From {{count}} credits/sec"
+  },
+  "taskNode": {
+    "blocked": {
+      "generating": "Generating",
+      "submitting": "Submitting",
+      "loadingModels": "Loading models",
+      "modelsFailed": "Could not load models. Try again later.",
+      "offline": "This model is no longer available. Choose another model.",
+      "noModel": "No models available",
+      "audioInvalid": "The audio reference is unavailable. Remove or replace it."
+    },
+    "switchedOp": "Switched to {{op}}",
+    "priceSeconds": "{{rate}} credits/sec × {{duration}} sec",
+    "priceUnit": "{{amount}} credits",
+    "priceTokens": "Estimated maximum based on token usage",
+    "priceCount": "{{unit}} × {{count}}"
+  },
+  "record": {
+    "refMediaCount_one": "{{count}} reference",
+    "refMediaCount_other": "{{count}} references",
+    "refImageAlt": "Reference image",
+    "offline": "Unavailable",
+    "refCount_one": "{{count}} reference",
+    "refCount_other": "{{count}} references",
+    "creditsFrozenTitle": "Held until generation completes",
+    "creditsChargedTitle": "Credits charged. Failed generations were refunded.",
+    "frozenSuffix": " (held)",
+    "collapse": "Collapse",
+    "expand": "Expand",
+    "reEdit": "Edit again",
+    "regenerateOffline": "The original model is unavailable. Edit the request again.",
+    "regenerateTitle": "Generate again with the same settings as a new record",
+    "regenerate": "Generate again",
+    "cancel": "Cancel",
+    "more": "More actions",
+    "promptCopied": "Prompt copied",
+    "copyPrompt": "Copy prompt",
+    "downloadAll": "Download all",
+    "sendToCanvas": "Send to canvas",
+    "delete": "Delete record",
+    "lightboxLabel": "This record",
+    "deleteTitle": "Delete this record?",
+    "deleteActiveDesc": "Active generations will be canceled and credits refunded. Generated media stays in your asset library.",
+    "deleteDesc": "Generated media stays in your asset library.",
+    "deleteConfirm": "Delete"
+  },
+  "cell": {
+    "retry": "Retry",
+    "submitFailed": "Submission failed: {{message}}",
+    "missing": "Task not found",
+    "canceledRefunded": "Canceled · Credits refunded",
+    "canceledNoRefund": "Canceled · Credits charged",
+    "playAudio": "Play audio",
+    "playVideo": "Play video",
+    "viewImage": "View image",
+    "download": "Download",
+    "useAsRef": "Use as reference",
+    "useAsRefTitle": "Use an image, video, or audio file as a reference",
+    "sendToCanvasSoon": "Send to canvas (coming soon)",
+    "canvas": "Canvas"
+  },
+  "placeholder": {
+    "cancel": "Cancel",
+    "refunded": "Credits refunded",
+    "retry": "Retry"
+  },
+  "player": {
+    "play": "Play",
+    "pause": "Pause",
+    "progress": "Playback progress",
+    "unmute": "Unmute",
+    "mute": "Mute",
+    "cannotPlay": "Could not play the video",
+    "playVideo": "Play video",
+    "loading": "Loading video"
+  },
+  "taskId": {
+    "copyTitle": "Copy task ID",
+    "ariaLabel": "Copy task ID {{id}}",
+    "label": "Task ID: {{id}}",
+    "copied": "Task ID copied"
+  },
+  "parameterPanel": {
+    "trigger": "Generation settings",
+    "settings": "Settings",
+    "select": "Select an option",
+    "on": "On",
+    "off": "Off",
+    "numericValue": "{{label}} value",
+    "min": "Min {{value}}",
+    "max": "Max {{value}}",
+    "labels": {
+      "aspectRatio": "Aspect ratio",
+      "resolution": "Resolution",
+      "count": "Output count",
+      "duration": "Duration",
+      "videoDuration": "Video duration",
+      "generateAudio": "Generate audio"
+    },
+    "auto": "Auto",
+    "images_one": "{{count}} image",
+    "images_other": "{{count}} images",
+    "outputs_one": "{{count}} output",
+    "outputs_other": "{{count}} outputs",
+    "seconds": "{{value}}s",
+    "secondUnit": "s"
+  },
+  "creditUsage": {
+    "canvasTitle": "Canvas credit usage",
+    "dramaTitle": "Drama credit usage",
+    "canvasSummary": "Canvas usage",
+    "dramaSummary": "Drama usage",
+    "personalTitle": "My canvas credit usage",
+    "collabTitle": "Total canvas usage",
+    "switchCanvas": "Switch to total canvas usage",
+    "switchPersonal": "Switch to my usage",
+    "summary": "{{title}} {{value}}",
+    "staleSummary": "{{summary}} (refresh needed)",
+    "stale": "Refresh needed",
+    "unavailable": "Unavailable",
+    "unit_one": "credit",
+    "unit_other": "credits",
+    "amount_one": "{{value}} credit",
+    "amount_other": "{{value}} credits",
+    "loading": "Loading credit usage",
+    "partial": "Verified credits. Historical attribution may be incomplete.",
+    "retry": "Retry",
+    "empty": "No settled credit usage yet",
+    "emptyVerified": "No verified settled credits yet",
+    "image": "Images",
+    "video": "Video",
+    "text": "Text",
+    "audio": "Audio",
+    "other": "Other",
+    "filter": "Filter models by media type",
+    "all": "All",
+    "modelUsage": "Credit usage by model",
+    "unknownModel": "Model unavailable",
+    "emptyKind": "No credit usage for this type"
+  }
+}

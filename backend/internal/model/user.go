@@ -29,7 +29,8 @@ type User struct {
 	LastLoginAt     *time.Time `json:"last_login_at"`                                                                                    // 最近一次登录时间
 	TokenVersion    int        `gorm:"not null;default:0" json:"token_version"`                                                          // token 版本：重置密码等操作 +1，使旧 token 失效
 	AvatarKey       string     `gorm:"size:255;not null;default:'';index:idx_users_avatar_key,where:avatar_key <> ''" json:"avatar_key"` // 头像在对象存储中的 key，空串表示没有头像；对外拼成 /files/<key>
-	AvatarStorageID uint64     `gorm:"not null;default:0" json:"avatar_storage_id"`                                                      // 头像所在的存储（storage_configs.id）：/files 反查与删除旧头像用，换默认存储后旧头像仍可访问
+	AvatarStorageID uint64     `gorm:"not null;default:0" json:"avatar_storage_id"`
+	Locale          string     `gorm:"size:16;not null;default:''" json:"locale"` // 界面语言：zh-CN / en-US；空串表示没选过                                                      // 头像所在的存储（storage_configs.id）：/files 反查与删除旧头像用，换默认存储后旧头像仍可访问
 }
 
 func (User) TableName() string { return "users" }

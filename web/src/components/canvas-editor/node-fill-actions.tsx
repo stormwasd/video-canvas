@@ -1,4 +1,5 @@
 import { FolderOpen, Upload } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import type { FillUploadActions } from "@/hooks/use-fill-upload";
 import { useCanvasReadOnly } from "@/utils/canvas/read-only";
@@ -12,20 +13,27 @@ const SEGMENT_CLASS =
  * @param id 节点 id
  * @param actions 画布的放素材动作
  */
-export function NodeFillActions({ id, actions }: { id: string; actions: FillUploadActions }) {
+export function NodeFillActions({
+  id,
+  actions,
+}: {
+  id: string;
+  actions: Pick<FillUploadActions, "pickFile" | "pickAsset">;
+}) {
   // 只读预览里不摆：上传和素材库都要写节点
+  const { t } = useTranslation("canvas");
   const readOnly = useCanvasReadOnly();
   if (readOnly) return null;
   return (
     <div className="bg-chrome ring-chrome-border flex items-center gap-0.5 rounded-full p-1 shadow-sm ring-1 backdrop-blur-xl backdrop-saturate-150">
       <button type="button" className={SEGMENT_CLASS} onClick={() => actions.pickFile(id)}>
         <Upload />
-        上传
+        {t("mediaNode.upload")}
       </button>
       <span aria-hidden className="bg-chrome-border h-4 w-px shrink-0" />
       <button type="button" className={SEGMENT_CLASS} onClick={() => actions.pickAsset(id)}>
         <FolderOpen />
-        素材库
+        {t("mediaNode.assetLibrary")}
       </button>
     </div>
   );

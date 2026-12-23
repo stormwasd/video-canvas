@@ -1,3 +1,5 @@
+import i18n from "i18next";
+import { useTranslation } from "react-i18next";
 import { useEffect, useState, type MutableRefObject } from "react";
 import { motion } from "motion/react";
 import { Check, ChevronRight, Loader2 } from "lucide-react";
@@ -43,10 +45,11 @@ const EMPTY_CLASS = "min-h-56 flex-1 text-center";
 
 /** 弹框内容区的加载态：居中转圈，不用骨架屏 */
 function PaneLoading() {
+  const { t } = useTranslation("editor");
   return (
     <div
       role="status"
-      aria-label="加载中"
+      aria-label={t("assetsUi.loading")}
       className={`${EMPTY_CLASS} flex items-center justify-center`}
     >
       <Loader2 className="text-muted-foreground size-6 animate-spin motion-reduce:animate-none" />
@@ -77,7 +80,8 @@ function selectOf(
     selected: checked,
     order: checked ? index + 1 : undefined,
     disabled: !!reason || full,
-    reason: reason ?? (full && rules.limit !== undefined ? "已达上限" : null),
+    reason:
+      reason ?? (full && rules.limit !== undefined ? i18n.t("editor:assetsUi.atLimit") : null),
     onToggle: () => onToggle(asset),
   };
 }
@@ -107,6 +111,7 @@ export function HistoryPane({
   onClearFilters: () => void;
 }) {
   const { list, state } = useGeneratedAssets(kind, filter);
+  const { t } = useTranslation("editor");
   const { items } = state;
 
   if (state.status === "loading") return <PaneLoading />;
@@ -114,10 +119,10 @@ export function HistoryPane({
     return (
       <EmptyMark
         className={EMPTY_CLASS}
-        title="加载失败"
+        title={t("assetsUi.loadFailed")}
         hint={
           <Button variant="outline" size="sm" onClick={list.retry}>
-            重试
+            {t("assetsUi.retry")}
           </Button>
         }
       />
@@ -127,18 +132,18 @@ export function HistoryPane({
     return hasActiveFilter(filter) ? (
       <EmptyMark
         className={EMPTY_CLASS}
-        title="没有符合条件的素材"
+        title={t("assetsUi.noMatches")}
         hint={
           <Button variant="outline" size="sm" onClick={onClearFilters}>
-            清除筛选
+            {t("assetsUi.clearFilters")}
           </Button>
         }
       />
     ) : (
       <EmptyMark
         className={EMPTY_CLASS}
-        title="暂无相关资产"
-        hint="在「创作」里生成的内容会出现在这里"
+        title={t("assetsUi.noHistory")}
+        hint={t("assetsUi.historyHint")}
       />
     );
   }
@@ -209,6 +214,7 @@ export function LibraryPane({
   onRetryUpload: (id: string) => void;
 }) {
   const { folder } = view;
+  const { t } = useTranslation("editor");
   const searching = q.trim() !== "";
   const { list, state } = useAssetLibrary(folder, q, kind);
   const { items } = state;
@@ -225,10 +231,10 @@ export function LibraryPane({
   /** 当前文件夹已经不存在（别处删了）：回到根目录并提示 */
   useEffect(() => {
     if (folder && folders.folders && !currentFolder) {
-      toast.error("该内容已不存在");
+      toast.error(t("assetsUi.missing"));
       onLeaveFolder();
     }
-  }, [folder, folders.folders, currentFolder, onLeaveFolder]);
+  }, [folder, folders.folders, currentFolder, onLeaveFolder, t]);
 
   /** 该位置正在上传的任务；搜索结果里不显示，它们不属于搜索结果 */
   const pendingUploads = searching ? [] : tasks.filter((task) => task.folderId === folder);
@@ -238,17 +244,17 @@ export function LibraryPane({
 
   const crumb =
     folder || searching ? (
-      <nav aria-label="当前位置" className="mb-3 flex h-8 items-center gap-1 text-sm">
+      <nav aria-label={t("assetsUi.location")} className="mb-3 flex h-8 items-center gap-1 text-sm">
         <button
           type="button"
           onClick={onLeaveFolder}
           className="text-muted-foreground hover:bg-chrome-hover hover:text-foreground focus-visible:ring-ring/50 h-8 rounded-full px-3 transition-colors outline-none focus-visible:ring-3"
         >
-          个人资产库
+          {t("assetsUi.library")}
         </button>
         <ChevronRight aria-hidden className="text-muted-foreground size-4" />
         <h2 className="truncate font-semibold">
-          {searching ? "搜索结果" : (currentFolder?.name ?? "…")}
+          {searching ? t("assetsUi.searchResults") : (currentFolder?.name ?? "…")}
         </h2>
       </nav>
     ) : null;
@@ -267,10 +273,10 @@ export function LibraryPane({
         {crumb}
         <EmptyMark
           className={EMPTY_CLASS}
-          title="加载失败"
+          title={t("assetsUi.loadFailed")}
           hint={
             <Button variant="outline" size="sm" onClick={list.retry}>
-              重试
+              {t("assetsUi.retry")}
             </Button>
           }
         />
@@ -286,20 +292,20 @@ export function LibraryPane({
         searching ? (
           <EmptyMark
             className={EMPTY_CLASS}
-            title={`没有找到“${q.trim()}”`}
-            hint="换个关键词试试"
+            title={t("assetsUi.noSearch", { query: q.trim() })}
+            hint={t("assetsUi.trySearch")}
           />
         ) : folder ? (
           <EmptyMark
             className={EMPTY_CLASS}
-            title="这个文件夹是空的"
-            hint="点右上角「上传」添加素材"
+            title={t("assetsUi.emptyFolder")}
+            hint={t("assetsUi.emptyFolderHint")}
           />
         ) : (
           <EmptyMark
             className={EMPTY_CLASS}
-            title="还没有资产"
-            hint="点右上角「上传」，或先在资产页把生成历史加入资产库"
+            title={t("assetsUi.noAssets")}
+            hint={t("assetsUi.libraryHint")}
           />
         )
       ) : (
@@ -326,7 +332,7 @@ export function LibraryPane({
           </AssetGrid>
           {items.length === 0 && (
             <p className="text-muted-foreground mt-6 text-center text-[13px]">
-              {searching ? "没有符合的素材" : "这里还没有素材"}
+              {searching ? t("assetsUi.folderNoMatch") : t("assetsUi.folderEmptyMedia")}
             </p>
           )}
           <LoadMoreFooter
@@ -361,15 +367,16 @@ export function HumansPane({
   onToggle: (asset: AssetDto) => void;
 }) {
   const { humans, loading, error, reload } = useVirtualHumans(true);
+  const { t } = useTranslation("editor");
   if (loading) return <PaneLoading />;
   if (error) {
     return (
       <EmptyMark
         className={EMPTY_CLASS}
-        title="加载失败"
+        title={t("assetsUi.loadFailed")}
         hint={
           <Button variant="outline" size="sm" onClick={reload}>
-            重试
+            {t("assetsUi.retry")}
           </Button>
         }
       />
@@ -380,7 +387,7 @@ export function HumansPane({
     return (
       <EmptyMark
         className={EMPTY_CLASS}
-        title={q.trim() ? `没有找到“${q.trim()}”` : "真人库是空的"}
+        title={q.trim() ? t("assetsUi.noSearch", { query: q.trim() }) : t("assetsUi.emptyHumans")}
       />
     );
   }
@@ -441,6 +448,7 @@ export function OfficialPane({
 }) {
   // 有缓存就直接出音色，后台再刷新一次；首次打开才显示加载中
   const [items, setItems] = useState<AssetDto[] | null>(() => peekOfficialVoices());
+  const { t } = useTranslation("editor");
   const [error, setError] = useState(false);
   const [lang, setLang] = useState<VoiceLangFilter>("all");
   const [group, setGroup] = useState<VoiceGroupFilter>("all");
@@ -461,7 +469,13 @@ export function OfficialPane({
 
   if (items === null) return <PaneLoading />;
   if (error) {
-    return <EmptyMark className={EMPTY_CLASS} title="加载失败" hint="音色库加载失败，请稍后重试" />;
+    return (
+      <EmptyMark
+        className={EMPTY_CLASS}
+        title={t("assetsUi.loadFailed")}
+        hint={t("assetsUi.voiceLoadFailed")}
+      />
+    );
   }
   const query = q.trim();
   // 和资产页「音色库」共用一套过滤规则：大类别（语言）+ 子类别（人群）+ 关键词
@@ -471,14 +485,14 @@ export function OfficialPane({
     <div className="flex flex-col gap-3">
       <div className="-mx-3 flex items-center gap-1">
         <FilterMenu
-          label="语言"
+          label={t("assetsUi.voiceLanguage")}
           value={lang}
           defaultValue="all"
           groups={[{ options: VOICE_LANG_OPTIONS }]}
           onChange={(value) => setLang(value as VoiceLangFilter)}
         />
         <FilterMenu
-          label="人群"
+          label={t("assetsUi.voiceGroup")}
           value={group}
           defaultValue="all"
           groups={[{ options: VOICE_GROUP_OPTIONS }]}
@@ -488,8 +502,8 @@ export function OfficialPane({
       {shown.length === 0 ? (
         <EmptyMark
           className={EMPTY_CLASS}
-          title={query ? `没有找到“${query}”` : "这个分类下还没有音色"}
-          hint={filtering ? "换个分类或清空搜索词再试" : undefined}
+          title={query ? t("assetsUi.noSearch", { query: query }) : t("assetsUi.emptyVoices")}
+          hint={filtering ? t("assetsUi.voiceFilterHint") : undefined}
         />
       ) : (
         <VirtualGrid

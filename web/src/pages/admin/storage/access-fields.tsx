@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Info } from "lucide-react";
 
 import { ChoiceCard, ChoiceCardGroup } from "@/components/admin-ui/choice-card";
@@ -25,17 +26,18 @@ import type { SectionProps } from "./section-props";
  * 画布里存的是稳定地址 /files/<key>，签名有效期只影响单次访问，不会让画布里的素材失效。
  */
 export function AccessFields({ form, patch, errors, readOnly }: SectionProps) {
+  const { t } = useTranslation("admin");
   return (
     <div className="flex flex-col gap-3">
-      <ChoiceCardGroup aria-label="访问方式" className="grid-cols-2">
+      <ChoiceCardGroup aria-label={t("storage.access")} className="grid-cols-2">
         <ChoiceCard
           selected={form.access === "private"}
           disabled={readOnly}
           className="flex-col gap-0.5 p-2.5 data-selected:disabled:opacity-100"
           onClick={() => patch({ access: "private" })}
         >
-          <span className="text-sm font-medium">私有桶 · 签名</span>
-          <span className="text-muted-foreground text-xs">推荐</span>
+          <span className="text-sm font-medium">{t("storage.privateSigned")}</span>
+          <span className="text-muted-foreground text-xs">{t("storage.recommended")}</span>
         </ChoiceCard>
         <ChoiceCard
           selected={form.access === "public"}
@@ -43,13 +45,13 @@ export function AccessFields({ form, patch, errors, readOnly }: SectionProps) {
           className="flex-col gap-0.5 p-2.5 data-selected:disabled:opacity-100"
           onClick={() => patch({ access: "public" })}
         >
-          <span className="text-sm font-medium">公开读 / CDN</span>
-          <span className="text-muted-foreground text-xs">地址固定</span>
+          <span className="text-sm font-medium">{t("storage.publicCdn")}</span>
+          <span className="text-muted-foreground text-xs">{t("storage.fixedUrl")}</span>
         </ChoiceCard>
       </ChoiceCardGroup>
 
       {form.access === "private" ? (
-        <FormField label="签名有效期" htmlFor="storage-ttl" error={errors.signedTtlSec}>
+        <FormField label={t("storage.signedTtl")} htmlFor="storage-ttl" error={errors.signedTtlSec}>
           <OptionSelect
             id="storage-ttl"
             value={String(form.signedTtlSec)}
@@ -64,7 +66,7 @@ export function AccessFields({ form, patch, errors, readOnly }: SectionProps) {
         </FormField>
       ) : (
         <FormField
-          label="公开访问域名"
+          label={t("storage.publicDomain")}
           htmlFor="storage-public-url"
           error={errors.publicBaseUrl}
           required
@@ -74,9 +76,7 @@ export function AccessFields({ form, patch, errors, readOnly }: SectionProps) {
             className="font-mono"
             value={form.publicBaseUrl}
             placeholder={
-              form.provider === "r2"
-                ? "https://pub-xxxx.r2.dev 或自定义域名"
-                : "https://cdn.example.com"
+              form.provider === "r2" ? t("storage.domainExample") : "https://cdn.example.com"
             }
             disabled={readOnly}
             aria-invalid={!!errors.publicBaseUrl}
@@ -94,6 +94,7 @@ export function AccessFields({ form, patch, errors, readOnly }: SectionProps) {
  * MVP 不在这里真实探测浏览器直传（需要在浏览器里真正传一次），以桶上配好 CORS 为前提。
  */
 export function DirectUploadFields({ form, patch, readOnly, preset }: SectionProps) {
+  const { t } = useTranslation("admin");
   const method = preset?.direct_method;
   const origin = typeof window === "undefined" ? "" : window.location.origin;
   const rules = method ? corsRules(method, origin) : "";
@@ -102,7 +103,7 @@ export function DirectUploadFields({ form, patch, readOnly, preset }: SectionPro
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <Label htmlFor="storage-direct" className="text-sm font-semibold">
-            允许浏览器直传
+            {t("storage.allowDirectUpload")}
           </Label>
         </div>
         <Switch
@@ -115,7 +116,7 @@ export function DirectUploadFields({ form, patch, readOnly, preset }: SectionPro
       {form.directUpload && method && (
         <>
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-muted-foreground">直传方式</span>
+            <span className="text-muted-foreground">{t("storage.directMethod")}</span>
             <Tag tone={method === "presigned_put" ? "warning" : "neutral"}>
               {DIRECT_METHOD_LABEL[method]}
             </Tag>
@@ -124,9 +125,9 @@ export function DirectUploadFields({ form, patch, readOnly, preset }: SectionPro
             <CopyBlockHeader>
               <CopyBlockTitle>
                 <Info />
-                需要在桶上配置 CORS
+                {t("storage.corsRequired")}
               </CopyBlockTitle>
-              <CopyButton text={rules} label="复制规则" />
+              <CopyButton text={rules} label={t("storage.copyRules")} />
             </CopyBlockHeader>
             <CopyBlockCode>{rules}</CopyBlockCode>
           </CopyBlock>

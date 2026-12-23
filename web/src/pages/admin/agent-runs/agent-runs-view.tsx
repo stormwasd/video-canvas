@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { AgentRunDigest, AgentStatsGroup } from "@/api/admin/agent-run/type.d";
 import { DataPage, DataPanel, DataPanelPagination } from "@/components/admin-ui/data-panel";
 import { PageHeader, PageHeaderHeading, PageHeaderTitle } from "@/components/admin-ui/page-header";
@@ -51,11 +52,12 @@ export type AgentRunsViewProps = {
  * 详情抽屉是页面状态，由上层单独挂载。
  */
 export function AgentRunsView(props: AgentRunsViewProps) {
+  const { t } = useTranslation("admin");
   return (
     <DataPage>
       <PageHeader>
         <PageHeaderHeading>
-          <PageHeaderTitle>运行记录</PageHeaderTitle>
+          <PageHeaderTitle>{t("agentRuns.title")}</PageHeaderTitle>
         </PageHeaderHeading>
       </PageHeader>
 

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import NumberFlow from "@number-flow/react";
 import { RotateCcw } from "lucide-react";
@@ -24,12 +25,12 @@ const isRollingBucket = (period: ActivityPeriod, index: number) =>
   period === "24h" || (period === "30d" && index === 0);
 
 const periodOptions = [
-  { value: "today", label: "今天" },
-  { value: "24h", label: "最近 24 小时" },
-  { value: "week", label: "本周" },
-  { value: "month", label: "本月" },
-  { value: "30d", label: "近 30 天" },
-  { value: "recent", label: "最近一年" },
+  { value: "today", label: "today" },
+  { value: "24h", label: "day" },
+  { value: "week", label: "week" },
+  { value: "month", label: "month" },
+  { value: "30d", label: "monthRolling" },
+  { value: "recent", label: "recent" },
 ] as const;
 
 /**
@@ -58,6 +59,7 @@ function StatCard({
 
 /** 4 张统计卡片：累计生成、成功率、画布、累计消耗积分（设计 §6.3） */
 function StatCards() {
+  const { t } = useTranslation("profile");
   const [stats, setStats] = useState<MeStatsDto | null>(null);
   /** 重试计数：变了就重新请求 */
   const [attempt, setAttempt] = useState(0);
@@ -109,28 +111,32 @@ function StatCards() {
     <div className="grid gap-2">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard
-          label="累计生成"
+          label={t("totalGenerations")}
           value={s ? <NumberFlow value={s.total} /> : null}
-          hint={s && `近 7 天 ${s.last7d} 次`}
+          hint={s && t("last7", { count: s.last7d })}
         />
-        <StatCard label="成功率" value={rate} hint={s && `成功 ${s.success} · 失败 ${s.failed}`} />
         <StatCard
-          label="画布"
+          label={t("successRate")}
+          value={rate}
+          hint={s && t("successBreakdown", { success: s.success, failed: s.failed })}
+        />
+        <StatCard
+          label={t("canvas")}
           value={s ? <NumberFlow value={s.canvasCount} /> : null}
-          hint={s && "未删除的画布数"}
+          hint={s && t("canvasCount")}
         />
         <StatCard
-          label="累计消耗积分"
+          label={t("spent")}
           value={s ? <NumberFlow value={s.spentCredits} /> : null}
-          hint={s && credits && `当前可用 ${credits.available.toLocaleString()}`}
+          hint={s && credits && t("availableNow", { count: credits.available.toLocaleString() })}
         />
       </div>
       {failed && (
         <div className="text-muted-foreground flex items-center gap-2 text-xs">
-          统计加载失败
+          {t("statsFailed")}
           <Button variant="outline" size="xs" onClick={() => setAttempt((n) => n + 1)}>
             <RotateCcw />
-            重试
+            {t("retry")}
           </Button>
         </div>
       )}
@@ -140,6 +146,7 @@ function StatCards() {
 
 /** 热力图筛选决定下方积分明细的统计范围。 */
 function ActivityCard() {
+  const { t } = useTranslation("profile");
   const [period, setPeriod] = useState<ActivityPeriod>("recent");
   const [selectedStart, setSelectedStart] = useState<string | null>(null);
   const [loaded, setLoaded] = useState<{ period: ActivityPeriod; summary: ActivityPeriodDto }>();
@@ -225,8 +232,8 @@ function ActivityCard() {
 
   const years = [...(summary?.years ?? [])].sort((a, b) => b - a);
   const options = [
-    ...periodOptions,
-    ...years.map((item) => ({ value: `${item}` as const, label: `${item} 年` })),
+    ...periodOptions.map((item) => ({ ...item, label: t(item.label) })),
+    ...years.map((item) => ({ value: `${item}` as const, label: t("year", { year: item }) })),
   ];
 
   useLayoutEffect(() => {
@@ -250,11 +257,11 @@ function ActivityCard() {
     <>
       <section className="bg-card ring-foreground/10 grid min-w-0 gap-3 rounded-xl p-4 ring-1">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-          <h2 className="text-sm font-semibold">生成活跃度</h2>
+          <h2 className="text-sm font-semibold">{t("activity")}</h2>
           <div ref={periodTrack} className="min-w-0 max-w-full overflow-x-auto sm:ml-auto">
             <Segmented<ActivityPeriod>
               variant="track"
-              label="统计周期"
+              label={t("period")}
               className="w-max"
               value={period}
               onChange={(value) => {
@@ -270,10 +277,10 @@ function ActivityCard() {
         </div>
         {error && (
           <div className="text-muted-foreground flex items-center gap-2 text-sm">
-            {current ? "热力图待刷新" : "热力图加载失败"}
+            {current ? t("heatmapStale") : t("heatmapFailed")}
             <Button variant="outline" size="sm" onClick={() => setAttempt((n) => n + 1)}>
               <RotateCcw />
-              重试
+              {t("retry")}
             </Button>
           </div>
         )}
@@ -311,10 +318,10 @@ function ActivityCard() {
               id="profile-period-usage-title"
               className="text-sm font-semibold"
             >
-              积分消耗
+              {t("creditUsage")}
             </h2>
             <div className="font-mono text-xl font-semibold tabular-nums" aria-live="polite">
-              {credits === undefined ? "—" : `${credits.toLocaleString("zh-CN")} 积分`}
+              {credits === undefined ? "—" : t("creditCount", { count: credits.toLocaleString() })}
             </div>
             {bucket && (
               <Button
@@ -326,13 +333,14 @@ function ActivityCard() {
                   usageTitle.current?.focus({ preventScroll: true });
                 }}
               >
-                返回整个周期
+                {t("wholePeriod")}
               </Button>
             )}
           </div>
           {range && (
             <p className="text-muted-foreground text-xs tabular-nums">
-              {bucket ? "已选时段" : "整个周期"} · {formatActivityRange(range.start, range.end)}
+              {bucket ? t("selectedInterval") : t("fullPeriod")} ·{" "}
+              {formatActivityRange(range.start, range.end)}
             </p>
           )}
         </div>
@@ -346,7 +354,7 @@ function ActivityCard() {
             onSummary={updateSummary}
           />
         ) : error ? (
-          <p className="text-muted-foreground px-4 pb-4 text-sm">请重试加载热力图</p>
+          <p className="text-muted-foreground px-4 pb-4 text-sm">{t("retryHeatmap")}</p>
         ) : (
           <div className="grid gap-2 px-4 pb-4" aria-busy>
             <Skeleton className="h-5 w-full" />

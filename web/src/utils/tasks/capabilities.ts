@@ -1,3 +1,8 @@
+import i18n from "i18next";
+
+import { formatNumber } from "@/i18n/format";
+import { SOURCE_LOCALE, toLocale } from "@/i18n/locale";
+
 import type {
   Capabilities,
   GenerationOp,
@@ -26,33 +31,69 @@ export const REF_KEYS: Array<{
   key: "images" | "videos" | "audios";
   kind: RefKind;
   label: string;
-}> = [
-  { key: "images", kind: "image", label: "参考图片" },
-  { key: "videos", kind: "video", label: "参考视频" },
-  { key: "audios", kind: "audio", label: "参考音频" },
-];
+}> = [refKey("images", "image"), refKey("videos", "video"), refKey("audios", "audio")];
+
+/**
+ * 参考素材键的展示信息；名字用 getter，读取时按当前界面语言翻译
+ * @param key 任务输入里的键
+ * @param kind 素材种类
+ */
+function refKey<K extends "images" | "videos" | "audios">(key: K, kind: RefKind) {
+  return {
+    key,
+    kind,
+    get label() {
+      return String(i18n.t(`generation:capabilities.refKeys.${key}` as string));
+    },
+  };
+}
+
+/**
+ * 素材种类的短名（图片 / 视频 / 音频），用在「需要连接图片节点」这类提示里
+ * @param kind 素材种类
+ */
+export const refKindName = (kind: RefKind): string =>
+  i18n.t(`generation:capabilities.refKind.${kind}`);
 
 export type RefKey = (typeof REF_KEYS)[number]["key"];
 
-/** 生成方式的中文名 */
+/** 生成方式的展示名：getter，读取时按当前界面语言翻译 */
 export const OP_LABEL: Record<GenerationOp, string> = {
-  t2v: "文生视频",
-  i2v: "图生视频",
-  omni: "全能参考",
-  t2i: "文生图",
-  i2i: "图生图",
+  get t2v() {
+    return i18n.t("generation:capabilities.ops.t2v");
+  },
+  get i2v() {
+    return i18n.t("generation:capabilities.ops.i2v");
+  },
+  get omni() {
+    return i18n.t("generation:capabilities.ops.omni");
+  },
+  get t2i() {
+    return i18n.t("generation:capabilities.ops.t2i");
+  },
+  get i2i() {
+    return i18n.t("generation:capabilities.ops.i2i");
+  },
 };
 
 /** 视频提示词格式的可选项与中文名 */
 export const PROMPT_FORMATS: ReadonlyArray<{ value: PromptFormat; label: string }> = [
-  { value: "", label: "通用" },
+  {
+    value: "",
+    get label() {
+      return i18n.t("generation:capabilities.promptFormatGeneric");
+    },
+  },
   { value: "seedance", label: "Seedance" },
   { value: "h3", label: "MiniMax H3" },
 ];
 
 /** 提示词格式的中文名；缺省（旧数据）= 通用 */
 export function promptFormatLabel(format: PromptFormat | undefined): string {
-  return PROMPT_FORMATS.find((item) => item.value === (format ?? ""))?.label ?? "通用";
+  return (
+    PROMPT_FORMATS.find((item) => item.value === (format ?? ""))?.label ??
+    i18n.t("generation:capabilities.promptFormatGeneric")
+  );
 }
 
 /** 设置提示词格式；选通用时不写这个键，保持 capabilities 干净 */
@@ -137,7 +178,9 @@ export const PORTS_OF_KIND: Record<NodeKind, ReadonlyArray<"text" | RefKind>> = 
 export type InputPort = { id: "prompt" | RefKey; label: string; port: "text" | RefKind };
 
 export function inputPorts(caps: Capabilities | undefined, op: GenerationOp | undefined) {
-  const ports: InputPort[] = [{ id: "prompt", label: "提示词", port: "text" }];
+  const ports: InputPort[] = [
+    { id: "prompt", label: i18n.t("generation:capabilities.promptPort"), port: "text" },
+  ];
   const kinds = refKindsOf(caps, op);
   for (const ref of REF_KEYS) {
     if (kinds.includes(ref.kind)) ports.push({ id: ref.key, label: ref.label, port: ref.kind });
@@ -305,12 +348,13 @@ export function resolveBindings(
         used.add(id);
       } else out.dropped.push(link);
     }
-    if (out.dropped.length) out.notices.push(`参考图最多 ${max} 张，多余补充图未带入`);
+    if (out.dropped.length)
+      out.notices.push(i18n.t("generation:capabilities.notice.imageLimit", { max }));
   }
   if (audioPort) out.audios.push(...virtualVoices);
   else if (virtualVoices.length && imagePort) {
     out.ignored.push(...virtualVoices);
-    out.notices.push("当前模型不支持参考音频，角色卡声音未生效");
+    out.notices.push(i18n.t("generation:capabilities.notice.noAudioRef"));
   }
   return out;
 }
@@ -367,12 +411,15 @@ export function opDisabledHint(
 ): string | undefined {
   if (!caps) return undefined;
   const kinds = REF_KINDS_OF_OP[op];
-  if (kinds.length === 0) return hasRefs ? `已有参考素材，${OP_LABEL[op]}不可用` : undefined;
+  if (kinds.length === 0)
+    return hasRefs
+      ? i18n.t("generation:capabilities.opHint.hasRefs", { op: OP_LABEL[op] })
+      : undefined;
   if (hasRefs) return undefined;
-  const labels = kinds
-    .filter((kind) => caps.refs?.[kind]?.on)
-    .map((kind) => REF_KEYS.find((ref) => ref.kind === kind)?.label.replace("参考", ""));
-  return labels.length > 0 ? `需要连接${labels.join("/")}节点` : undefined;
+  const labels = kinds.filter((kind) => caps.refs?.[kind]?.on).map(refKindName);
+  return labels.length > 0
+    ? i18n.t("generation:capabilities.opHint.needsLink", { kinds: labels.join("/") })
+    : undefined;
 }
 
 export function videoReferencePrompt(
@@ -383,11 +430,18 @@ export function videoReferencePrompt(
   if (hasRefs || (op !== "i2v" && op !== "omni")) return undefined;
   const kinds = refKindsOf(caps, op);
   if (kinds.length === 0) return undefined;
-  if (op === "i2v") return { action: "添加参考图", hint: "可选画布图片，或上传参考图" };
+  if (op === "i2v")
+    return {
+      action: i18n.t("generation:capabilities.videoRef.imageAction"),
+      hint: i18n.t("generation:capabilities.videoRef.imageHint"),
+    };
   const labels = REF_KEYS.filter((ref) => kinds.includes(ref.kind)).map((ref) =>
-    ref.label.replace("参考", ""),
+    refKindName(ref.kind),
   );
-  return { action: "添加参考素材", hint: `此模型支持 ${labels.join(" / ")}，可从画布选择或上传` };
+  return {
+    action: i18n.t("generation:capabilities.videoRef.mediaAction"),
+    hint: i18n.t("generation:capabilities.videoRef.mediaHint", { kinds: labels.join(" / ") }),
+  };
 }
 
 /**
@@ -452,12 +506,15 @@ export function refUploadError(
   file: { size: number },
   used: number,
 ): string | null {
-  const label = REF_KEYS.find((ref) => ref.kind === kind)?.label ?? "参考素材";
+  const label =
+    REF_KEYS.find((ref) => ref.kind === kind)?.label ??
+    i18n.t("generation:capabilities.upload.fallbackLabel");
   const max = spec?.on ? spec.max : 0;
-  if (max <= 0) return `当前模型不支持${label}`;
-  if (used >= max) return `${label}最多 ${max} 个`;
+  if (max <= 0) return i18n.t("generation:capabilities.upload.unsupported", { label });
+  if (used >= max) return i18n.t("generation:capabilities.upload.full", { label, max });
   const maxMb = spec?.max_mb ?? 0;
-  if (maxMb > 0 && file.size > maxMb * 1024 * 1024) return `单个${label}不能超过 ${maxMb} MB`;
+  if (maxMb > 0 && file.size > maxMb * 1024 * 1024)
+    return i18n.t("generation:capabilities.upload.tooLarge", { label, maxMb });
   return null;
 }
 
@@ -524,15 +581,36 @@ function checkParam(field: ParamField, value: unknown): { value: unknown } | { e
   switch (field.type) {
     case "enum": {
       const option = matchOption(field, value);
-      return option === undefined ? { error: `请重新选择${field.label}` } : { value: option };
+      return option === undefined
+        ? {
+            error: i18n.t("generation:capabilities.param.reselect", {
+              label: paramDisplayLabel(field),
+            }),
+          }
+        : { value: option };
     }
     case "number": {
       const n = typeof value === "number" ? value : Number(value);
-      if (!Number.isFinite(n) || !Number.isInteger(n)) return { error: `${field.label}需要是整数` };
+      if (!Number.isFinite(n) || !Number.isInteger(n))
+        return {
+          error: i18n.t("generation:capabilities.param.integer", {
+            label: paramDisplayLabel(field),
+          }),
+        };
       if (field.min !== undefined && n < field.min)
-        return { error: `${field.label}不能小于 ${field.min}` };
+        return {
+          error: i18n.t("generation:capabilities.param.min", {
+            label: paramDisplayLabel(field),
+            min: field.min,
+          }),
+        };
       if (field.max !== undefined && n > field.max)
-        return { error: `${field.label}不能大于 ${field.max}` };
+        return {
+          error: i18n.t("generation:capabilities.param.max", {
+            label: paramDisplayLabel(field),
+            max: field.max,
+          }),
+        };
       return { value: n };
     }
     default:
@@ -540,7 +618,11 @@ function checkParam(field: ParamField, value: unknown): { value: unknown } | { e
   }
 }
 
-/** 提交时素材引用写成「图片1」这种编号，序号按 input 里同类素材的顺序 */
+/**
+ * 提交时素材引用写成「图片1」这种编号，序号按 input 里同类素材的顺序。
+ * 这是发给模型的提示词，和后端 canvasgraph.ComposePrompt 共用 fixture，不随界面语言变化。
+ */
+// i18n-ignore: 发给模型的提示词用语
 const REF_WORD: Record<RefKind, string> = { image: "图片", video: "视频", audio: "音频" };
 
 /** 成对的引号圈住的是台词、字幕：这些字会被念出来或显示出来，里面只能是人话 */
@@ -690,9 +772,12 @@ function characterPrompt(
     if (!role || seen.has(role.id)) continue;
     seen.add(role.id);
     if (withVoice && role.voicePending)
-      errors.audios ??= `角色「${role.name}」的声音尚未就绪，请等待声音生成完成`;
+      errors.audios ??= i18n.t("generation:capabilities.character.voicePending", {
+        name: role.name,
+      });
     const image = indexOf("images", role.avatarAssetId);
     if (image >= 0) {
+      // i18n-ignore: 发给模型的提示词用语
       const subject = `${role.name}（图片${image + 1}中的人物）`;
       names.set(link.sourceId, subject);
       const extras = [
@@ -703,6 +788,7 @@ function characterPrompt(
         ),
       ];
       visuals.push(
+        // i18n-ignore: 发给模型的提示词用语
         `${role.name}：图片${image + 1}中的人物${extras.length ? `，补充视角：${extras.map((index) => `图片${index + 1}`).join("、")}` : ""}。`,
       );
     }
@@ -710,20 +796,28 @@ function characterPrompt(
     // 真的没有主图的角色（旁白、画外音）只带音色：不占参考图，也不当成画面里的人物
     const offstage = !role.avatarAssetId && !role.avatarPending;
     if (image < 0 && !offstage)
-      errors.images ??= `角色「${role.name}」的主图未就绪或当前方式不支持参考图片`;
+      errors.images ??= i18n.t("generation:capabilities.character.avatarMissing", {
+        name: role.name,
+      });
     const audio = indexOf("audios", role.voiceAssetId);
     if (audio < 0)
-      errors.audios ??= `角色「${role.name}」的声音未带入，请选择支持参考音频的生成方式`;
+      errors.audios ??= i18n.t("generation:capabilities.character.voiceDropped", {
+        name: role.name,
+      });
+    // i18n-ignore: 发给模型的提示词用语
     else if (offstage) voices.push(`${role.name}（画外音）：音色参考音频${audio + 1}。`);
     else if (image >= 0)
+      // i18n-ignore: 发给模型的提示词用语
       voices.push(`${names.get(link.sourceId)}说话时，音色参考音频${audio + 1}。`);
   }
   return {
     names: { body: names, spoken: withVoice ? names : new Map<string, string>() },
     blocks: [
+      // i18n-ignore: 发给模型的提示词用语
       visuals.length ? `【人物参考】\n${visuals.join("\n")}` : "",
       voices.length
-        ? `【人物音色对应】\n${voices.join("\n")}\n角色声音样本只用于音色参考，本次台词以剧情为准。`
+        ? // i18n-ignore: 发给模型的提示词用语
+          `【人物音色对应】\n${voices.join("\n")}\n角色声音样本只用于音色参考，本次台词以剧情为准。`
         : "",
     ],
   };
@@ -756,7 +850,10 @@ export function buildTaskInput(
   for (const field of openParams(caps)) {
     const value = effectiveValue(field, params, field.name);
     if (isEmptyValue(value)) {
-      if (field.type !== "boolean") errors[field.name] = `请填写${field.label}`;
+      if (field.type !== "boolean")
+        errors[field.name] = i18n.t("generation:capabilities.param.required", {
+          label: paramDisplayLabel(field),
+        });
       else input[field.name] = false;
       continue;
     }
@@ -785,19 +882,20 @@ export function buildTaskInput(
       .filter((id): id is number => id !== null);
     const all = [...new Set(ids)];
     const max = caps.refs[ref.kind].max;
-    if (all.length > max) errors[ref.key] ??= `${ref.label}最多 ${max} 个，请移除多余的`;
+    if (all.length > max)
+      errors[ref.key] ??= i18n.t("generation:capabilities.refLimit", { label: ref.label, max });
     if (all.length > 0) input[ref.key] = all;
     total += all.length;
   }
   if ((op === "i2v" || op === "i2i") && !input.images && !errors.images && linked === 0)
-    errors.images = "图生方式需要至少 1 张参考图片";
+    errors.images = i18n.t("generation:capabilities.needImage");
   if (
     op === "omni" &&
     total === 0 &&
     linked === 0 &&
     !Object.keys(errors).some((k) => k in REF_INDEX)
   )
-    errors.images = "全能参考需要至少 1 个参考素材";
+    errors.images = i18n.t("generation:capabilities.needRef");
 
   // 提示词：手填的先展开 @ 的素材，没被 @ 的上游文字按连线顺序追加在后面，手填为空就只剩上游文字
   const link = bindings.prompt;
@@ -814,17 +912,17 @@ export function buildTaskInput(
   const sound = caps.params?.generate_audio;
   const soundValue = sound?.open ? input.generate_audio : sound?.default;
   if (hasVoice && sound && (soundValue === false || soundValue === "false"))
-    errors.generate_audio = "使用角色音色时请开启声音生成";
+    errors.generate_audio = i18n.t("generation:capabilities.needSound");
   const body = composePrompt(typed, links, link, input, character.names);
   const prompt = [body, ...character.blocks].filter(Boolean).join("\n\n");
   const promptError = !body
     ? link
-      ? `上游「${link.sourceLabel}」还没有文字`
-      : "请填写提示词"
+      ? i18n.t("generation:capabilities.prompt.upstreamEmpty", { name: link.sourceLabel })
+      : i18n.t("generation:capabilities.prompt.required")
     : maxLength > 0 && [...prompt].length > maxLength
       ? promptPresets(typed).length > 0
-        ? `预设展开后提示词超过 ${maxLength} 个字，请去掉一个预设或缩短文字`
-        : `提示词不能超过 ${maxLength} 个字`
+        ? i18n.t("generation:capabilities.prompt.tooLongWithPreset", { max: maxLength })
+        : i18n.t("generation:capabilities.prompt.tooLong", { max: maxLength })
       : null;
   // 素材编号要等参考素材收齐才能展开，所以提示词最后算；报错仍排在最前，节点上先提示它
   if (promptError) return { input, errors: { prompt: promptError, ...errors } };
@@ -888,13 +986,61 @@ export function switchModelParams(
   return { params: kept, droppedNames, droppedLabels };
 }
 
-/** 参数摘要，如「Auto · 720P · 5秒 · 声音开」：开放给用户的参数当前取值，按书写顺序 */
+/** 模型模板保存的标准标签；运营自定义的标签沿用原文。 */
+const STANDARD_PARAM_LABELS = [
+  ["比例", "aspectRatio"],
+  ["清晰度", "resolution"],
+  ["生成数量", "count"],
+  ["时长", "duration"],
+  ["视频时长", "videoDuration"],
+  ["生成音频", "generateAudio"],
+] as const;
+
+export function paramDisplayLabel(field: ParamField): string {
+  const key = STANDARD_PARAM_LABELS.find(([label]) => label === field.label)?.[1];
+  return key ? i18n.t(`generation:parameterPanel.labels.${key}`) : field.label;
+}
+
+/** 参数的显示值供控件与摘要共用；模型选项、单位和提交值仍由模型配置提供。 */
+export function paramDisplayValue(field: ParamEntry, value: unknown): string {
+  if (value === undefined || value === null) return "";
+  if (
+    (field.name === "aspect_ratio" || field.name === "ratio") &&
+    typeof value === "string" &&
+    /^auto$/i.test(value)
+  ) {
+    return i18n.t("generation:parameterPanel.auto");
+  }
+  if (typeof value === "number") {
+    if (field.fanout && field.unit === "张") {
+      return i18n.t("generation:parameterPanel.images", { count: value });
+    }
+    if (field.fanout && field.unit === "个") {
+      return i18n.t("generation:parameterPanel.outputs", { count: value });
+    }
+    const formatted = formatNumber(value, toLocale(i18n.resolvedLanguage) ?? SOURCE_LOCALE, {
+      maximumFractionDigits: 20,
+    });
+    return field.unit === "秒"
+      ? i18n.t("generation:parameterPanel.seconds", { value: formatted })
+      : `${formatted}${field.unit ?? ""}`;
+  }
+  return `${value}${field.unit ?? ""}`;
+}
+
+/** 参数摘要，如「自动 · 720P · 5秒 · 声音开」：开放给用户的参数当前取值，按书写顺序 */
 export function paramSummary(caps: Capabilities | undefined, params: Record<string, unknown>) {
   return openParams(caps)
     .map((field) => {
       const value = effectiveValue(field, params, field.name);
-      if (field.type === "boolean") return `${field.label}${value === true ? "开" : "关"}`;
-      return value === undefined || value === null ? "" : `${value}${field.unit ?? ""}`;
+      if (field.type === "boolean")
+        return i18n.t(
+          value === true
+            ? "generation:capabilities.summary.on"
+            : "generation:capabilities.summary.off",
+          { label: paramDisplayLabel(field) },
+        );
+      return paramDisplayValue(field, value);
     })
     .filter(Boolean)
     .join(" · ");

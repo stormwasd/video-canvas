@@ -1,24 +1,43 @@
+import { useTranslation } from "react-i18next";
+
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 import { MOD } from "@/components/canvas-editor/keys";
 
-const SHORTCUTS: [string, string][] = [
-  ["发送生成", `${MOD}↵`],
-  ["聚焦选中节点的提示词", "↵"],
-  ["撤销 / 重做", `${MOD}Z / ⇧${MOD}Z`],
-  ["立即保存", `${MOD}S`],
-  ["复制 / 粘贴 / 原地复制", `${MOD}C / ${MOD}V / ${MOD}D`],
-  ["打组 / 解组", `${MOD}G / ⇧${MOD}G`],
-  ["给选中的组改名", "↵ / F2 / 双击组名"],
-  ["删除选中", "⌫"],
-  ["选择 / 抓手 / 临时抓手", "V / H / 空格"],
-  ["放大 / 缩小", `${MOD}+ / ${MOD}−`],
-  ["适应画布 / 100%", "⇧1 / ⇧0"],
-  ["取消选中", "Esc"],
-  ["打开快捷键", "?"],
+/** 快捷键 id；说明文案在 editor:shortcuts.items.<id>，按键里有文字的在 editor:shortcuts.keys.<id> */
+type ShortcutId =
+  | "generate"
+  | "focusPrompt"
+  | "undoRedo"
+  | "save"
+  | "copyPaste"
+  | "group"
+  | "renameGroup"
+  | "delete"
+  | "tools"
+  | "zoom"
+  | "fit"
+  | "deselect"
+  | "openShortcuts";
+
+/** 按键：字符串原样显示；"text" 表示按键里有文字，需要翻译 */
+const SHORTCUTS: [ShortcutId, string | "text"][] = [
+  ["generate", `${MOD}↵`],
+  ["focusPrompt", "↵"],
+  ["undoRedo", `${MOD}Z / ⇧${MOD}Z`],
+  ["save", `${MOD}S`],
+  ["copyPaste", `${MOD}C / ${MOD}V / ${MOD}D`],
+  ["group", `${MOD}G / ⇧${MOD}G`],
+  ["renameGroup", "text"],
+  ["delete", "⌫"],
+  ["tools", "text"],
+  ["zoom", `${MOD}+ / ${MOD}−`],
+  ["fit", "⇧1 / ⇧0"],
+  ["deselect", "Esc"],
+  ["openShortcuts", "?"],
 ];
 
-const VIEW_SHORTCUTS = new Set(["放大 / 缩小", "适应画布 / 100%", "打开快捷键"]);
+const VIEW_SHORTCUTS = new Set<ShortcutId>(["zoom", "fit", "openShortcuts"]);
 
 export function ShortcutsDialog({
   open,
@@ -31,8 +50,9 @@ export function ShortcutsDialog({
   scope?: "personal" | "editor" | "viewer";
   canGenerate?: boolean;
 }) {
-  const shortcuts = SHORTCUTS.filter(([label]) =>
-    scope === "viewer" ? VIEW_SHORTCUTS.has(label) : canGenerate || label !== "发送生成",
+  const { t } = useTranslation("editor");
+  const shortcuts = SHORTCUTS.filter(([id]) =>
+    scope === "viewer" ? VIEW_SHORTCUTS.has(id) : canGenerate || id !== "generate",
   );
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -41,15 +61,19 @@ export function ShortcutsDialog({
         className="flex max-h-[min(88svh,620px)] flex-col sm:max-w-md"
       >
         <DialogHeader className="shrink-0 pr-8">
-          <DialogTitle>快捷键</DialogTitle>
+          <DialogTitle>{t("shortcuts.title")}</DialogTitle>
         </DialogHeader>
         <dl className="grid min-h-0 grid-cols-[minmax(0,1fr)_minmax(0,auto)] items-center gap-x-3 gap-y-2.5 overflow-y-auto text-sm sm:gap-x-6">
-          {shortcuts.map(([label, keys]) => (
-            <div key={label} className="contents">
-              <dt className="text-muted-foreground">{label}</dt>
+          {shortcuts.map(([id, keys]) => (
+            <div key={id} className="contents">
+              <dt className="text-muted-foreground">{t(`shortcuts.items.${id}`)}</dt>
               <dd>
                 <kbd className="bg-chrome-hover rounded-md px-2 py-0.5 font-mono text-xs">
-                  {keys}
+                  {keys !== "text"
+                    ? keys
+                    : id === "renameGroup"
+                      ? t("shortcuts.keys.renameGroup")
+                      : t("shortcuts.keys.tools")}
                 </kbd>
               </dd>
             </div>

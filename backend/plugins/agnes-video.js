@@ -30,7 +30,7 @@ module.exports = {
     apiVersion: 1,
     key: "agnes-video",
     name: "Agnes AI · 视频",
-    version: "1.0.1",
+    version: "1.0.2",
     vendor: "agnes",
     description: "Agnes AI 视频生成：文生视频、首尾帧、图片/音频/视频参考（异步轮询，完成后按 url 取片）",
     auth: { type: "bearer" },
@@ -58,6 +58,19 @@ module.exports = {
     var audios = isArray(input.audios) ? input.audios : [];
     var videos = isArray(input.videos) ? input.videos : [];
     var mode = resolveMode(input, images, audios, videos);
+
+    // 后台配置可能宽于 Flash 的协议限制。整单拒绝，避免截掉用户已选的素材。
+    if (model === "agnes-video-2.5-flash" && mode === "reference") {
+      if (videos.length > 0) {
+        throw new Error("Agnes Video Flash 不支持视频参考，请移除视频或切换模型");
+      }
+      if (images.length > 5) {
+        throw new Error("Agnes Video Flash 参考图片最多 5 张，请减少图片数量");
+      }
+      if (audios.length > 3) {
+        throw new Error("Agnes Video Flash 参考音频最多 3 段，请减少音频数量");
+      }
+    }
 
     var body = { model: model };
     if (input.prompt !== undefined && input.prompt !== "") {

@@ -2,11 +2,13 @@ package service_test
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 
 	"video-canvas/internal/model"
 	"video-canvas/internal/pkg/errcode"
+	"video-canvas/internal/pkg/i18n"
 )
 
 func ptr[T any](v T) *T { return &v }
@@ -177,4 +179,15 @@ func TestPaymentAdmin_Orders(t *testing.T) {
 		_, err := e.admin.GetOrder(ctx, "VC-GHOST")
 		wantPayCode(t, err, errcode.ErrPayOrderNotFound.Code)
 	})
+}
+
+func TestPaymentAdmin_ProductErrorsUseLocale(t *testing.T) {
+	ctx := i18n.WithLocale(context.Background(), i18n.EnUS)
+	e := newAdminEnv(t)
+	r := model.PaymentProductReq{Name: "", PriceFen: 0, BaseCredits: 0, BonusCredits: -1}
+	_, err := e.admin.CreateProduct(ctx, 9, &r)
+	var business *errcode.Error
+	if err == nil || !errors.As(err, &business) || !strings.Contains(i18n.T(i18n.EnUS, business.Key, business.Msg, business.Params), "Product name") {
+		t.Fatalf("expected localized product name error, got %v", err)
+	}
 }

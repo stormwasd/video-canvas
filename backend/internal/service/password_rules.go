@@ -48,15 +48,15 @@ func buildWeakPasswords(raw string) map[string]struct{} {
 func validateNewPassword(username, pw string) error {
 	// 1. 长度：按字节算，因为 bcrypt 的上限是字节而不是字符
 	if len(pw) < minPasswordBytes {
-		return errcode.ErrInvalidParams.WithMsg(msgPasswordTooShort)
+		return errcode.ErrInvalidParams.WithText("errors.password.tooShort", msgPasswordTooShort, nil)
 	}
 	if len(pw) > maxPasswordBytes {
-		return errcode.ErrInvalidParams.WithMsg(msgPasswordTooLong)
+		return errcode.ErrInvalidParams.WithText("errors.password.tooLong", msgPasswordTooLong, nil)
 	}
 	// 2. 等于用户名：用户名是公开信息，等于它就等于没有密码
 	lower := strings.ToLower(pw)
 	if username != "" && lower == strings.ToLower(username) {
-		return errcode.ErrPasswordWeak.WithMsg(msgPasswordIsName)
+		return errcode.ErrPasswordWeak.WithText("errors.password.sameAsUsername", msgPasswordIsName, nil)
 	}
 	// 3. 弱密码表：撞库字典里排在最前面的那批，拦住它们收益最大
 	if _, hit := weakPasswords[lower]; hit {

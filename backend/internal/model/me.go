@@ -14,11 +14,13 @@ type MeView struct {
 	AvatarURL       string     `json:"avatar_url"` // /files/<avatar_key>，没有头像时为空串
 	CreatedAt       time.Time  `json:"created_at"`
 	EmailVerifiedAt *time.Time `json:"email_verified_at"`
+	Locale          string     `json:"locale"` // 界面语言：zh-CN / en-US；空串表示没选过（前端跟随浏览器）
 }
 
-// UpdateMeReq 是 PATCH /me 的请求体。Nickname 用指针区分“没传”和“清空”：没传按参数错误处理，空串表示清空。
+// UpdateMeReq 是 PATCH /me 的请求体。两个字段都用指针区分“没传”和“清空”，至少要传一个，只更新传了的字段。
 type UpdateMeReq struct {
 	Nickname *string `json:"nickname" label:"昵称"` // 去掉首尾空白后 0..32 个字符，不能含控制字符 / 换行（service 校验）
+	Locale   *string `json:"locale" label:"语言"`   // ""、zh-CN、en-US（service 校验）
 }
 
 // ChangePasswordReq 是 PUT /me/password 的请求体。新密码的 8..72 字节等规则由 service 统一校验。

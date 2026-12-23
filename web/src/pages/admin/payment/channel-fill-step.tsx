@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -11,7 +12,7 @@ import { ReasonTooltip } from "@/components/admin-ui/reason-tooltip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SheetFooter } from "@/components/admin-ui/sheet";
-import { OPS_ONLY_REASON } from "@/utils/admin/payment/channel";
+import { opsOnlyReason } from "@/utils/admin/payment/channel";
 import {
   TIMEOUT_RANGE,
   buildChannelRequest,
@@ -73,6 +74,7 @@ export function ChannelFillStep({
   reload: () => Promise<PaymentChannel[] | null>;
   replace: (view: PaymentChannel) => void;
 }) {
+  const { t } = useTranslation("admin");
   const aliveRef = useAliveRef();
   const [saving, setSaving] = useState(false);
   const [conflict, setConflict] = useState(false);
@@ -92,7 +94,7 @@ export function ChannelFillStep({
         buildChannelRequest(channel, values),
       );
       if (!aliveRef.current) return;
-      toast.success("配置已保存");
+      toast.success(t("payment.ui.configSaved"));
       replace(view);
       void reload();
       setValues(channelToForm(view));
@@ -124,11 +126,7 @@ export function ChannelFillStep({
         {field.label}
         {showLock && (
           <LockHint
-            reason={
-              fieldLocked
-                ? "该渠道有未完成订单，暂不能修改"
-                : "商户身份字段：渠道有未完成订单时不能修改"
-            }
+            reason={fieldLocked ? t("payment.ui.channelLocked") : t("payment.ui.identityLocked")}
           />
         )}
       </>
@@ -140,7 +138,7 @@ export function ChannelFillStep({
         label={label}
         htmlFor={id}
         required={!field.optional}
-        hint={field.optional ? "可不填" : undefined}
+        hint={field.optional ? t("payment.ui.optional") : undefined}
       >
         {field.secret ? (
           <Input
@@ -169,16 +167,16 @@ export function ChannelFillStep({
   return (
     <>
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4">
-        {!canWrite && <ReadOnlyNotice what="修改渠道配置" />}
+        {!canWrite && <ReadOnlyNotice what={t("payment.ui.editChannel")} />}
         {locked && (
           <Notice tone="warning">
-            有 {channel.open_orders} 笔未完成订单，暂不能改商户身份和密钥
+            {t("payment.ui.openOrdersLocked", { count: channel.open_orders })}
           </Notice>
         )}
-        {conflict && <Notice tone="warning">配置已被他人修改，已刷新为最新内容</Notice>}
+        {conflict && <Notice tone="warning">{t("payment.ui.configConflict")}</Notice>}
         {channel.fields.map(renderField)}
         <FormField
-          label="未支付自动关闭（分钟）"
+          label={t("payment.ui.unpaidTimeout")}
           htmlFor={`payment-timeout-${channel.provider}`}
           error={timeoutError ?? undefined}
           hint={`${TIMEOUT_RANGE.min}–${TIMEOUT_RANGE.max}`}
@@ -197,24 +195,26 @@ export function ChannelFillStep({
         </FormField>
         {canWrite && willInvalidate && (
           <Notice tone="warning">
-            {channel.enabled ? "保存后渠道将停用，需重新校验" : "保存后需重新校验"}
+            {channel.enabled
+              ? t("payment.ui.saveDisablesChannel")
+              : t("payment.ui.saveRequiresValidation")}
           </Notice>
         )}
       </div>
       <SheetFooter className="flex-row justify-end border-t">
         <Button variant="outline" onClick={onClose}>
-          {canWrite ? "取消" : "关闭"}
+          {canWrite ? t("payment.ui.cancel") : t("payment.ui.close")}
         </Button>
         {channel.configured && !dirty ? (
-          <Button onClick={onNext}>下一步</Button>
+          <Button onClick={onNext}>{t("payment.ui.next")}</Button>
         ) : (
-          <ReasonTooltip reason={canWrite ? null : OPS_ONLY_REASON}>
+          <ReasonTooltip reason={canWrite ? null : opsOnlyReason()}>
             <Button
               disabled={!canWrite || saving || !!timeoutError || !dirty}
               onClick={() => void save()}
             >
               {saving && <Loader2 className="animate-spin" />}
-              保存并继续
+              {t("payment.ui.saveContinue")}
             </Button>
           </ReasonTooltip>
         )}

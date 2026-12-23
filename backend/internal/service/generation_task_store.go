@@ -379,7 +379,7 @@ func (s *GenerationTaskService) cancel(ctx context.Context, userID, id uint64, f
 	charged := false
 	if !force {
 		if t.Status == model.TaskFinalizing {
-			return nil, errcode.ErrTaskNotCancelable.WithMsg(taskMsgCancelFinalizing)
+			return nil, errcode.ErrTaskNotCancelable.WithText("errors.task.cancelFinalizing", taskMsgCancelFinalizing, nil)
 		}
 		charged = t.Status != model.TaskPending || t.SubmittedAt != nil
 		from = []string{model.TaskPending}
@@ -411,7 +411,7 @@ func (s *GenerationTaskService) cancel(ctx context.Context, userID, id uint64, f
 	s.cancelProvider(ctx, updated)
 	s.publish(ctx, updated)
 	s.writeCanvasNode(ctx, updated, nil)
-	return taskView(updated), nil
+	return localizedTaskView(ctx, updated), nil
 }
 
 // CancelActiveByUser 取消用户全部进行中的正式任务并退还冻结（后台封禁并取消任务用）。

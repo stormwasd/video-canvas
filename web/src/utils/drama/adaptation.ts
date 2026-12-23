@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 import type { AdaptFormat, Segment } from "@/api/drama/type";
 import type { Capabilities } from "@/api/model/type";
 
@@ -21,10 +23,13 @@ export function targetFormat(caps: Capabilities | undefined): TargetFormat {
   return "generic";
 }
 
-const LABELS: Record<TargetFormat, string> = { seedance: "Seedance", h3: "H3", generic: "通用" };
-
 /** 标签上的短名 */
-export const formatLabel = (format: TargetFormat): string => LABELS[format];
+export const formatLabel = (format: TargetFormat): string =>
+  format === "generic"
+    ? i18n.t("generation:capabilities.promptFormatGeneric")
+    : format === "h3"
+      ? "H3"
+      : "Seedance";
 
 const toHex = (bytes: Uint8Array): string =>
   Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");

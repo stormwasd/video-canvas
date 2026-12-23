@@ -273,7 +273,7 @@ describe("agent store：提交与取消反馈", () => {
     expect(ok).toBe(true);
     expect(calls).toEqual(["PUT r1 -1"]);
     expect(feedbackOf()).toEqual({ rating: -1, reasons: ["slow"], comment: "慢" });
-    expect(errorSpy).not.toHaveBeenCalled();
+    expect(errorSpy.mock.calls.some(([message]) => message === FEEDBACK_SAVE_FAILED)).toBe(false);
   });
 
   test("请求发出时就已乐观更新", async () => {

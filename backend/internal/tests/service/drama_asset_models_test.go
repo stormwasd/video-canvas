@@ -3,6 +3,7 @@ package service_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"reflect"
 	"strings"
 	"testing"
@@ -10,6 +11,8 @@ import (
 	"video-canvas/internal/agent/canvasgraph"
 	"video-canvas/internal/drama"
 	"video-canvas/internal/model"
+	"video-canvas/internal/pkg/errcode"
+	"video-canvas/internal/pkg/i18n"
 	"video-canvas/internal/provider"
 	"video-canvas/internal/provider/modelcfg"
 	"video-canvas/internal/service"
@@ -74,6 +77,20 @@ func TestDramaCreateValidatesVideoAndImageModels(t *testing.T) {
 				t.Fatalf("images=%s err=%v", r.project.ImageModels, err)
 			}
 		})
+	}
+}
+
+func TestDramaUnavailableVideoModelLocale(t *testing.T) {
+	r := newDramaMemory()
+	s, registry := dramaTestService(r, &dramaTextStreamer{}, nil)
+	dramaModelRegistry(registry, nil)
+	err := createWithModels(r, s, "off", model.DramaImageModels{})
+	var e *errcode.Error
+	if !errors.As(err, &e) || e.Msg != "视频模型不可用，请重新选择" {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got := i18n.T(i18n.EnUS, e.Key, e.Msg, e.Params); got != "The video model is unavailable. Select another model" {
+		t.Errorf("English error = %q", got)
 	}
 }
 

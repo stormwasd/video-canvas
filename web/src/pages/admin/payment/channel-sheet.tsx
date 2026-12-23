@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 
 import type { PaymentChannel } from "@/api/admin/payment/type.d";
@@ -20,7 +21,7 @@ import { ChannelValidateStep } from "./channel-validate-step";
 /** 配置步骤：1 填写、2 校验、3 启用 */
 type Step = 1 | 2 | 3;
 
-const STEP_LABELS = ["填写", "校验", "启用"] as const;
+const STEP_LABELS = ["payment.ui.fill", "payment.ui.validate", "payment.ui.enable"] as const;
 
 /**
  * 外壳里按步骤切换内容。表单取值由这一层持有，来回切步骤不丢；
@@ -39,18 +40,17 @@ function ChannelSheetBody({
   reload: () => Promise<PaymentChannel[] | null>;
   replace: (view: PaymentChannel) => void;
 }) {
+  const { t } = useTranslation("admin");
   const [step, setStep] = useState<Step>(1);
   const [values, setValues] = useState<ChannelFormValues>(() => channelToForm(channel));
-  const [revalidateNotice, setRevalidateNotice] = useState<string | null>(null);
+  const [revalidateNotice, setRevalidateNotice] = useState<
+    "payment.ui.changedDisabled" | "payment.ui.changed" | null
+  >(null);
   const state = channelStatus(channel);
 
   const onSaved = ({ invalidated, wasEnabled }: FillSaved) => {
     setRevalidateNotice(
-      invalidated
-        ? wasEnabled
-          ? "配置已改动，渠道已停用，需重新校验"
-          : "配置已改动，需重新校验"
-        : null,
+      invalidated ? (wasEnabled ? "payment.ui.changedDisabled" : "payment.ui.changed") : null,
     );
     setStep(2);
   };
@@ -59,21 +59,21 @@ function ChannelSheetBody({
     <>
       <SheetHeader className="gap-1.5">
         <SheetTitle>
-          {canWrite ? "配置" : "查看"}「{channel.name}」
+          {canWrite ? t("payment.ui.configure") : t("payment.ui.view")}「{channel.name}」
         </SheetTitle>
         <SheetDescription className="flex items-center gap-2">
           <span className="font-mono text-xs">{channel.provider}</span>
           <Tag tone={state.tone}>{state.label}</Tag>
         </SheetDescription>
       </SheetHeader>
-      <Stepper className="px-4 pb-4" aria-label="配置步骤">
+      <Stepper className="px-4 pb-4" aria-label={t("payment.ui.steps")}>
         {STEP_LABELS.map((label, index) => (
           <StepperItem
             key={label}
             index={index + 1}
             state={index + 1 < step ? "done" : index + 1 === step ? "current" : "todo"}
           >
-            {label}
+            {t(label)}
           </StepperItem>
         ))}
       </Stepper>
@@ -94,7 +94,7 @@ function ChannelSheetBody({
         <ChannelValidateStep
           channel={channel}
           canWrite={canWrite}
-          revalidateNotice={revalidateNotice}
+          revalidateNotice={revalidateNotice ? t(revalidateNotice) : null}
           onBack={() => setStep(1)}
           onNext={() => setStep(3)}
           replace={replace}

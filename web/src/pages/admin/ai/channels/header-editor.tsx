@@ -1,4 +1,5 @@
 import { Plus, Trash2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,6 +28,7 @@ export function HeaderEditor({
   disabled?: boolean;
   onChange: (rows: HeaderRow[]) => void;
 }) {
+  const { t } = useTranslation("admin");
   const hasUa = rows.some((row) => row.name.trim().toLowerCase() === "user-agent");
   const full = rows.length >= MAX_CHANNEL_HEADERS;
   const patch = (index: number, next: Partial<HeaderRow>) =>
@@ -34,7 +36,7 @@ export function HeaderEditor({
 
   return (
     <div className="flex flex-col gap-2 rounded-lg border p-3">
-      <div className="text-sm font-medium">自定义请求头</div>
+      <div className="text-sm font-medium">{t("ai.customHeaders")}</div>
 
       {rows.length > 0 && (
         <ul className="flex flex-col gap-2">
@@ -45,7 +47,7 @@ export function HeaderEditor({
                 <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] items-center gap-2">
                   <Input
                     aria-label={`请求头 ${index + 1} 名称`}
-                    placeholder="名称"
+                    placeholder={t("ai.headerName")}
                     spellCheck={false}
                     autoComplete="off"
                     value={row.name}
@@ -55,7 +57,7 @@ export function HeaderEditor({
                   />
                   <Input
                     aria-label={`请求头 ${index + 1} 值`}
-                    placeholder="值"
+                    placeholder={t("ai.headerValue")}
                     spellCheck={false}
                     autoComplete="off"
                     value={row.value}
@@ -93,7 +95,7 @@ export function HeaderEditor({
           disabled={disabled || full || hasUa}
           onClick={() => onChange([...rows, { name: "User-Agent", value: DEFAULT_UA_VALUE }])}
         >
-          添加 User-Agent
+          {t("ai.addUserAgent")}
         </Button>
         <Button
           type="button"
@@ -103,7 +105,7 @@ export function HeaderEditor({
           onClick={() => onChange([...rows, { name: "", value: "" }])}
         >
           <Plus />
-          添加请求头
+          {t("ai.addHeader")}
         </Button>
         <span className="text-muted-foreground ml-auto text-xs tabular-nums">
           {rows.length}/{MAX_CHANNEL_HEADERS}

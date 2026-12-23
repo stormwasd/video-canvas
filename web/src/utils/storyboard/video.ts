@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 import type { Capabilities, GenerationOp, ParamField } from "@/api/model/type";
 import type { StoryboardShot } from "@/types";
 
@@ -62,7 +64,9 @@ export function actualDurationHint(
   const supported = supportedDurations(field);
   return {
     actual: nodeSeconds,
-    title: supported ? `所选视频模型只支持 ${supported}` : "视频时长和这一行的时长不一样",
+    title: supported
+      ? i18n.t("storyboard:duration.modelSupports", { durations: supported })
+      : i18n.t("storyboard:duration.mismatch"),
   };
 }
 
@@ -73,6 +77,7 @@ export function actualDurationHint(
 export function shotVideoPrompt(shot: StoryboardShot): string {
   const base = shotImagePrompt(shot);
   const dialogue = shot.dialogue.trim().replace(/[。.]+$/, "");
+  // i18n-ignore: 发给视频模型的提示词
   return dialogue ? `${base}对白：${dialogue}。` : base;
 }
 

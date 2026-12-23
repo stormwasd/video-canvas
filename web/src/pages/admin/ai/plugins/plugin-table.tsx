@@ -1,4 +1,5 @@
 import { CircleArrowUp, Trash2, Upload, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import type { PluginListItem } from "@/api/admin/ai/type.d";
 import { DataPanel, DataPanelBody, DataPanelPagination } from "@/components/admin-ui/data-panel";
@@ -31,18 +32,6 @@ import type { useAdminList } from "../../use-admin-list";
 export const SUPER_ONLY = "仅 super_admin 可用";
 
 /** 状态筛选：启用 / 停用，外加“有旧版模型”（有模型的协议固定在旧版本上，可以升级） */
-const STATUS_OPTIONS = [
-  ["", "全部状态"],
-  ["on", "已启用"],
-  ["off", "已停用"],
-  ["outdated", "有旧版模型"],
-] as const;
-
-const SOURCE_OPTIONS = [
-  ["", "全部来源"],
-  ["builtin", "内置"],
-  ["uploaded", "已上传"],
-] as const;
 
 /**
  * 插件页的表格：搜索、筛选、分页都在服务端；点整行打开插件弹窗。
@@ -71,18 +60,30 @@ export function PluginTable({
   onUpgrade: (plugin: PluginListItem) => void;
   onDelete: (plugin: PluginListItem) => void;
 }) {
+  const { t } = useTranslation("admin");
+  const SOURCE_OPTIONS = [
+    ["", t("screens.allSources")],
+    ["builtin", t("screens.builtin")],
+    ["uploaded", t("screens.uploaded")],
+  ] as const;
+  const STATUS_OPTIONS = [
+    ["", t("screens.allStatus")],
+    ["on", t("screens.enabled")],
+    ["off", t("screens.disabled")],
+    ["outdated", t("screens.outdated")],
+  ] as const;
   const { items: rows, state: status } = list;
   const columns = 6;
 
   if (status === "ready" && list.total === 0 && !list.filtering) {
     return (
       <EmptyState>
-        <EmptyStateTitle>还没有插件</EmptyStateTitle>
+        <EmptyStateTitle>{t("ai.noPlugins")}</EmptyStateTitle>
         <EmptyStateActions>
           <ReasonTooltip reason={canWrite ? null : SUPER_ONLY}>
             <Button disabled={!canWrite} onClick={onUpload}>
               <Upload />
-              上传插件
+              {t("ai.uploadPlugin")}
             </Button>
           </ReasonTooltip>
         </EmptyStateActions>
@@ -96,7 +97,7 @@ export function PluginTable({
         <ListSearch
           value={list.q}
           onCommit={list.setQ}
-          placeholder="搜索名称或 key"
+          placeholder={t("ai.searchPlugin")}
           className="[&_input]:h-8"
         />
         <KindFilter
@@ -105,13 +106,13 @@ export function PluginTable({
           slideId="plugin-kind"
         />
         <FilterSelect
-          aria-label="按来源筛选"
+          aria-label={t("ai.filterSource")}
           value={list.filters.source ?? ""}
           onValueChange={(value) => list.setFilter("source", value)}
           options={SOURCE_OPTIONS}
         />
         <FilterSelect
-          aria-label="按状态筛选"
+          aria-label={t("ai.filterByStatus")}
           value={list.filters.status ?? ""}
           onValueChange={(value) => list.setFilter("status", value)}
           options={STATUS_OPTIONS}
@@ -119,7 +120,7 @@ export function PluginTable({
         {list.filtering && (
           <RowAction onClick={list.clear}>
             <X />
-            重置
+            {t("ai.resetFilters")}
           </RowAction>
         )}
         <TableToolbarCount shown={rows.length} total={list.total} />
@@ -129,14 +130,20 @@ export function PluginTable({
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead className="text-muted-foreground px-3 text-xs">插件</TableHead>
+              <TableHead className="text-muted-foreground px-3 text-xs">{t("ai.plugin")}</TableHead>
               <TableHead className="text-muted-foreground px-3 text-xs max-md:hidden">
-                能力
+                {t("ai.capabilities")}
               </TableHead>
-              <TableHead className="text-muted-foreground px-3 text-xs">最新版本</TableHead>
-              <TableHead className="text-muted-foreground px-3 text-xs">模型</TableHead>
-              <TableHead className="text-muted-foreground px-3 text-xs">启用</TableHead>
-              <TableHead className="text-muted-foreground px-3 text-right text-xs">操作</TableHead>
+              <TableHead className="text-muted-foreground px-3 text-xs">
+                {t("ai.latestVersion")}
+              </TableHead>
+              <TableHead className="text-muted-foreground px-3 text-xs">{t("ai.models")}</TableHead>
+              <TableHead className="text-muted-foreground px-3 text-xs">
+                {t("ai.enabled")}
+              </TableHead>
+              <TableHead className="text-muted-foreground px-3 text-right text-xs">
+                {t("ai.actions")}
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -151,9 +158,9 @@ export function PluginTable({
             {status === "error" && (
               <TableRow>
                 <TableCell colSpan={columns} className="text-destructive h-32 text-center">
-                  加载失败
+                  {t("screens.loadFailed")}
                   <button type="button" className="ml-1 underline" onClick={list.reload}>
-                    重试
+                    {t("screens.retry")}
                   </button>
                 </TableCell>
               </TableRow>
@@ -164,7 +171,7 @@ export function PluginTable({
                   colSpan={columns}
                   className="text-muted-foreground h-32 text-center text-sm"
                 >
-                  没有匹配的插件
+                  {t("screens.noPluginMatches")}
                 </TableCell>
               </TableRow>
             )}
@@ -177,7 +184,7 @@ export function PluginTable({
                 const upgradeDeny = !canWrite
                   ? SUPER_ONLY
                   : outdated === 0
-                    ? "没有固定在旧版本上的模型"
+                    ? t("ai.noPinnedOldModels")
                     : null;
                 return (
                   <TableRow
@@ -194,7 +201,9 @@ export function PluginTable({
                         >
                           <span className="block truncate">{plugin.name}</span>
                         </button>
-                        {plugin.source === "builtin" && <Tag className="shrink-0">内置</Tag>}
+                        {plugin.source === "builtin" && (
+                          <Tag className="shrink-0">{t("ai.builtin")}</Tag>
+                        )}
                       </div>
                       <div className="text-muted-foreground max-w-64 truncate text-xs">
                         {vendor && `${vendor} · `}
@@ -210,7 +219,7 @@ export function PluginTable({
                             <span key={kind} className="inline-flex items-center gap-1">
                               <KindTag kind={kind} />
                               <span className="text-muted-foreground text-[11px]">
-                                {endpoint?.mode === "async" ? "异步" : "同步"}
+                                {endpoint?.mode === "async" ? t("ai.async") : t("ai.sync")}
                               </span>
                             </span>
                           ))}
@@ -223,16 +232,16 @@ export function PluginTable({
                     <TableCell className="px-3 py-3 text-xs whitespace-nowrap tabular-nums">
                       {plugin.model_count > 0 ? (
                         <>
-                          {plugin.model_count} 个在用
+                          {t("screens.modelsInUse", { count: plugin.model_count })}
                           {outdated > 0 && (
                             <>
                               {" · "}
-                              <Tag tone="warning">{outdated} 个旧版</Tag>
+                              <Tag tone="warning">{t("ai.outdatedCount", { count: outdated })}</Tag>
                             </>
                           )}
                         </>
                       ) : (
-                        <span className="text-muted-foreground">未使用</span>
+                        <span className="text-muted-foreground">{t("ai.unused")}</span>
                       )}
                     </TableCell>
                     <TableCell className="px-3 py-3" onClick={(event) => event.stopPropagation()}>
@@ -240,7 +249,7 @@ export function PluginTable({
                         <Switch
                           checked={plugin.enabled}
                           disabled={!canWrite || toggling === plugin.key}
-                          aria-label={`${plugin.enabled ? "停用" : "启用"}插件 ${plugin.name}`}
+                          aria-label={`${plugin.enabled ? t("screens.disable") : t("screens.enable")}插件 ${plugin.name}`}
                           onCheckedChange={(checked) => onToggle(plugin, checked)}
                         />
                       </ReasonTooltip>
@@ -252,11 +261,12 @@ export function PluginTable({
                             size="sm"
                             variant="outline"
                             disabled={!!upgradeDeny}
-                            aria-label={`升级模型 ${plugin.name}`}
+                            aria-label={t("screens.upgradeModelName", { name: plugin.name })}
                             onClick={() => onUpgrade(plugin)}
                           >
                             <CircleArrowUp />
-                            升级模型{outdated > 0 && `（${outdated}）`}
+                            {t("screens.upgradeModels")}
+                            {outdated > 0 && `（${outdated}）`}
                           </Button>
                         </ReasonTooltip>
                         <RowMoreMenu label={`${plugin.name} 的更多操作`}>
@@ -266,7 +276,8 @@ export function PluginTable({
                             onClick={() => onDelete(plugin)}
                           >
                             <Trash2 />
-                            删除插件{!canWrite && `（${SUPER_ONLY}）`}
+                            {t("screens.deletePlugin")}
+                            {!canWrite && `（${SUPER_ONLY}）`}
                           </DropdownMenuItem>
                         </RowMoreMenu>
                       </div>

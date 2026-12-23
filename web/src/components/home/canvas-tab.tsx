@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { useTranslation } from "react-i18next";
 import { motion } from "motion/react";
 import { ChevronRight, Loader2, Plus } from "lucide-react";
 
@@ -23,6 +24,7 @@ const DOT_BG =
 /** 一张最近画布的卡片：封面、标题和最后修改时间，点一下进画布 */
 function RecentCard({ canvas }: { canvas: CanvasListItemDto }) {
   /** 点「更多」时这张卡是转场的共享元素，会飞到所有画布页里同一张卡的位置 */
+  const { t } = useTranslation("home");
   const transitionStyle = useCanvasTransitionStyle(canvas.id);
   return (
     <motion.div whileTap={TAP} style={transitionStyle} className="min-w-0">
@@ -30,7 +32,7 @@ function RecentCard({ canvas }: { canvas: CanvasListItemDto }) {
         to={`/canvas/${canvas.id}`}
         target="_blank"
         rel="noopener"
-        aria-label={`打开画布 ${canvas.title}`}
+        aria-label={t("canvasCard.open", { title: canvas.title })}
         className={cn(
           CARD,
           "group/recent text-cover-foreground focus-visible:ring-ring/60 block outline-none focus-visible:ring-3",
@@ -57,6 +59,7 @@ function RecentCard({ canvas }: { canvas: CanvasListItemDto }) {
  * 点「更多」带 view transition：新建卡和这几张画布卡会飞到所有画布页里对应的位置（设计稿 docs/design/首页 第 13 节）。
  */
 export function CanvasTab() {
+  const { t } = useTranslation("home");
   const list = useCanvasList(RECENT_CANVAS_LIMIT + 1);
   const newCardStyle = useCanvasTransitionStyle("new");
   const recent = list.items.slice(0, RECENT_CANVAS_LIMIT);
@@ -72,7 +75,7 @@ export function CanvasTab() {
             viewTransition
             className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex items-center gap-0.5 rounded-md px-1 text-[13px] transition-colors duration-120 outline-none focus-visible:ring-3"
           >
-            更多
+            {t("canvasTab.more")}
             <ChevronRight className="size-3.5" />
           </Link>
         )}
@@ -98,7 +101,7 @@ export function CanvasTab() {
               <Plus className="size-4" />
             )}
           </span>
-          {list.creating ? "正在创建…" : "新建画布"}
+          {list.creating ? t("canvasCard.creating") : t("canvasCard.newCanvas")}
         </motion.button>
 
         {list.loading

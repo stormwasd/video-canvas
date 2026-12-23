@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { useTranslation } from "react-i18next";
 import { motion } from "motion/react";
 import { ChevronRight, Plus, ShoppingBag } from "lucide-react";
 
@@ -22,11 +23,12 @@ const DOT_BG =
 
 /** 一条最近营销片的卡片：封面（没有封面时用购物袋图标）、标题和更新时间，点一下进详情 */
 function RecentProject({ project }: { project: ProjectSummary }) {
+  const { t } = useTranslation("home");
   return (
     <motion.div whileTap={TAP} className="min-w-0">
       <Link
         to={`/marketing/${project.id}`}
-        aria-label={`打开营销片 ${project.title}`}
+        aria-label={t("marketingTab.open", { title: project.title })}
         className={cn(
           CARD,
           "group/recent bg-muted text-cover-foreground focus-visible:ring-ring/60 block outline-none focus-visible:ring-3",
@@ -60,6 +62,7 @@ function RecentProject({ project }: { project: ProjectSummary }) {
  * 超过 3 条时右上角出现「更多」，进作品页的「个人营销片」。多拉一条只用来判断「还有没有更多」。
  */
 export function MarketingTab() {
+  const { t } = useTranslation("home");
   const list = useMarketingList(RECENT_LIMIT + 1);
   const recent = list.items.slice(0, RECENT_LIMIT);
 
@@ -72,7 +75,7 @@ export function MarketingTab() {
             to="/canvases?scope=marketing"
             className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex items-center gap-0.5 rounded-md px-1 text-[13px] transition-colors duration-120 outline-none focus-visible:ring-3"
           >
-            更多
+            {t("canvasTab.more")}
             <ChevronRight className="size-3.5" />
           </Link>
         )}
@@ -91,7 +94,7 @@ export function MarketingTab() {
             <span className="bg-foreground text-background grid size-8 place-items-center rounded-lg">
               <Plus className="size-4" />
             </span>
-            新建营销片
+            {t("marketingTab.new")}
           </Link>
         </motion.div>
 

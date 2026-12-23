@@ -179,7 +179,7 @@ func (s *DramaService) downloadTracks(ctx context.Context, userID uint64, dir st
 	for i, n := range needs {
 		path := filepath.Join(dir, fmt.Sprintf("track-%d", i))
 		if err := s.downloadCompose(ctx, userID, n.id, n.media, path); err != nil {
-			return nil, withCause(errcode.ErrInternal.WithMsg("下载失败：无法读取附属轨素材"), fmt.Errorf("素材 %d：%w", n.id, err), "compose_download")
+			return nil, withCause(errcode.ErrInternal.WithText("errors.drama.composeTrackDownload", "下载失败：无法读取附属轨素材", nil), fmt.Errorf("素材 %d：%w", n.id, err), "compose_download")
 		}
 		paths[n.id] = path
 		if err := progress(i+1, len(needs)); err != nil {

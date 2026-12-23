@@ -62,14 +62,14 @@ func (s *GenerationTaskService) FilingSupportedModels(ctx context.Context, userI
 
 func filingImageIDs(raw []string) ([]uint64, error) {
 	if len(raw) > model.MaxFilingBatchSize {
-		return nil, errcode.ErrInvalidParams.WithMsg("备案参考图必须使用有效的素材 ID")
+		return nil, errcode.ErrInvalidParams.WithText("errors.task.filingAsset", "备案参考图必须使用有效的素材 ID", nil)
 	}
 	ids := make([]uint64, 0, len(raw))
 	seen := make(map[uint64]bool, len(raw))
 	for _, value := range raw {
 		id, err := strconv.ParseUint(value, 10, 64)
 		if err != nil || id == 0 {
-			return nil, errcode.ErrInvalidParams.WithMsg("备案参考图必须使用有效的素材 ID")
+			return nil, errcode.ErrInvalidParams.WithText("errors.task.filingAsset", "备案参考图必须使用有效的素材 ID", nil)
 		}
 		if !seen[id] {
 			ids = append(ids, id)
@@ -133,7 +133,7 @@ func (s *GenerationTaskService) requireGenerationFiling(ctx context.Context, use
 	}
 	for _, id := range ids {
 		if !inputs[id] {
-			return nil, errcode.ErrTaskInput.WithMsg("要求备案的图片必须是本次生成使用的参考图")
+			return nil, errcode.ErrTaskInput.WithText("errors.task.filingReference", "要求备案的图片必须是本次生成使用的参考图", nil)
 		}
 	}
 	check, err := s.generationFiling(ctx, userID, snap, ids)

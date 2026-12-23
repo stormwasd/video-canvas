@@ -1,7 +1,6 @@
-import { findNav } from "@/pages/admin/admin-nav";
+import i18n from "i18next";
 
-/** 应用名：所有标签页标题的末尾 */
-export const APP_NAME = "连镜";
+import { findNav } from "@/pages/admin/admin-nav";
 
 /**
  * 拼浏览器标签页标题：各段用「 - 」连接，末尾固定是应用名，空段忽略
@@ -9,7 +8,10 @@ export const APP_NAME = "连镜";
  * @returns 如「模型渠道 - 后台管理 - 连镜」
  */
 export function formatPageTitle(...parts: (string | null | undefined)[]): string {
-  return [...parts.map((part) => part?.trim()), APP_NAME].filter(Boolean).join(" - ");
+  // 应用名（连镜 / Kule）固定在末尾
+  return [...parts.map((part) => part?.trim()), i18n.t("common:brand.name")]
+    .filter(Boolean)
+    .join(" - ");
 }
 
 /**
@@ -17,7 +19,8 @@ export function formatPageTitle(...parts: (string | null | undefined)[]): string
  * @param pathname 当前路径，如 /admin/ai/channels
  */
 export function adminPageTitle(pathname: string): string {
-  return formatPageTitle(findNav(pathname)?.item.label, "后台管理");
+  const label = findNav(pathname)?.item.label;
+  return formatPageTitle(label && i18n.t(`admin:nav.${label}`), i18n.t("common:pageTitle.admin"));
 }
 
 /**
@@ -26,23 +29,31 @@ export function adminPageTitle(pathname: string): string {
  * @param prefix 状态前缀（如「⏸ 待批准 · 」），没有为空串
  */
 export function canvasPageTitle(title: string, prefix = ""): string {
-  return prefix + formatPageTitle(title.trim() || "未命名画布");
+  return prefix + formatPageTitle(title.trim() || i18n.t("common:pageTitle.untitledCanvas"));
 }
 
-/** 首页外壳下各一级页面的名称，首页（创作页）只显示应用名 */
-const HOME_SECTIONS: Record<string, string> = {
-  canvases: "作品",
-  assets: "资产",
-  profile: "个人资料",
-  conversations: "对话",
-  drama: "短剧工作室",
-  marketing: "营销工作室",
-};
+/** 首页外壳下有自己名称的一级页面，首页（创作页）只显示应用名 */
+const HOME_SECTIONS = [
+  "canvases",
+  "assets",
+  "profile",
+  "conversations",
+  "drama",
+  "marketing",
+] as const;
+
+type HomeSection = (typeof HOME_SECTIONS)[number];
+
+const isHomeSection = (value: string): value is HomeSection =>
+  (HOME_SECTIONS as readonly string[]).includes(value);
 
 /**
  * 首页外壳内页面的标题
  * @param pathname 当前路径
  */
 export function homePageTitle(pathname: string): string {
-  return formatPageTitle(HOME_SECTIONS[pathname.split("/")[1] ?? ""]);
+  const section = pathname.split("/")[1] ?? "";
+  return formatPageTitle(
+    isHomeSection(section) ? i18n.t(`common:pageTitle.sections.${section}`) : undefined,
+  );
 }

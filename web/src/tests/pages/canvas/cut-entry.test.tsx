@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { useEffect, useState } from "react";
+import i18n from "i18next";
 import { installDom } from "@/tests/helpers/dom";
 import type { CanvasNode } from "@/types";
 import { CanvasReadOnlyProvider } from "@/utils/canvas/read-only";
@@ -55,6 +56,15 @@ test("纯音频草稿从节点直接进入时间线，返回后显示原时长",
       const enter = view.container.querySelector("button");
       expect(enter?.textContent).toBe("进入剪辑台");
       expect(enter?.querySelector("svg")).toBeNull();
+      await dom.act(async () => {
+        await i18n.changeLanguage("en-US");
+      });
+      expect(view.container.textContent).toContain("Audio only");
+      expect(view.container.textContent).toContain("1 clip · 00:18");
+      expect(enter?.textContent).toBe("Open editor");
+      await dom.act(async () => {
+        await i18n.changeLanguage("zh-CN");
+      });
       await dom.click(enter);
       const body = dom.win.document.body;
       const deadline = Date.now() + 3000;
@@ -73,6 +83,9 @@ test("纯音频草稿从节点直接进入时间线，返回后显示原时长",
       await dom.act(async () => showCard(true));
       expect(view.container.textContent).toContain("1 个片段 · 00:18");
     } finally {
+      await dom.act(async () => {
+        await i18n.changeLanguage("zh-CN");
+      });
       await view.unmount();
     }
   } finally {

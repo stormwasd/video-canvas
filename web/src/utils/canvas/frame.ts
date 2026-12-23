@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 import { ANIMATED_EDGE_OPTIONS } from "@/constants/canvas";
 import type { CanvasEdge, CanvasNode, FlowNode } from "@/types";
 
@@ -22,8 +24,8 @@ export const FRAME_STEP = 1 / 30;
 /** 比 60fps 的一帧（约 0.0167 秒）还近才算同一个时刻；相邻的两帧不会被误当成重复 */
 const DUPLICATE_WINDOW = 0.015;
 
-/** 帧图节点的默认标题（文件名取不出来时用） */
-export const FRAME_NODE_LABEL = "帧图";
+/** 帧图节点的默认标题（文件名取不出来时用）；调用时按当前语言翻译 */
+const frameNodeLabel = () => i18n.t("canvas:frame.nodeLabel");
 
 /** 时间显示成 mm:ss，不满一秒向下取整 */
 export function formatFrameTime(seconds: number): string {
@@ -39,7 +41,11 @@ export function formatFrameTime(seconds: number): string {
 export function frameFileName(videoLabel: string, spec: FrameSpec): string {
   const safe = videoLabel.replace(/[\\/:*?"<>|]/g, "_").trim();
   const tail =
-    spec === "first" ? "首帧" : spec === "last" ? "尾帧" : formatFrameTime(spec).replace(":", "-");
+    spec === "first"
+      ? i18n.t("canvas:frame.first")
+      : spec === "last"
+        ? i18n.t("canvas:frame.last")
+        : formatFrameTime(spec).replace(":", "-");
   return `${safe}-${tail}.png`;
 }
 
@@ -97,7 +103,7 @@ export function buildFrameNodes(input: {
   const nodes: CanvasNode[] = [];
   const edges: CanvasEdge[] = [];
   for (const file of files) {
-    const label = newNodeLabel(uploadLabel(file.name, FRAME_NODE_LABEL), labels);
+    const label = newNodeLabel(uploadLabel(file.name, frameNodeLabel()), labels);
     labels.push(label);
     const { x, y } = placeBeside({ source, nodes: taken, size });
     const id = newId();

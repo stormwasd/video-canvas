@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { ModelListItem } from "@/api/admin/ai/type.d";
 import { ConfirmDialog } from "@/components/admin-ui/confirm-dialog";
@@ -23,6 +24,7 @@ export function ModelEditorDialogs({
   catalog: ModelCatalog;
   testOnly?: boolean;
 }) {
+  const { t } = useTranslation("admin");
   const editorRef = useRef<ModelDialogHandle>(null);
   return (
     <>
@@ -47,9 +49,9 @@ export function ModelEditorDialogs({
 
       <ConfirmDialog
         open={!!ws.pendingNav}
-        title="放弃未保存的修改？"
-        description="未保存的修改会丢失。"
-        confirmLabel="放弃修改"
+        title={t("ai.discardTitle")}
+        description={t("ai.discardDescription")}
+        confirmLabel={t("ai.discard")}
         destructive
         onConfirm={ws.confirmNav}
         onCancel={ws.cancelNav}

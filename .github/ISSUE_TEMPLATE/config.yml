@@ -1,5 +1,5 @@
 blank_issues_enabled: false
 contact_links:
   - name: 阅读开发指南与贡献指南
-    url: https://github.com/zaylora/video-canvas/blob/master/CONTRIBUTING.md
+    url: https://github.com/zaylora/video-canvas/blob/master/CONTRIBUTING.zh-CN.md
     about: 提 Issue 和 PR 前请先阅读贡献指南。

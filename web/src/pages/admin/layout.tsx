@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useState, type CSSProperties } from "react";
+import { useTranslation } from "react-i18next";
 import { ShieldCheck } from "lucide-react";
 import { Outlet, useLocation } from "react-router";
 
 import { AdminGlow } from "@/components/admin-ui/glass";
 import { FocusLoader } from "@/components/focus-loader";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { LanguageSwitcher } from "@/components/language-menu";
 import { Button } from "@/components/ui/button";
 import {
   Breadcrumb,
@@ -38,6 +40,7 @@ const ENTERING_MS = 1200;
  * 角色有结果（就绪、无权限或失败）且 logo 聚焦完后加载层退场，侧栏、顶栏、正文依次入场。
  */
 export default function AdminLayout() {
+  const { t } = useTranslation("admin");
   const status = useAdminStore((state) => state.status);
   const [revealed, setRevealed] = useState(false);
   /** 角色已经缓存过就不说“确认权限”了 */
@@ -67,9 +70,9 @@ export default function AdminLayout() {
       {!revealed && (
         <FocusLoader
           icon={<ShieldCheck className="size-9" strokeWidth={1.8} aria-hidden />}
-          title="AI 配置管理"
-          subtitle={cached ? "正在进入后台" : "正在确认管理权限"}
-          label="正在进入后台"
+          title={t("shell.title")}
+          subtitle={cached ? t("shell.entering") : t("shell.checkingPermission")}
+          label={t("shell.permissionLabel")}
           ready={status === "ready" || status === "forbidden" || status === "error"}
           onOpen={onOpen}
           onDone={onDone}
@@ -81,6 +84,7 @@ export default function AdminLayout() {
 
 /** 后台的实际内容：按角色状态显示无权限、失败、骨架或正文 */
 function AdminBody({ revealed }: { revealed: boolean }) {
+  const { t } = useTranslation("admin");
   const userId = useAdminStore((state) => state.userId);
   const role = useAdminStore((state) => state.role);
   const status = useAdminStore((state) => state.status);
@@ -99,10 +103,10 @@ function AdminBody({ revealed }: { revealed: boolean }) {
     return (
       <main className="grid min-h-svh place-items-center p-6">
         <div className="flex max-w-sm flex-col items-center gap-3 text-center">
-          <h1 className="text-lg font-semibold">没能确认你的管理权限</h1>
-          <p className="text-muted-foreground text-sm">网络或服务异常</p>
+          <h1 className="text-lg font-semibold">{t("shell.permissionFailed")}</h1>
+          <p className="text-muted-foreground text-sm">{t("shell.serviceError")}</p>
           <Button variant="outline" onClick={() => void load(true)}>
-            重试
+            {t("shell.retry")}
           </Button>
         </div>
       </main>
@@ -111,7 +115,7 @@ function AdminBody({ revealed }: { revealed: boolean }) {
 
   if (status !== "ready" || !role) {
     return (
-      <div className="flex h-svh" aria-busy="true" aria-label="正在确认管理权限">
+      <div className="flex h-svh" aria-busy="true" aria-label={t("shell.checking")}>
         <Skeleton className="hidden h-full w-64 rounded-none lg:block" />
         <div className="flex flex-1 flex-col">
           <div className="flex h-14 shrink-0 items-center gap-3 border-b px-4">
@@ -144,11 +148,13 @@ function AdminBody({ revealed }: { revealed: boolean }) {
             <Breadcrumb>
               <BreadcrumbList>
                 <BreadcrumbItem className="hidden sm:inline-flex">
-                  {current?.group.label ?? "后台管理"}
+                  {current ? t(`nav.${current.group.label}`) : t("shell.console")}
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden sm:block" />
                 <BreadcrumbItem>
-                  <BreadcrumbPage>{current?.item.label ?? "后台"}</BreadcrumbPage>
+                  <BreadcrumbPage>
+                    {current ? t(`nav.${current.item.label}`) : t("shell.admin")}
+                  </BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
@@ -156,6 +162,7 @@ function AdminBody({ revealed }: { revealed: boolean }) {
               <OnboardingTrigger />
               <AssistantTrigger />
               <ChromePill>
+                <LanguageSwitcher />
                 <ThemeToggle />
               </ChromePill>
             </div>

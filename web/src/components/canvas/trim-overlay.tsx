@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { motion } from "motion/react";
 import { NodeToolbar, Position, useReactFlow } from "@xyflow/react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { TrimPanel } from "@/components/canvas/trim-panel";
@@ -38,6 +39,7 @@ async function sourceSize(src: string): Promise<number> {
  * 编码任务在模块级的 trimRunner 里，面板卸载（取消选中）不会中止它，只有 × 确认才会。
  */
 export function TrimOverlay({ id, data }: { id: string; data: CanvasNodeData }) {
+  const { t } = useTranslation("canvas");
   const { getNode, getNodes, setNodes, setEdges, updateNodeData } = useReactFlow<
     CanvasNode,
     CanvasEdge
@@ -99,7 +101,7 @@ export function TrimOverlay({ id, data }: { id: string; data: CanvasNodeData }) 
     void uploadRunner
       .start(node.id, result.file, (nodeId, patch) => updateNodeData(nodeId, patch))
       .then((outcome) => {
-        if (outcome === "failed") toast.error("剪辑上传失败，可以在节点上重试");
+        if (outcome === "failed") toast.error(t("trimOverlay.uploadFailed"));
       });
   };
 
@@ -110,7 +112,7 @@ export function TrimOverlay({ id, data }: { id: string; data: CanvasNodeData }) 
       return;
     }
     // 编码中点 ×：二次确认后才中止
-    if (window.confirm("中止编码？已编码的部分不会保留。")) {
+    if (window.confirm(t("trimOverlay.confirmAbort"))) {
       trimRunner.abort(id);
       useTrimStore.getState().reset();
     }

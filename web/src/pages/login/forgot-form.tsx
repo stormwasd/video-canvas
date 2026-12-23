@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, LoaderCircle, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { resetPasswordByEmail, sendForgotPasswordCode } from "@/api/auth";
@@ -25,6 +26,7 @@ import { PasswordField } from "./password-field";
  * 邮箱和验证码都可以改：输错邮箱不必退出重填，冷却结束能直接重发。
  */
 export function ForgotForm({ onDone }: { onDone: () => void }) {
+  const { t } = useTranslation("auth");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
@@ -61,9 +63,9 @@ export function ForgotForm({ onDone }: { onDone: () => void }) {
     try {
       await sendForgotPasswordCode({ email: email.trim() });
       setRemaining(CODE_COOLDOWN_SECONDS);
-      toast.success("验证码已发送，10 分钟内有效");
+      toast.success(t("register.codeSent"));
     } catch (caught) {
-      applyError(caught, "验证码发送失败，请稍后重试");
+      applyError(caught, t("forgot.sendFailed"));
     } finally {
       setSending(false);
     }
@@ -82,10 +84,10 @@ export function ForgotForm({ onDone }: { onDone: () => void }) {
     setError("");
     try {
       await resetPasswordByEmail({ email: email.trim(), code: code.trim(), password });
-      toast.success("密码已重置，请用新密码登录");
+      toast.success(t("forgot.done"));
       onDone();
     } catch (caught) {
-      applyError(caught, "重置失败，请检查验证码和新密码");
+      applyError(caught, t("forgot.resetFailed"));
     } finally {
       setLoading(false);
     }
@@ -101,7 +103,7 @@ export function ForgotForm({ onDone }: { onDone: () => void }) {
     <form className="mt-4 space-y-3" onSubmit={submit}>
       <div className="relative">
         <Label htmlFor="forgot-email" className="sr-only">
-          邮箱
+          {t("forgot.email")}
         </Label>
         <Mail className={AUTH_ICON} />
         <Input
@@ -111,7 +113,7 @@ export function ForgotForm({ onDone }: { onDone: () => void }) {
           autoComplete="email"
           required
           maxLength={128}
-          placeholder="注册时使用的邮箱"
+          placeholder={t("forgot.emailPlaceholder")}
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           disabled={loading}
@@ -121,7 +123,7 @@ export function ForgotForm({ onDone }: { onDone: () => void }) {
 
       <div className="relative">
         <Label htmlFor="forgot-code" className="sr-only">
-          验证码
+          {t("forgot.code")}
         </Label>
         <ShieldCheck className={AUTH_ICON} />
         <Input
@@ -132,7 +134,7 @@ export function ForgotForm({ onDone }: { onDone: () => void }) {
           required
           minLength={6}
           maxLength={6}
-          placeholder="6 位验证码"
+          placeholder={t("forgot.codePlaceholder")}
           value={code}
           onChange={(event) => setCode(event.target.value)}
           disabled={loading}
@@ -150,7 +152,7 @@ export function ForgotForm({ onDone }: { onDone: () => void }) {
 
       <div className="relative">
         <Label htmlFor="forgot-password" className="sr-only">
-          新密码
+          {t("forgot.newPassword")}
         </Label>
         <LockKeyhole className={AUTH_ICON} />
         <PasswordField
@@ -160,7 +162,7 @@ export function ForgotForm({ onDone }: { onDone: () => void }) {
           required
           minLength={8}
           maxLength={128}
-          placeholder="新密码（至少 8 位）"
+          placeholder={t("forgot.newPasswordPlaceholder")}
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           disabled={loading}
@@ -170,7 +172,7 @@ export function ForgotForm({ onDone }: { onDone: () => void }) {
 
       <div className="relative">
         <Label htmlFor="forgot-confirm" className="sr-only">
-          确认新密码
+          {t("forgot.confirm")}
         </Label>
         <LockKeyhole className={AUTH_ICON} />
         {/* 不加 required：留空时用 validateConfirm 的文案提示，与不一致的提示同一处显示 */}
@@ -179,7 +181,7 @@ export function ForgotForm({ onDone }: { onDone: () => void }) {
           name="confirm"
           autoComplete="new-password"
           maxLength={128}
-          placeholder="再次输入新密码"
+          placeholder={t("forgot.confirmPlaceholder")}
           value={confirm}
           onChange={(event) => setConfirm(event.target.value)}
           disabled={loading}
@@ -196,11 +198,11 @@ export function ForgotForm({ onDone }: { onDone: () => void }) {
       <Button type="submit" size="lg" disabled={loading} className={AUTH_SUBMIT}>
         {loading ? (
           <>
-            <LoaderCircle className="size-4 animate-spin" /> 重置中...
+            <LoaderCircle className="size-4 animate-spin" /> {t("forgot.submitting")}
           </>
         ) : (
           <>
-            确认重置 <ArrowRight className="size-4" />
+            {t("forgot.submit")} <ArrowRight className="size-4" />
           </>
         )}
       </Button>
@@ -210,7 +212,7 @@ export function ForgotForm({ onDone }: { onDone: () => void }) {
         onClick={onDone}
         className="text-on-stage-muted hover:text-on-stage mx-auto flex items-center gap-1 text-sm"
       >
-        <ArrowLeft className="size-3.5" /> 返回登录
+        <ArrowLeft className="size-3.5" /> {t("forgot.back")}
       </button>
     </form>
   );

@@ -1,0 +1,859 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>国际化演示</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+    <style>
+      :root {
+        --radius: 0.625rem;
+        --background: 0 0% 100%;
+        --foreground: 240 10% 3.9%;
+        --card: 0 0% 100%;
+        --muted: 240 4.8% 95.9%;
+        --muted-foreground: 240 3.8% 46.1%;
+        --primary: 240 5.9% 10%;
+        --primary-foreground: 0 0% 98%;
+        --accent: 240 4.8% 95.9%;
+        --border: 240 5.9% 90%;
+        --ok: 5 150 105;
+        --bad: 220 38 38;
+        --warn: 180 83 9;
+        --info: 2 132 199;
+        --violet: 124 58 237;
+        --beam: 245 158 11;
+        color-scheme: light;
+      }
+      .dark {
+        --background: 240 10% 3.9%;
+        --foreground: 0 0% 98%;
+        --card: 240 10% 5.5%;
+        --muted: 240 3.7% 15.9%;
+        --muted-foreground: 240 5% 64.9%;
+        --primary: 0 0% 98%;
+        --primary-foreground: 240 5.9% 10%;
+        --accent: 240 3.7% 15.9%;
+        --border: 240 3.7% 17%;
+        --ok: 52 211 153;
+        --bad: 248 113 113;
+        --warn: 251 191 36;
+        --info: 56 189 248;
+        --violet: 167 139 250;
+        --beam: 251 191 36;
+        color-scheme: dark;
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        font-family: Geist, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+        background: hsl(var(--background));
+        color: hsl(var(--foreground));
+        -webkit-font-smoothing: antialiased;
+        line-height: 1.55;
+      }
+      code, .mono { font-family: "Geist Mono", "SF Mono", Consolas, monospace; }
+      code { font-size: 0.92em; background: hsl(var(--muted)); padding: 1px 5px; border-radius: 5px; }
+      [data-lucide] { width: 1em; height: 1em; flex: none; }
+      h1, h2, h3, h4, p { margin: 0; }
+      button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+      input, select { font: inherit; color: inherit; }
+      table { border-collapse: collapse; width: 100%; }
+      th { font-weight: 500; text-align: left; }
+      [hidden] { display: none !important; }
+      .muted { color: hsl(var(--muted-foreground)); }
+      .row { display: flex; align-items: center; gap: 8px; }
+      .wrapflex { flex-wrap: wrap; }
+      .spacer { margin-left: auto; }
+
+      .top { position: sticky; top: 0; z-index: 30; background: hsl(var(--background) / 0.92); backdrop-filter: blur(8px); border-bottom: 1px solid hsl(var(--border)); }
+      .top-in { max-width: 1160px; margin: 0 auto; padding: 0 20px; display: flex; align-items: center; gap: 16px; height: 56px; }
+      .brand { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; white-space: nowrap; }
+      .logo { width: 28px; height: 28px; border-radius: 8px; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); display: grid; place-items: center; }
+      .tabs { display: flex; gap: 2px; margin-left: 8px; overflow-x: auto; }
+      .tab { height: 32px; padding: 0 12px; border-radius: 8px; font-size: 13px; font-weight: 500; color: hsl(var(--muted-foreground)); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; transition: background 0.15s, color 0.15s; }
+      .tab:hover { background: hsl(var(--accent)); color: hsl(var(--foreground)); }
+      .tab[aria-selected="true"] { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+      .btn { height: 32px; padding: 0 10px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; white-space: nowrap; }
+      .btn:hover { background: hsl(var(--accent)); }
+      .btn-primary { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+      .btn-primary:hover { background: hsl(var(--primary) / 0.9); }
+      .btn-outline { border: 1px solid hsl(var(--border)); }
+      .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+      .switch { width: 34px; height: 20px; border-radius: 999px; background: hsl(var(--border)); position: relative; transition: background 0.15s; flex: none; }
+      .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+      .switch[aria-checked="true"] { background: rgb(var(--violet)); }
+      .switch[aria-checked="true"]::after { transform: translateX(14px); }
+
+      .wrap { max-width: 1160px; margin: 0 auto; padding: 32px 20px 80px; }
+      .h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+      .lead { margin-top: 10px; max-width: 820px; font-size: 15px; color: hsl(var(--muted-foreground)); }
+      .lead b { color: hsl(var(--foreground)); }
+      .sec { margin-top: 36px; }
+      .sec > h2 { font-size: 18px; font-weight: 600; }
+      .sec > .sub { margin: 4px 0 14px; max-width: 820px; font-size: 13.5px; color: hsl(var(--muted-foreground)); }
+      .card { border: 1px solid hsl(var(--border)); background: hsl(var(--card)); border-radius: var(--radius); padding: 16px; }
+      .grid { display: grid; gap: 12px; }
+      .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .demo-grid { grid-template-columns: 240px minmax(0, 1fr); }
+      @media (max-width: 820px) {
+        .g2, .g3, .demo-grid { grid-template-columns: 1fr; }
+        .top-in { padding: 0 12px; }
+        .wrap { padding: 24px 16px 64px; }
+        .brand-txt { display: none; }
+      }
+      ul.list { margin: 0; padding-left: 18px; font-size: 13.5px; }
+
+      .tag { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 999px; font-size: 11.5px; font-weight: 500; white-space: nowrap; }
+      .t-ok { background: rgb(var(--ok) / 0.12); color: rgb(var(--ok)); }
+      .t-bad { background: rgb(var(--bad) / 0.12); color: rgb(var(--bad)); }
+      .t-warn { background: rgb(var(--warn) / 0.12); color: rgb(var(--warn)); }
+      .t-info { background: rgb(var(--info) / 0.12); color: rgb(var(--info)); }
+      .t-mute { background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); }
+      .t-vio { background: rgb(var(--violet) / 0.12); color: rgb(var(--violet)); }
+
+      .callout { display: flex; gap: 10px; padding: 12px 14px; border-radius: var(--radius); font-size: 13.5px; border: 1px solid; }
+      .callout > i { margin-top: 3px; }
+      .c-info { background: rgb(var(--info) / 0.07); border-color: rgb(var(--info) / 0.3); }
+      .c-info > i { color: rgb(var(--info)); }
+      .c-warn { background: rgb(var(--warn) / 0.07); border-color: rgb(var(--warn) / 0.3); }
+      .c-warn > i { color: rgb(var(--warn)); }
+      .c-bad { background: rgb(var(--bad) / 0.07); border-color: rgb(var(--bad) / 0.3); }
+      .c-bad > i { color: rgb(var(--bad)); }
+      .c-ok { background: rgb(var(--ok) / 0.07); border-color: rgb(var(--ok) / 0.3); }
+      .c-ok > i { color: rgb(var(--ok)); }
+
+      .flow { display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap; padding: 14px; border-radius: var(--radius); }
+      .flow .node { flex: 1 1 150px; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); border-radius: 10px; padding: 10px 12px; font-size: 12.5px; }
+      .flow .node b { display: block; font-size: 13px; margin-bottom: 2px; }
+      .flow .node.hl { border-color: hsl(var(--primary)); box-shadow: 0 0 0 1px hsl(var(--primary)); }
+      .flow .arrow { display: grid; place-items: center; color: hsl(var(--muted-foreground)); }
+
+      .cmp-wrap { overflow-x: auto; border: 1px solid hsl(var(--border)); border-radius: var(--radius); }
+      .cmp th, .cmp td { padding: 9px 12px; font-size: 13px; vertical-align: top; border-bottom: 1px solid hsl(var(--border)); }
+      .cmp tr:last-child th, .cmp tr:last-child td { border-bottom: 0; }
+      .cmp thead th { background: hsl(var(--muted)); font-size: 12.5px; white-space: nowrap; }
+      .cmp tbody th { width: 150px; color: hsl(var(--muted-foreground)); font-weight: 500; }
+      .cmp .y { color: rgb(var(--ok)); }
+      .cmp .m { color: rgb(var(--warn)); font-weight: 500; }
+
+      .steps { list-style: none; counter-reset: s; display: grid; gap: 12px; }
+      .steps li { counter-increment: s; position: relative; padding-left: 32px; font-size: 13.5px; }
+      .steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 50%; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); display: grid; place-items: center; font-size: 12px; font-weight: 600; }
+      .steps li small { display: block; color: hsl(var(--muted-foreground)); font-size: 12.5px; }
+
+      .codeblock { background: hsl(var(--muted)); border-radius: var(--radius); padding: 14px; font-family: "Geist Mono", "SF Mono", Consolas, monospace; font-size: 12.5px; overflow-x: auto; }
+      .codeblock pre { margin: 0; font: inherit; white-space: pre-wrap; }
+
+      .frame { border: 1px solid hsl(var(--border)); border-radius: 12px; overflow: hidden; background: hsl(var(--background)); }
+      .frame-bar { display: flex; align-items: center; gap: 6px; padding: 8px 12px; background: hsl(var(--muted)); font-size: 12px; color: hsl(var(--muted-foreground)); }
+      .dot { width: 9px; height: 9px; border-radius: 50%; background: hsl(var(--border)); }
+      .proto { min-height: 440px; position: relative; overflow: hidden; }
+
+      .note { outline: 1.5px dashed rgb(var(--violet)); outline-offset: 3px; position: relative; }
+      .note-txt { display: none; margin-top: 6px; font-size: 11.5px; line-height: 1.5; color: rgb(var(--violet)); }
+      .show-notes .note-txt { display: block; }
+      body:not(.show-notes) .note { outline: none; }
+
+      .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 60; pointer-events: none; max-width: calc(100vw - 32px); }
+      .toast > div { display: flex; align-items: center; gap: 8px; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); border-radius: 10px; padding: 10px 14px; font-size: 13px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.12); }
+
+      /* 交互演示 */
+      .opt { text-align: left; border: 1px solid hsl(var(--border)); border-radius: 10px; padding: 10px 12px; font-size: 13px; background: hsl(var(--card)); }
+      .opt:hover { background: hsl(var(--accent)); }
+      .opt[aria-selected="true"] { border-color: hsl(var(--primary)); box-shadow: 0 0 0 1px hsl(var(--primary)); }
+      .opt small { display: block; color: hsl(var(--muted-foreground)); font-size: 12px; }
+      .field { display: grid; gap: 4px; font-size: 12.5px; }
+      .field > span { color: hsl(var(--muted-foreground)); }
+      .inp { height: 34px; border: 1px solid hsl(var(--border)); border-radius: 8px; padding: 0 10px; background: hsl(var(--background)); font-size: 13px; width: 100%; }
+      .result { border-radius: 10px; padding: 12px 14px; background: hsl(var(--muted)); font-size: 13px; }
+      .result .big { font-size: 20px; font-weight: 600; font-family: "Geist Mono", monospace; }
+      .trace { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; }
+      .trace li.hit { color: hsl(var(--foreground)); font-weight: 500; }
+      .trace li.skip { color: hsl(var(--muted-foreground)); }
+
+      /* 原型：清透胶囊风格 */
+      .pv { position: absolute; inset: 0; display: flex; flex-direction: column; }
+      .pv-login { align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 30%, rgb(var(--beam) / 0.16), transparent 60%), hsl(var(--background)); }
+      .capsule { height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid hsl(var(--border) / 0.9); background: hsl(var(--card) / 0.6); backdrop-filter: blur(10px); display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
+      .capsule:hover { background: hsl(var(--accent)); }
+      .login-card { width: min(340px, calc(100% - 32px)); display: grid; gap: 10px; padding: 24px; border-radius: 18px; border: 1px solid hsl(var(--border)); background: hsl(var(--card) / 0.7); backdrop-filter: blur(12px); }
+      .login-card .inp { border-radius: 999px; padding: 0 14px; }
+      .login-card .btn-primary { height: 36px; border-radius: 999px; justify-content: center; }
+      .beam { width: 22px; height: 22px; border-radius: 7px; background: linear-gradient(135deg, rgb(var(--beam)), rgb(var(--beam) / 0.4)); }
+      .pv-head { height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border-bottom: 1px solid hsl(var(--border)); }
+      .pv-body { flex: 1; padding: 16px; overflow: auto; }
+      .avatar { width: 30px; height: 30px; border-radius: 50%; background: rgb(var(--violet) / 0.2); color: rgb(var(--violet)); display: grid; place-items: center; font-size: 12px; font-weight: 600; }
+      .menu { position: absolute; right: 12px; top: 50px; z-index: 5; width: 230px; border: 1px solid hsl(var(--border)); background: hsl(var(--card) / 0.92); backdrop-filter: blur(14px); border-radius: 14px; padding: 6px; box-shadow: 0 12px 32px rgb(0 0 0 / 0.14); font-size: 13px; }
+      .menu-item { width: 100%; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; border-radius: 9px; text-align: left; }
+      .menu-item:hover { background: hsl(var(--accent)); }
+      .menu-sep { height: 1px; background: hsl(var(--border)); margin: 4px 0; }
+      .seg { display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: hsl(var(--muted)); margin: 2px 6px 6px; }
+      .seg button { flex: 1; height: 28px; border-radius: 999px; font-size: 12.5px; }
+      .seg button[aria-pressed="true"] { background: hsl(var(--card)); box-shadow: 0 1px 3px rgb(0 0 0 / 0.1); font-weight: 600; }
+      .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+      .tile { border: 1px solid hsl(var(--border)); border-radius: 14px; padding: 12px; background: hsl(var(--card)); font-size: 13px; display: grid; gap: 6px; }
+      .thumb { height: 70px; border-radius: 10px; background: linear-gradient(135deg, hsl(var(--muted)), rgb(var(--beam) / 0.18)); }
+      .pt-toast { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 6; max-width: calc(100% - 28px); display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 999px; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); font-size: 12.5px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.14); }
+      .skeleton { height: 14px; border-radius: 6px; background: linear-gradient(90deg, hsl(var(--muted)), hsl(var(--accent)), hsl(var(--muted))); background-size: 200% 100%; animation: sh 1.1s linear infinite; }
+      @keyframes sh { to { background-position: -200% 0; } }
+      .ctl { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 14px; font-size: 12.5px; }
+      .ctl label { display: inline-flex; align-items: center; gap: 6px; }
+      .legacy { outline: 1.5px dashed rgb(var(--warn)); outline-offset: 2px; }
+    </style>
+  </head>
+
+  <body class="show-notes">
+    <header class="top">
+      <div class="top-in">
+        <div class="brand"><span class="logo"><i data-lucide="languages"></i></span><span class="brand-txt">国际化演示</span></div>
+        <div class="tabs" role="tablist">
+          <button class="tab" role="tab" data-tab="overview" aria-selected="true"><i data-lucide="map"></i>总览</button>
+          <button class="tab" role="tab" data-tab="demo" aria-selected="false"><i data-lucide="mouse-pointer-click"></i>交互演示</button>
+          <button class="tab" role="tab" data-tab="proto" aria-selected="false"><i data-lucide="layout-dashboard"></i>可点击原型</button>
+          <button class="tab" role="tab" data-tab="impl" aria-selected="false"><i data-lucide="database"></i>数据与接口</button>
+        </div>
+        <div class="spacer row">
+          <label class="row muted" style="font-size: 12px">设计标注<button class="switch" id="notesSw" role="switch" aria-checked="true" onclick="toggleNotes()"></button></label>
+          <button class="btn" onclick="document.documentElement.classList.toggle('dark')" aria-label="切换明暗主题"><i data-lucide="sun-moon"></i></button>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <!-- ============ 1. 总览 ============ -->
+      <section id="tab-overview">
+        <h1 class="h1">让连镜（Kule）说中文，也说英文</h1>
+        <p class="lead">
+          界面、错误提示和文档目前都只有中文。第一期支持<b>简体中文和英文两种语言</b>：前端全部界面用 i18next 翻译，后端按请求的语言返回错误信息，对外文档改成英文为主。
+          <b>用户创作的内容、管理员录入的内容、上游模型返回的原文不翻译</b>；邮件、Agent 回复语言和 CLI 放到第二期。
+        </p>
+
+        <div class="callout c-info" style="margin-top: 16px">
+          <i data-lucide="info"></i>
+          <div>
+            <b>阅读说明。</b>项目事实来自 2026-12-15 读到的代码；依赖版本和下载量来自当天查询的 npm 数据。<b>本设计尚未实现</b>，原型的数据都在内存里，用来示意，不调用真实服务。完整的依据和来源见 <code>国际化.md</code>。<br />
+            <span class="muted">核实度图例：</span>
+            <span class="tag t-ok">已核对代码或官方数据</span>
+            <span class="tag t-info">调研检索，未逐条复核</span>
+            <span class="tag t-warn">未验证 · 需实测</span>
+            <span class="tag t-vio">提案</span>
+          </div>
+        </div>
+
+        <div class="sec">
+          <h2>一句文案怎么变成用户看到的语言</h2>
+          <p class="sub">前端文案和后端错误各走一条路，但用的是同一个“当前语言”。</p>
+          <div class="flow note">
+            <div class="node"><b>判定当前语言</b>本地选择 → 账号设置 → 浏览器语言</div>
+            <div class="arrow"><i data-lucide="arrow-right"></i></div>
+            <div class="node hl"><b>前端 i18next</b>按模块加载 <code>locales/&lt;语言&gt;/*.json</code>，组件用 <code>t()</code></div>
+            <div class="arrow"><i data-lucide="arrow-right"></i></div>
+            <div class="node"><b>请求带上语言</b>HTTP 加 <code>Accept-Language</code>，WebSocket 加 <code>?lang=</code></div>
+            <div class="arrow"><i data-lucide="arrow-right"></i></div>
+            <div class="node hl"><b>后端渲染错误</b>错误码带翻译 key，<code>response.Fail</code> 按语言输出 <code>msg</code></div>
+          </div>
+          <div class="note-txt">设计：谁产出文案谁翻译。后端错误有 595 处在运行时换成更具体的原因，只有后端知道最终说的是什么，所以不在前端按错误码翻译；这样做以后 CLI 和 Agent 也能直接拿到英文错误。</div>
+          <div class="callout c-warn" style="margin-top: 10px">
+            <i data-lucide="corner-down-right"></i>
+            <div>
+              <b>兜底（任何时候都不会白屏）：</b>当前语言缺某个 key 时显示中文；某个模块的翻译文件加载失败时，重试一次，仍然失败就用中文渲染；请求不带 <code>Accept-Language</code>（CLI、脚本）时，后端仍返回中文，和现在一样。
+            </div>
+          </div>
+        </div>
+
+        <div class="sec">
+          <h2>三类文案，三种处理方式</h2>
+          <p class="sub">判断一句文字要不要翻译，看它是谁写的。</p>
+          <div class="grid g3">
+            <div class="card">
+              <div class="row"><i data-lucide="code"></i><b>代码里写的</b></div>
+              <div class="row wrapflex" style="margin-top: 6px"><span class="tag t-ok">翻译</span><span class="tag t-mute">约 8,900 行 + 250 条错误码</span></div>
+              <p class="muted" style="font-size: 13px; margin-top: 8px"><b>界面文案、错误信息、内置选项</b>（比如短剧题材“甜宠言情”、内置存储名“本地磁盘”）。全部改成 key，按语言显示。</p>
+            </div>
+            <div class="card">
+              <div class="row"><i data-lucide="user-pen"></i><b>人录入的</b></div>
+              <div class="row wrapflex" style="margin-top: 6px"><span class="tag t-mute">不翻译</span></div>
+              <p class="muted" style="font-size: 13px; margin-top: 8px"><b>用户创作的画布、提示词，管理员录入的公告、模型显示名</b>，原样显示。</p>
+            </div>
+            <div class="card">
+              <div class="row"><i data-lucide="cloud"></i><b>上游返回的</b></div>
+              <div class="row wrapflex" style="margin-top: 6px"><span class="tag t-mute">不翻译</span></div>
+              <p class="muted" style="font-size: 13px; margin-top: 8px"><b>模型厂商返回的错误原文</b>，原样显示。我们自己产生的任务错误码（比如“服务繁忙”）会按语言翻译。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="sec">
+          <h2>后端错误由谁来翻译</h2>
+          <p class="sub">这是改动量最大的一项决定。用户选择了方案 A。</p>
+          <div class="cmp-wrap">
+            <table class="cmp">
+              <thead><tr><th></th><th>A 后端按语言返回（采用）</th><th>B 前端按错误码翻译</th><th>C 后端返回 key，前端翻译</th></tr></thead>
+              <tbody>
+                <tr><th>具体原因能否翻译</th><td class="y">能 · 595 处 <code>WithMsg</code> 都改成 key + 参数</td><td class="m">不能：只能显示笼统的“参数错误”</td><td class="y">能</td></tr>
+                <tr><th>CLI / Agent 能否用上</th><td class="y">自动用上</td><td class="m">用不上，仍是中文</td><td class="m">各自还要再翻一遍</td></tr>
+                <tr><th>改动量</th><td class="m">后端改动大（250 条定义 + 595 处调用 + 464 个字段名）</td><td class="y">后端不改</td><td class="m">前后端都要改</td></tr>
+                <tr><th>前端是否要改</th><td class="y">不用改，只需带请求头</td><td class="m">要维护 250 条错误码的翻译</td><td class="m">要改</td></tr>
+                <tr><th>核实度</th><td><span class="tag t-ok">计数已核对代码</span></td><td><span class="tag t-ok">已核对</span></td><td><span class="tag t-ok">已核对</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="sec">
+          <h2>一位英文用户第一次打开连镜，会发生什么</h2>
+          <p class="sub">这条路径分几步，以及迁移期间需要提前讲清楚的边界。</p>
+          <div class="grid g2">
+            <div class="card">
+              <ol class="steps" style="margin: 0; padding: 0">
+                <li><b>浏览器语言是 en-US，登录页显示英文</b><small>本地没有选择记录，按浏览器语言判定。这个结果不写入本地，用户改了浏览器语言会跟着变。</small></li>
+                <li><b>输错密码，看到 “Incorrect username or password”</b><small>请求带了 <code>Accept-Language: en-US</code>，后端把 20003 渲染成英文。</small></li>
+                <li><b>登录成功，账号还没有语言设置</b><small><code>users.locale</code> 为空，保持英文，也不回写到账号。</small></li>
+                <li><b>在头像菜单里切到中文</b><small>界面立即变成中文，不刷新页面；写入本地记录，并在后台同步到账号。</small></li>
+                <li><b>换一台电脑登录</b><small>账号里存的是 <code>zh-CN</code>，以账号为准，界面直接显示中文。</small></li>
+              </ol>
+            </div>
+            <div class="card">
+              <div class="callout c-warn">
+                <i data-lucide="triangle-alert"></i>
+                <div>
+                  <b>边界：迁移是分模块推进的，期间英文界面会中英文混杂。</b>
+                  <ul class="list" style="margin-top: 6px">
+                    <li>还没迁移的模块（比如阶段 3 时的后台管理）显示中文。</li>
+                    <li>后端还没改成 key 的 <code>WithMsg</code> 错误，英文界面下仍会弹出中文提示。</li>
+                    <li>上游模型的错误原文永远原样显示。</li>
+                  </ul>
+                </div>
+              </div>
+              <p class="muted" style="font-size: 12.5px; margin-top: 10px">用户已接受迁移期间中英文混杂。如果要对外宣布“支持英文”，最好等到阶段 3（画布）完成后再宣布。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 2. 交互演示 ============ -->
+      <section id="tab-demo" hidden>
+        <h1 class="h1">改几个条件，看系统选哪种语言</h1>
+        <p class="lead">左边选一个规则，右边改输入，结果会实时变化。<b>判定逻辑和设计文档 §6.2、§6.5 一致</b>；错误文案示例里的英文是示意，正式翻译以术语表为准。</p>
+        <div class="grid demo-grid" style="margin-top: 20px">
+          <div id="optList" class="grid" style="align-content: start"></div>
+          <div id="optPanel" class="card"></div>
+        </div>
+      </section>
+
+      <!-- ============ 3. 可点击原型 ============ -->
+      <section id="tab-proto" hidden>
+        <h1 class="h1">切换语言的原型</h1>
+        <p class="lead">
+          可点击原型，数据在内存里，刷新后复原。起点是一个英文浏览器的访客。可以在登录页右上角切换语言，登录后从头像菜单切换。
+          <b>想看失败的样子：</b>密码填 <code>bad</code> 会登录失败；勾选下方的“同步失败”或“后台文案加载失败”可以看到对应的兜底行为。
+        </p>
+        <div class="ctl">
+          <label><input type="checkbox" id="cSync" onchange="P.syncFail = this.checked" />模拟 <code>PATCH /me</code> 同步失败</label>
+          <label><input type="checkbox" id="cNs" onchange="P.nsFail = this.checked" />模拟后台文案加载失败</label>
+          <label><input type="checkbox" id="cEmpty" onchange="P.empty = this.checked; renderProto()" />画布列表为空</label>
+          <button class="btn btn-outline" onclick="resetProto()"><i data-lucide="rotate-ccw"></i>重置</button>
+        </div>
+        <div class="frame note" style="margin-top: 12px">
+          <div class="frame-bar">
+            <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+            <span style="margin-left: 8px" id="addr">kule.example.com / login</span>
+            <span class="spacer mono" id="hdr" style="font-size: 11px"></span>
+          </div>
+          <div class="proto" id="proto"></div>
+        </div>
+        <div class="note-txt">设计：语言入口和主题切换放在一起，因为两者都是“个人显示偏好”，这样不用额外占用画布顶栏的位置。选项名各用自己的语言写（简体中文 / English），看不懂当前语言的人也能找到自己的语言。按项目规范，界面上不加任何说明小字。</div>
+        <div class="callout c-info" style="margin-top: 14px">
+          <i data-lucide="info"></i>
+          <div>地址栏右侧显示的是这次请求会带上的 <code>Accept-Language</code> 请求头。虚线橙框标出的是<b>迁移期间还没翻译的模块</b>，用来示意中英文混杂时的样子。所有异步操作都用 setTimeout 模拟，耗时是示意值。</div>
+        </div>
+      </section>
+
+      <!-- ============ 4. 数据与接口（提案） ============ -->
+      <section id="tab-impl" hidden>
+        <h1 class="h1">数据与接口（提案）</h1>
+        <p class="lead">下面都是设计提案，尚未实现，对应 Markdown 设计文档的 §6、§8、§10。<b>复用现有机制的地方</b>：响应体结构不变；沿用 <code>backend/migrations</code> 的编号迁移；切换语言后用现有的 WebSocket 重连和任务对账补回状态。</p>
+
+        <div class="sec">
+          <h2>语言从哪里来，到哪里去</h2>
+          <p class="sub">每个位置存什么、谁会读它。</p>
+          <div class="cmp-wrap">
+            <table class="cmp">
+              <thead><tr><th>位置</th><th>存的值</th><th>谁写 / 谁读</th></tr></thead>
+              <tbody>
+                <tr><th><code>localStorage["vc.locale"]</code></th><td><code>zh-CN</code> / <code>en-US</code>；为空表示没手动选过</td><td>只有手动切换时写；启动时第一个读</td></tr>
+                <tr><th><code>users.locale</code></th><td><code>''</code> / <code>zh-CN</code> / <code>en-US</code></td><td>切换语言时 <code>PATCH /me</code> 写；登录后以它为准。第二期的邮件和 Agent 也读它</td></tr>
+                <tr><th><code>Accept-Language</code></th><td>前端当前语言</td><td>axios 拦截器在每个请求里加上；后端中间件解析</td></tr>
+                <tr><th>WebSocket <code>?lang=</code></th><td>前端当前语言</td><td>连接时带上；切换语言时重连</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="sec">
+          <h2>数据模型</h2>
+          <p class="sub">只加一个字段，用编号迁移（以实现时的最新编号为准，目前最新是 0096）。</p>
+          <div class="cmp-wrap">
+            <table class="cmp">
+              <thead><tr><th colspan="2"><code>users</code> 表（新增字段）</th></tr></thead>
+              <tbody>
+                <tr><th><code>locale</code></th><td><code>varchar(16) NOT NULL DEFAULT ''</code>。空串表示用户没选过语言。允许的值由 service 层校验，数据库不加约束，以后加语言不用改表。没有索引，不含敏感信息</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="cmp-wrap" style="margin-top: 10px">
+            <table class="cmp">
+              <thead><tr><th colspan="2"><code>errcode.Error</code>（结构改造）</th></tr></thead>
+              <tbody>
+                <tr><th><code>Code int</code></th><td>不变，稳定的数字错误码</td></tr>
+                <tr><th><code>Key string</code></th><td>新增，翻译 key，例如 <code>errors.canvas.conflict</code></td></tr>
+                <tr><th><code>Params map[string]any</code></th><td>新增，插值参数，例如 <code>{"size": "2MB"}</code></td></tr>
+                <tr><th><code>Msg string</code></th><td>保留。<code>Key</code> 为空时直接输出它，这是迁移期间 <code>WithMsg</code> 的兼容路径</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="sec">
+          <h2>接口</h2>
+          <div class="cmp-wrap">
+            <table class="cmp">
+              <thead><tr><th>方法与路径</th><th>说明</th></tr></thead>
+              <tbody>
+                <tr><th><code>GET /api/v1/me</code></th><td>返回中新增 <code>locale</code></td></tr>
+                <tr><th><code>PATCH /api/v1/me</code></th><td>请求体 <code>{nickname?, locale?}</code>，两个字段都可选，只更新传了的。<code>locale</code> 不在 <code>''</code>、<code>zh-CN</code>、<code>en-US</code> 之内时，返回 <code>10001</code>，文案取 <code>errors.me.localeUnsupported</code>。现在的 handler 是否要求 <code>nickname</code> 必填 <span class="tag t-warn">未核对</span></td></tr>
+                <tr><th>所有接口</th><td>按 <code>Accept-Language</code> 渲染 <code>msg</code>；响应体仍是 <code>{code, msg, data, request_id}</code></td></tr>
+                <tr><th>WebSocket</th><td>连接参数新增 <code>lang</code>；hub 的错误消息和任务失败原因按它渲染</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="sec">
+          <h2>核心流程伪代码</h2>
+          <div class="grid g2">
+            <div class="codeblock"><pre>// 前端：启动时判定语言（提案）
+function resolveLocale(stored, browserLangs) {
+  if (stored) return { lng: stored, persist: false }
+  const zh = browserLangs.find(l =&gt; /^zh/i.test(l))
+  return { lng: zh ? "zh-CN" : "en-US", persist: false }
+}
+// 登录后
+function reconcile(me, stored) {
+  if (me.locale) { setLang(me.locale); save(me.locale) }
+  else if (stored) patchMe({ locale: stored }) // 失败不提示
+}
+// 切换
+async function switchLang(lng) {
+  await i18n.changeLanguage(lng)   // 不刷新
+  save(lng); document.documentElement.lang = lng
+  if (loggedIn) patchMe({ locale: lng }).catch(log)
+  ws.reconnect({ lang: lng })      // 复用重连 + 任务对账
+}</pre></div>
+            <div class="codeblock"><pre>// 后端（提案）
+func ResolveLocale(header string) string {
+  if header == "" { return "zh-CN" } // CLI 等保持现状
+  for _, tag := range parseByQ(header) {
+    if hasPrefix(tag, "zh") { return "zh-CN" }
+    if hasPrefix(tag, "en") { return "en-US" }
+  }
+  return "en-US"
+}
+
+// errcode
+var ErrCanvasConflict = New(30002, "errors.canvas.conflict", 409)
+return ErrAvatarTooLarge.WithKey(
+  "errors.me.avatarTooLarge", P{"size": "2MB"})
+
+// response.Fail
+msg := e.Msg
+if e.Key != "" { msg = i18n.T(locale(c), e.Key, e.Params) }</pre></div>
+          </div>
+        </div>
+
+        <div class="sec">
+          <h2>分阶段交付</h2>
+          <div class="cmp-wrap">
+            <table class="cmp">
+              <thead><tr><th>阶段</th><th>内容</th><th>验收</th></tr></thead>
+              <tbody>
+                <tr><th>1 文档</th><td>README、CONTRIBUTING、development、docker-* 改成英文为主文件，中文改名为 <code>*.zh-CN.md</code>；建立术语表</td><td>GitHub 首页默认显示英文；没有失效链接</td></tr>
+                <tr><th>2 基建 + 外壳</th><td>前后端的 i18n 基建；250 条错误码改成 key；validator；<code>users.locale</code>；CI 检查；迁移登录、首页外壳、用户菜单、<code>components/ui</code></td><td>英文浏览器打开登录页全是英文；切换语言不刷新；换设备后语言保持；CI 能拦住硬编码中文</td></tr>
+                <tr><th>3 画布</th><td>画布、编辑器、工作台、导演台、分镜、时间线、Agent 对话界面</td><td>英文下走完“新建画布 → 出图 → 出视频”，界面没有中文</td></tr>
+                <tr><th>4 业务模块</th><td>短剧、营销、资产、个人中心、支付、CLI 页面、真人库；预置内容</td><td>每个模块的主流程没有中文</td></tr>
+                <tr><th>5 后台</th><td><code>pages/admin</code>、<code>utils/admin</code>、<code>admin-ui</code></td><td>后台没有中文</td></tr>
+                <tr><th>第二期</th><td>邮件、Agent 回复语言、工具描述、CLI</td><td>另做设计</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="sec">
+          <h2>已确认的决定</h2>
+          <div class="card">
+            <ol class="list" style="padding-left: 18px; display: grid; gap: 4px">
+              <li><b>第一期是前端全部界面和后端错误</b>：只翻前端的话，英文用户会看到中文错误提示；邮件、Agent、CLI 放到第二期。</li>
+              <li><b>只做简体中文和英文</b>：先把机制跑通、把质量守住，以后加语言只需要加目录。</li>
+              <li><b>首次访问跟随浏览器，非中文一律用英文</b>：和英文优先的 README 方向一致。</li>
+              <li><b>登录前存本地，登录后存到 <code>users.locale</code></b>：换设备也能保持；第二期的邮件和 Agent 可以直接用这个字段。</li>
+              <li><b>后端按 <code>Accept-Language</code> 返回错误</b>：具体原因能准确翻译，CLI 和 Agent 也能用上。</li>
+              <li><b>前端用 i18next + react-i18next</b>：生态最大，同类项目 Dify 和 LobeChat 也在用。</li>
+              <li><b>后端自研轻量翻译表</b>：JSON 格式和前端一致，错误文案用不到复数。</li>
+              <li><b>AI 翻译 + 术语表 + CI 校验</b>：你只抽查主要页面。</li>
+              <li><b>英文名用 Kule，Agent 叫 Kule Agent，标语是 “Meaning lives between the shots.”</b>：来自 2026-10-08 的品牌文档（后来被删除）。</li>
+              <li><b>对外文档英文为主，中文改名为 <code>*.zh-CN.md</code></b>：AGENTS.md、设计文档等内部文档仍用中文。</li>
+              <li><b>切换入口放在头像菜单和登录页</b>：切换后立即生效，不刷新页面。</li>
+              <li><b>代码内置的内容翻译，人录入的不翻译</b>：管理员录入内容的双语字段已搁置。</li>
+              <li><b>分模块推进，包括后台</b>：接受迁移期间中英文混杂。</li>
+              <li><b>中文标语改为「意义，在镜头之间。」</b>：和英文标语对应。主文档已回写（§6.6、§11）。</li>
+            </ol>
+            <div class="callout c-warn" style="margin-top: 12px">
+              <i data-lucide="circle-help"></i>
+              <div><b>仍待确认：</b>Kule 的商标和域名（品牌文档当时标过风险）。阶段 1 已经在英文 README 里用上了 Kule，合并到 master 前需要确认。</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+      const $ = (s, r = document) => r.querySelector(s);
+      const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+      const icons = () => { if (window.lucide) lucide.createIcons(); };
+
+      function toggleNotes() {
+        const on = document.body.classList.toggle("show-notes");
+        $("#notesSw").setAttribute("aria-checked", String(on));
+      }
+      let toastTimer;
+      function toast(msg, kind = "ok") {
+        const icon = { ok: "circle-check", bad: "circle-x", warn: "triangle-alert" }[kind] || "info";
+        $("#toast").innerHTML = `<div><i data-lucide="${icon}" style="color: rgb(var(--${kind}))"></i>${esc(msg)}</div>`;
+        icons();
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => ($("#toast").innerHTML = ""), 2200);
+      }
+      function showTab(id) {
+        document.querySelectorAll("main > section").forEach((s) => (s.hidden = s.id !== "tab-" + id));
+        document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === id)));
+        window.scrollTo(0, 0);
+      }
+      document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => showTab(t.dataset.tab)));
+
+      /* ================= 共用：判定规则（与设计文档 §6.2 / §6.5 一致） ================= */
+      function resolveFront(stored, browser) {
+        const trace = [];
+        if (stored) {
+          trace.push({ hit: true, t: `本地手动选择：${stored}` });
+          return { lng: stored, trace };
+        }
+        trace.push({ hit: false, t: "本地没有手动选择" });
+        const langs = browser.split(",").map((s) => s.trim()).filter(Boolean);
+        const zh = langs.find((l) => /^zh/i.test(l));
+        const lng = zh ? "zh-CN" : "en-US";
+        trace.push({ hit: true, t: zh ? `浏览器语言里有 ${zh}，用中文` : `浏览器语言里没有 zh*（${langs.join(", ") || "空"}），用英文` });
+        return { lng, trace };
+      }
+      function resolveBack(header) {
+        const h = header.trim();
+        if (!h) return { lng: "zh-CN", why: "没有请求头，返回中文（CLI、脚本保持现状）" };
+        const tags = h
+          .split(",")
+          .map((p, i) => {
+            const [tag, ...rest] = p.trim().split(";");
+            const qp = rest.find((r) => r.trim().startsWith("q="));
+            const q = qp ? parseFloat(qp.trim().slice(2)) : 1;
+            return { tag: tag.trim(), q: isNaN(q) ? 0 : q, i };
+          })
+          .filter((x) => x.tag && x.q > 0)
+          .sort((a, b) => b.q - a.q || a.i - b.i);
+        for (const x of tags) {
+          if (/^zh/i.test(x.tag)) return { lng: "zh-CN", why: `按 q 值排序后，第一个能识别的是 ${x.tag}（q=${x.q}）` };
+          if (/^en/i.test(x.tag)) return { lng: "en-US", why: `按 q 值排序后，第一个能识别的是 ${x.tag}（q=${x.q}）` };
+        }
+        return { lng: "en-US", why: "没有能识别的语言，非中文一律返回英文" };
+      }
+
+      /* 错误文案（英文为示意） */
+      const ERR = {
+        canvasConflict: { code: 30002, key: "errors.canvas.conflict", zh: "画布已被修改，请刷新后重试", en: "This canvas was changed elsewhere. Refresh and try again." },
+        avatar: { code: 10001, key: "errors.me.avatarTooLarge", params: { size: "2MB" }, zh: "头像文件不能超过 {{size}}", en: "Avatar must be at most {{size}}" },
+        cred: { code: 20003, key: "errors.auth.invalidCredential", zh: "用户名或密码错误", en: "Incorrect username or password" },
+        legacy: { code: 10001, key: "", msg: "offset 不合法", legacy: true },
+        taskHost: { code: 0, key: "errors.task.provider_balance", zh: "服务繁忙，请稍后重试", en: "Service is busy. Please try again later.", task: true },
+        taskUp: { code: 0, key: "", msg: "Content policy violation: prompt contains restricted terms", upstream: true, task: true },
+      };
+      const fill = (s, p) => s.replace(/\{\{(\w+)\}\}/g, (_, k) => (p && k in p ? p[k] : `{{${k}}}`));
+      function renderErr(e, lng) {
+        if (!e.key) return e.msg;
+        return fill(lng === "en-US" ? e.en : e.zh, e.params);
+      }
+
+      /* ================= 2. 交互演示 ================= */
+      const D = { opt: "front", stored: "", loggedIn: true, server: "", browser: "en-US, en", header: "en-GB,en;q=0.9,zh-CN;q=0.8", err: "avatar", errLng: "en-US" };
+      const OPTS = [
+        { id: "front", t: "前端：用哪种语言", s: "本地选择 / 账号 / 浏览器" },
+        { id: "back", t: "后端：解析 Accept-Language", s: "q 值、未知语言、缺省" },
+        { id: "err", t: "错误：按语言渲染", s: "key、参数、遗留、上游原文" },
+      ];
+      function renderOpts() {
+        $("#optList").innerHTML = OPTS.map(
+          (o) => `<button class="opt" aria-selected="${o.id === D.opt}" onclick="D.opt='${o.id}';renderOpts();renderPanel()"><b>${esc(o.t)}</b><small>${esc(o.s)}</small></button>`,
+        ).join("");
+      }
+      function renderPanel() {
+        const p = $("#optPanel");
+        if (D.opt === "front") {
+          p.innerHTML = `
+            <h3 style="font-size:15px">前端语言判定 <span class="tag t-vio">提案</span></h3>
+            <div class="grid g2" style="margin-top:12px">
+              <label class="field"><span>本地手动选择 localStorage["vc.locale"]</span>
+                <select class="inp" onchange="D.stored=this.value;outFront()">
+                  ${["", "zh-CN", "en-US"].map((v) => `<option value="${v}" ${D.stored === v ? "selected" : ""}>${v || "（没选过）"}</option>`).join("")}
+                </select></label>
+              <label class="field"><span>浏览器语言 navigator.languages</span>
+                <input class="inp" value="${esc(D.browser)}" oninput="D.browser=this.value;outFront()" /></label>
+              <label class="field"><span>是否登录</span>
+                <select class="inp" onchange="D.loggedIn=this.value==='1';outFront()">
+                  <option value="1" ${D.loggedIn ? "selected" : ""}>已登录</option><option value="0" ${!D.loggedIn ? "selected" : ""}>未登录</option>
+                </select></label>
+              <label class="field"><span>账号设置 users.locale</span>
+                <select class="inp" onchange="D.server=this.value;outFront()">
+                  ${["", "zh-CN", "en-US"].map((v) => `<option value="${v}" ${D.server === v ? "selected" : ""}>${v || "（空）"}</option>`).join("")}
+                </select></label>
+            </div>
+            <div id="frontOut" style="margin-top:14px"></div>
+            <p class="muted" style="font-size:12px;margin-top:10px">试试：浏览器填 <code>ja-JP, ja</code> 会得到英文；填 <code>zh-TW</code> 会得到简体中文（本期没有繁中）。</p>`;
+          outFront();
+        } else if (D.opt === "back") {
+          p.innerHTML = `
+            <h3 style="font-size:15px">后端解析 Accept-Language <span class="tag t-vio">提案</span></h3>
+            <label class="field" style="margin-top:12px"><span>请求头的值（留空表示 CLI、脚本没有带）</span>
+              <input class="inp mono" value="${esc(D.header)}" oninput="D.header=this.value;outBack()" /></label>
+            <div class="row wrapflex" style="margin-top:8px">
+              ${["", "zh-CN", "en-US", "ja,en;q=0.5", "fr-FR", "en;q=0.3,zh;q=0.9"].map((v) => `<button class="btn btn-outline" style="height:26px;font-size:12px" onclick="D.header='${v}';renderPanel()">${v ? esc(v) : "（空）"}</button>`).join("")}
+            </div>
+            <div id="backOut" style="margin-top:14px"></div>`;
+          outBack();
+        } else {
+          p.innerHTML = `
+            <h3 style="font-size:15px">同一个错误，在两种语言下返回什么 <span class="tag t-vio">提案</span></h3>
+            <div class="grid g2" style="margin-top:12px">
+              <label class="field"><span>错误情形</span>
+                <select class="inp" onchange="D.err=this.value;outErr()">
+                  <option value="avatar" ${D.err === "avatar" ? "selected" : ""}>头像太大（带参数）</option>
+                  <option value="canvasConflict" ${D.err === "canvasConflict" ? "selected" : ""}>画布保存冲突</option>
+                  <option value="legacy" ${D.err === "legacy" ? "selected" : ""}>迁移期间遗留的 WithMsg</option>
+                  <option value="taskHost" ${D.err === "taskHost" ? "selected" : ""}>任务失败：宿主错误码</option>
+                  <option value="taskUp" ${D.err === "taskUp" ? "selected" : ""}>任务失败：上游原文</option>
+                </select></label>
+              <label class="field"><span>请求语言</span>
+                <select class="inp" onchange="D.errLng=this.value;outErr()">
+                  <option value="zh-CN" ${D.errLng === "zh-CN" ? "selected" : ""}>zh-CN</option><option value="en-US" ${D.errLng === "en-US" ? "selected" : ""}>en-US</option>
+                </select></label>
+            </div>
+            <div id="errOut" style="margin-top:14px"></div>`;
+          outErr();
+        }
+        icons();
+      }
+      function outFront() {
+        const r = resolveFront(D.stored, D.browser);
+        const trace = [...r.trace];
+        let lng = r.lng, writes = [];
+        if (D.loggedIn) {
+          if (D.server) {
+            trace.push({ hit: true, t: `登录后：账号设置是 ${D.server}，以账号为准` });
+            lng = D.server;
+            if (D.stored !== D.server) writes.push(`写入 localStorage = ${D.server}`);
+          } else if (D.stored) {
+            trace.push({ hit: true, t: "登录后：账号设置为空，把本地选择同步到账号" });
+            writes.push(`PATCH /me {locale: "${D.stored}"}（失败不提示）`);
+          } else {
+            trace.push({ hit: false, t: "登录后：账号和本地都为空，保持检测结果，什么都不写" });
+          }
+        } else trace.push({ hit: false, t: "未登录：不读账号设置" });
+        $("#frontOut").innerHTML = `
+          <div class="result">
+            <div class="row"><span class="muted">最终语言</span><span class="big">${esc(lng)}</span></div>
+            <ul class="trace">${trace.map((x) => `<li class="${x.hit ? "hit" : "skip"}">${esc(x.t)}</li>`).join("")}</ul>
+            <div style="margin-top:8px;font-size:12.5px"><b>会写入：</b>${writes.length ? writes.map(esc).join("；") : "无（检测结果不落盘）"}</div>
+          </div>`;
+      }
+      function outBack() {
+        const r = resolveBack(D.header);
+        $("#backOut").innerHTML = `<div class="result"><div class="row"><span class="muted">locale</span><span class="big">${esc(r.lng)}</span></div><div style="margin-top:6px;font-size:12.5px">${esc(r.why)}</div></div>`;
+      }
+      function outErr() {
+        const e = ERR[D.err];
+        const msg = renderErr(e, D.errLng);
+        let body, note;
+        if (e.task) {
+          body = { id: "tsk_9f2", status: "failed", error_code: e.upstream ? "upstream_rejected" : "provider_balance", error_message: msg };
+          note = e.upstream ? "上游原文：任何语言下都原样返回。" : "数据库里仍然写中文；读取时按 error_code 翻译，所以历史记录也能正确显示。";
+        } else {
+          body = { code: e.code, msg, request_id: "req_7c1" };
+          note = e.legacy ? "Key 为空，走兼容路径：英文下仍是中文。CI 会禁止在已迁移的包里这样写，到对应模块的阶段时清理。" : `key：${e.key}${e.params ? `；参数 ${JSON.stringify(e.params)}` : ""}`;
+        }
+        $("#errOut").innerHTML = `
+          <div class="codeblock"><pre>${esc(JSON.stringify(body, null, 2))}</pre></div>
+          <div class="callout ${e.legacy ? "c-warn" : "c-info"}" style="margin-top:10px"><i data-lucide="${e.legacy ? "triangle-alert" : "info"}"></i><div>${esc(note)}</div></div>`;
+        icons();
+      }
+      renderOpts();
+      renderPanel();
+
+      /* ================= 3. 可点击原型 ================= */
+      const T = {
+        "zh-CN": {
+          brand: "连镜", slogan: "意义，在镜头之间。", user: "用户名或邮箱", pwd: "密码", login: "登录", logging: "登录中…",
+          home: "我的画布", newCanvas: "新建画布", empty: "还没有画布", emptyBtn: "从一个想法开始",
+          save: "保存", saving: "保存中…", saved: "已保存", profile: "个人中心", theme: "主题", lang: "语言", logout: "退出登录",
+          admin: "后台管理", adminTitle: "模型配置", adminRow: "已启用的模型", drama: "短剧工作室", dramaHint: "导入小说，拆成分集", edited: "2 分钟前编辑",
+          c1: "夏日海边短片", c2: "新品口红广告", c3: "古风人物设定", loadingNs: "正在加载文案…",
+        },
+        "en-US": {
+          brand: "Kule", slogan: "Meaning lives between the shots.", user: "Username or email", pwd: "Password", login: "Sign in", logging: "Signing in…",
+          home: "My canvases", newCanvas: "New canvas", empty: "No canvases yet", emptyBtn: "Start from an idea",
+          save: "Save", saving: "Saving…", saved: "Saved", profile: "Profile", theme: "Theme", lang: "Language", logout: "Sign out",
+          admin: "Admin", adminTitle: "Models", adminRow: "Enabled models", drama: "短剧工作室", dramaHint: "导入小说，拆成分集", edited: "Edited 2 min ago",
+          c1: "Summer beach short", c2: "New lipstick ad", c3: "Ancient-style character", loadingNs: "Loading…",
+        },
+      };
+      // 原型初始状态：英文浏览器访客（示意）
+      const P0 = () => ({ view: "login", lng: "en-US", stored: "", server: "", menu: false, langMenu: false, user: "", pwd: "", busy: false, msg: null, syncFail: false, nsFail: false, empty: false, adminLoaded: false, adminFallback: false });
+      let P = P0();
+      const t = (k) => T[P.lng][k];
+      function resetProto() {
+        P = P0();
+        $("#cSync").checked = false; $("#cNs").checked = false; $("#cEmpty").checked = false;
+        renderProto();
+      }
+      function pToast(text, kind = "bad") {
+        P.msg = { text, kind };
+        renderProto();
+        clearTimeout(pToast.tm);
+        pToast.tm = setTimeout(() => { P.msg = null; renderProto(); }, 2600);
+      }
+      function setLang(lng) {
+        if (lng === P.lng) { P.langMenu = false; renderProto(); return; }
+        P.lng = lng; P.stored = lng; P.langMenu = false; P.menu = false;
+        document.getElementById("proto").setAttribute("lang", lng);
+        renderProto();
+        if (P.view !== "login") {
+          setTimeout(() => {
+            if (P.syncFail) console.warn("[示意] PATCH /me 同步失败，本地切换仍然有效，不弹提示");
+            else P.server = lng;
+            renderProto();
+          }, 500);
+        }
+      }
+      function doLogin() {
+        if (!P.user.trim() || !P.pwd) return;
+        P.busy = true; renderProto();
+        setTimeout(() => {
+          P.busy = false;
+          if (P.pwd === "bad") { pToast(renderErr(ERR.cred, P.lng)); return; }
+          // 登录后对账：账号没有设置，并且本地有手动选择 → 推到账号
+          if (P.server) { P.lng = P.server; P.stored = P.server; }
+          else if (P.stored && !P.syncFail) P.server = P.stored;
+          P.view = "home"; renderProto();
+        }, 700);
+      }
+      function saveCanvas() {
+        P.busy = "save"; renderProto();
+        setTimeout(() => { P.busy = false; pToast(renderErr(ERR.canvasConflict, P.lng)); }, 600);
+      }
+      function openAdmin() {
+        P.view = "admin"; P.menu = false;
+        if (P.adminLoaded) { renderProto(); return; }
+        P.adminLoading = true; renderProto();
+        setTimeout(() => {
+          P.adminLoading = false; P.adminLoaded = true;
+          P.adminFallback = P.nsFail && P.lng === "en-US";
+          renderProto();
+        }, 800);
+      }
+      function langSeg() {
+        return `<div class="seg">${[["zh-CN", "简体中文"], ["en-US", "English"]]
+          .map(([v, n]) => `<button aria-pressed="${P.lng === v}" onclick="setLang('${v}')">${n}</button>`)
+          .join("")}</div>`;
+      }
+      function head() {
+        return `<div class="pv-head">
+          <span class="beam"></span><b>${esc(t("brand"))}</b>
+          <button class="capsule" style="margin-left:10px" onclick="P.view='home';renderProto()">${esc(t("home"))}</button>
+          <span class="spacer"></span>
+          <div class="avatar" role="button" onclick="P.menu=!P.menu;renderProto()">Z</div>
+        </div>
+        ${P.menu ? `<div class="menu note">
+            <button class="menu-item" onclick="pToast('（示意）','ok')"><i data-lucide="user"></i>${esc(t("profile"))}</button>
+            <button class="menu-item" onclick="openAdmin()"><i data-lucide="settings"></i>${esc(t("admin"))}</button>
+            <div class="menu-sep"></div>
+            <div class="menu-item" style="cursor:default"><i data-lucide="sun-moon"></i>${esc(t("theme"))}<span class="spacer muted" style="font-size:12px">Auto</span></div>
+            <div class="menu-item" style="cursor:default"><i data-lucide="languages"></i>${esc(t("lang"))}</div>
+            ${langSeg()}
+            <div class="menu-sep"></div>
+            <button class="menu-item" onclick="P=Object.assign(P0(),{lng:P.lng,stored:P.stored,server:P.server,syncFail:P.syncFail,nsFail:P.nsFail});renderProto()"><i data-lucide="log-out"></i>${esc(t("logout"))}</button>
+          </div>` : ""}`;
+      }
+      function renderProto() {
+        const el = $("#proto");
+        let html = "";
+        if (P.view === "login") {
+          html = `<div class="pv pv-login">
+            <div style="position:absolute;top:12px;right:12px">
+              <button class="capsule note" onclick="P.langMenu=!P.langMenu;renderProto()"><i data-lucide="globe"></i>${P.lng === "zh-CN" ? "简体中文" : "English"}</button>
+              ${P.langMenu ? `<div class="menu" style="top:40px;right:0;width:170px">${langSeg()}</div>` : ""}
+            </div>
+            <div class="login-card">
+              <div class="row"><span class="beam"></span><b style="font-size:17px">${esc(t("brand"))}</b></div>
+              <p class="muted" style="font-size:13px;margin-bottom:6px">${esc(t("slogan"))}</p>
+              <input class="inp" id="pu" placeholder="${esc(t("user"))}" value="${esc(P.user)}" oninput="P.user=this.value" />
+              <input class="inp" id="pp" type="password" placeholder="${esc(t("pwd"))}" value="${esc(P.pwd)}" oninput="P.pwd=this.value" onkeydown="if(event.key==='Enter')doLogin()" />
+              <button class="btn btn-primary" onclick="doLogin()" ${P.busy ? "disabled" : ""}>${esc(P.busy ? t("logging") : t("login"))}</button>
+            </div>
+          </div>`;
+        } else if (P.view === "home") {
+          const items = P.empty ? [] : [t("c1"), t("c2"), t("c3")];
+          html = `<div class="pv">${head()}<div class="pv-body">
+            <div class="row"><h3 style="font-size:16px">${esc(t("home"))}</h3><span class="spacer"></span>
+              <button class="capsule" onclick="saveCanvas()" ${P.busy === "save" ? "disabled" : ""}><i data-lucide="save"></i>${esc(P.busy === "save" ? t("saving") : t("save"))}</button>
+              <button class="capsule"><i data-lucide="plus"></i>${esc(t("newCanvas"))}</button></div>
+            ${items.length
+              ? `<div class="tiles" style="margin-top:12px">${items.map((n) => `<div class="tile"><div class="thumb"></div><b>${esc(n)}</b><span class="muted" style="font-size:12px">${esc(t("edited"))}</span></div>`).join("")}
+                <div class="tile legacy"><div class="thumb"></div><b>${esc(t("drama"))}</b><span class="muted" style="font-size:12px">${esc(t("dramaHint"))}</span></div></div>`
+              : `<div style="display:grid;place-items:center;gap:10px;padding:50px 0"><i data-lucide="sparkles" style="width:28px;height:28px;color:rgb(var(--beam))"></i><b>${esc(t("empty"))}</b><button class="capsule">${esc(t("emptyBtn"))}</button></div>`}
+          </div></div>`;
+        } else {
+          const lng = P.adminFallback ? "zh-CN" : P.lng;
+          const tt = (k) => T[lng][k];
+          html = `<div class="pv">${head()}<div class="pv-body">
+            ${P.adminLoading
+              ? `<div class="grid" style="gap:10px;max-width:420px"><span class="muted" style="font-size:12.5px">${esc(t("loadingNs"))}</span><div class="skeleton"></div><div class="skeleton" style="width:70%"></div><div class="skeleton" style="width:85%"></div></div>`
+              : `<h3 style="font-size:16px">${esc(tt("adminTitle"))}</h3>
+                 <div class="tile" style="margin-top:12px;max-width:420px"><b>${esc(tt("adminRow"))}</b><span class="muted mono" style="font-size:12px">seedance-2.0 · gpt-image-2 · …</span></div>
+                 ${P.adminFallback ? `<div class="callout c-warn" style="margin-top:12px;max-width:520px"><i data-lucide="triangle-alert"></i><div>（设计标注，不是界面文字）后台的 <code>admin</code> 命名空间加载失败，重试 1 次后仍失败，于是用中文兜底渲染，避免白屏，并在控制台报错。</div></div>` : ""}`}
+          </div></div>`;
+        }
+        if (P.msg) html += `<div class="pt-toast"><i data-lucide="${P.msg.kind === "ok" ? "circle-check" : "circle-x"}" style="color:rgb(var(--${P.msg.kind}))"></i>${esc(P.msg.text)}</div>`;
+        el.innerHTML = html;
+        $("#addr").textContent = `kule.example.com / ${P.view}`;
+        $("#hdr").textContent = `Accept-Language: ${P.lng} · local=${P.stored || "∅"} · users.locale=${P.server || "∅"}`;
+        icons();
+      }
+      renderProto();
+      icons();
+    </script>
+  </body>
+</html>

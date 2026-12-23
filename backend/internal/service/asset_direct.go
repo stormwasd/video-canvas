@@ -69,7 +69,7 @@ func (s *AssetService) CreateUploadIntent(ctx context.Context, userID uint64, in
 	// 1. 校验入参：直传必须知道大小；类型必须在白名单（登记时还会按内容再嗅探一次）
 	limit := s.MaxUpload()
 	if in.Size <= 0 {
-		return nil, errcode.ErrAssetInvalid.WithMsg("请提供文件大小")
+		return nil, errcode.ErrAssetInvalid.WithText("errors.asset.sizeRequired", "请提供文件大小", nil)
 	}
 	if in.Size > limit {
 		return nil, assetTooLarge(limit)
@@ -84,10 +84,10 @@ func (s *AssetService) CreateUploadIntent(ctx context.Context, userID uint64, in
 			}
 		}
 		if ext, ok = documentMimeExt[mimeType]; !ok {
-			return nil, errcode.ErrAssetInvalid.WithMsg("不支持的文件类型，仅支持常见的图片、视频、音频格式，以及 .txt、.md 文本")
+			return nil, errcode.ErrAssetInvalid.WithText("errors.asset.typeUnsupported", "不支持的文件类型，仅支持常见的图片、视频、音频格式，以及 .txt、.md 文本", nil)
 		}
 		if in.Size > maxDocumentBytes {
-			return nil, errcode.ErrAssetInvalid.WithMsg(msgDocumentTooLarge)
+			return nil, errcode.ErrAssetInvalid.WithText("errors.asset.documentTooLarge", msgDocumentTooLarge, nil)
 		}
 	}
 
@@ -165,7 +165,7 @@ func (s *AssetService) CompleteUpload(ctx context.Context, userID, intentID uint
 	info, err := stat.Stat(ctx, in.StorageKey)
 	if err != nil {
 		if errors.Is(err, storage.ErrNotFound) {
-			return nil, errcode.ErrAssetInvalid.WithMsg("文件尚未上传完成，请稍后重试")
+			return nil, errcode.ErrAssetInvalid.WithText("errors.asset.uploadIncomplete", "文件尚未上传完成，请稍后重试", nil)
 		}
 		return nil, fmt.Errorf("读取上传对象信息失败: %w", err)
 	}
@@ -186,7 +186,7 @@ func (s *AssetService) CompleteUpload(ctx context.Context, userID, intentID uint
 	}
 	if !ok {
 		s.discardUpload(ctx, h, in)
-		return nil, errcode.ErrAssetInvalid.WithMsg("不支持的文件类型，仅支持常见的图片、视频、音频格式，以及 .txt、.md 文本")
+		return nil, errcode.ErrAssetInvalid.WithText("errors.asset.typeUnsupported", "不支持的文件类型，仅支持常见的图片、视频、音频格式，以及 .txt、.md 文本", nil)
 	}
 	meta := probeAssetMeta(mime, bytes.NewReader(head), info.Size)
 
@@ -248,12 +248,12 @@ func (s *AssetService) viewByKey(ctx context.Context, key string) (*model.AssetV
 // readHead 读取对象的前 n 个字节。
 func readHead(ctx context.Context, r storage.RangeOpener, key string, n int64) ([]byte, error) {
 	if n <= 0 {
-		return nil, errcode.ErrAssetInvalid.WithMsg("文件内容为空")
+		return nil, errcode.ErrAssetInvalid.WithText("errors.asset.empty", "文件内容为空", nil)
 	}
 	rc, err := r.OpenRange(ctx, key, 0, n)
 	if err != nil {
 		if errors.Is(err, storage.ErrNotFound) {
-			return nil, errcode.ErrAssetInvalid.WithMsg("文件尚未上传完成，请稍后重试")
+			return nil, errcode.ErrAssetInvalid.WithText("errors.asset.uploadIncomplete", "文件尚未上传完成，请稍后重试", nil)
 		}
 		return nil, fmt.Errorf("读取上传对象失败: %w", err)
 	}

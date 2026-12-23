@@ -9,6 +9,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { MediaPreview } from "@/components/canvas/media-preview";
 import { cn } from "@/lib/utils";
@@ -101,6 +102,7 @@ export function ShotImageCell({
   onLocate: (nodeId: string) => void;
   onPreview: () => void;
 }) {
+  const { t } = useTranslation("storyboard");
   const linked = useLinkedNodeView(shot.imageNodeId);
   const state = shotImageState(shot, linked);
   const generating =
@@ -127,7 +129,7 @@ export function ShotImageCell({
         <div className={cn("size-full", uploading !== undefined && "opacity-40")}>
           <MediaPreview
             src={src}
-            alt={`第 ${number} 镜分镜图`}
+            alt={t("image.alt", { number })}
             mode="thumb"
             fit="cover"
             draggable={false}
@@ -136,15 +138,15 @@ export function ShotImageCell({
       ) : state.kind === "node" && state.phase === "failed" ? (
         <span className="flex flex-col items-center gap-0.5 text-[11px]">
           <TriangleAlert className="size-4" />
-          生成失败
+          {t("status.failed")}
         </span>
       ) : generating ? (
         <span className="text-status-running text-[11px] tabular-nums">
           {state.phase === "queued"
-            ? "排队中"
+            ? t("status.queued")
             : state.phase === "running" && state.progress !== null
-              ? `生成中 ${state.progress}%`
-              : "生成中"}
+              ? t("status.generatingProgress", { progress: state.progress })
+              : t("status.generating")}
         </span>
       ) : uploading === undefined ? (
         <Image className="size-6" />
@@ -159,7 +161,7 @@ export function ShotImageCell({
       )}
       {uploading !== undefined && (
         <span className="text-foreground absolute inset-0 grid place-items-center bg-black/30 text-[11px] tabular-nums">
-          上传中 {uploading}%
+          {t("image.uploading", { progress: uploading })}
         </span>
       )}
       {dragging && (
@@ -174,8 +176,8 @@ export function ShotImageCell({
               ? undefined
               : {
                   key: "generate",
-                  title: regenerate ? "重新生成" : "生成分镜图",
-                  label: regenerate ? "重新生成" : "生成",
+                  title: regenerate ? t("image.regenerate") : t("image.generateTitle"),
+                  label: regenerate ? t("image.regenerate") : t("image.generate"),
                   icon: regenerate ? <RefreshCw /> : <Image />,
                   onClick: onGenerate,
                 }
@@ -186,8 +188,8 @@ export function ShotImageCell({
               : [
                   {
                     key: "upload",
-                    title: src ? "替换" : "上传分镜图",
-                    label: src ? "替换" : "上传",
+                    title: src ? t("image.replace") : t("image.uploadTitle"),
+                    label: src ? t("image.replace") : t("image.upload"),
                     icon: <Upload />,
                     onClick: onUpload,
                   },
@@ -196,22 +198,30 @@ export function ShotImageCell({
               ? [
                   {
                     key: "preview",
-                    title: "查看大图",
-                    label: "查看",
+                    title: t("image.previewTitle"),
+                    label: t("image.preview"),
                     icon: <Maximize2 />,
                     onClick: onPreview,
                   },
                 ]
               : []),
             ...(state.kind === "uploaded"
-              ? [{ key: "remove", title: "移除", label: "移除", icon: <X />, onClick: onRemove }]
+              ? [
+                  {
+                    key: "remove",
+                    title: t("image.remove"),
+                    label: t("image.remove"),
+                    icon: <X />,
+                    onClick: onRemove,
+                  },
+                ]
               : []),
             ...(state.kind === "node" && shot.imageNodeId
               ? [
                   {
                     key: "locate",
-                    title: "在画布中定位",
-                    label: "定位",
+                    title: t("actions.locateTitle"),
+                    label: t("actions.locate"),
                     icon: <Crosshair />,
                     onClick: () => onLocate(shot.imageNodeId!),
                   },

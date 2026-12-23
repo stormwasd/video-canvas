@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useReducedMotion } from "motion/react";
 import { useMemo } from "react";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
@@ -27,21 +28,19 @@ import type { LoadStatus } from "../../use-admin";
 import { ChartError } from "./chart-states";
 
 /** 浮层里逐项列出的三个桶 */
-const BUCKETS = [
-  { key: "succeeded", label: "成功", color: "var(--status-success)" },
-  { key: "other", label: "其他", color: "var(--chart-other)" },
-  { key: "failed", label: "失败", color: "var(--destructive)" },
-] as const;
-
-/** 图上只画两层：全部任务（底）与其中失败的（叠在上面），颜色全走 token */
-const chartConfig = {
-  total: { label: "全部", color: "var(--chart-1)" },
-  failed: { label: "失败", color: "var(--destructive)" },
-} satisfies ChartConfig;
 const LAYERS = ["total", "failed"] as const;
 
 /** 悬停浮层：日期 + 三个桶 + 合计 */
 function TrendTooltip({ active, payload }: TooltipContentProps) {
+  const { t } = useTranslation("admin");
+  const BUCKETS = [
+    { key: "succeeded", label: t("screens.succeeded"), color: "var(--status-success)" },
+    { key: "other", label: t("screens.other"), color: "var(--chart-other)" },
+    { key: "failed", label: t("screens.failed"), color: "var(--destructive)" },
+  ] as const;
+
+  /** 图上只画两层：全部任务（底）与其中失败的（叠在上面），颜色全走 token */
+
   const day = payload?.[0]?.payload as AdminStatsDay | undefined;
   if (!active || !day) return null;
   return (
@@ -56,7 +55,7 @@ function TrendTooltip({ active, payload }: TooltipContentProps) {
           </div>
         ))}
         <div className="border-chrome-border text-muted-foreground flex items-center border-t pt-1">
-          合计
+          {t("screens.total")}
           <span className="text-foreground ml-auto pl-4 font-medium tabular-nums">
             {dayTotal(day)}
           </span>
@@ -86,6 +85,12 @@ export function TaskTrendChart({
   onRetry: () => void;
   className?: string;
 }) {
+  const { t } = useTranslation("admin");
+  const chartConfig = {
+    total: { label: t("screens.all"), color: "var(--chart-1)" },
+    failed: { label: t("screens.failed"), color: "var(--destructive)" },
+  } satisfies ChartConfig;
+
   const reduced = useReducedMotion();
   const data = useMemo(
     () => stats?.daily.map((day) => ({ ...day, total: dayTotal(day) })) ?? [],
@@ -99,12 +104,16 @@ export function TaskTrendChart({
   return (
     <Card data-slot="task-trend-chart" className={cn("gap-3", className)}>
       <CardHeader className="px-5">
-        <CardTitle>任务量</CardTitle>
+        <CardTitle>{t("screens.taskVolume")}</CardTitle>
         <CardDescription className="text-xs tabular-nums">
           {stats
             ? total === 0
-              ? `近 ${stats.days} 天`
-              : `近 ${stats.days} 天共 ${total.toLocaleString()} 次 · 日均 ${Math.round(total / stats.days).toLocaleString()}`
+              ? t("screens.recentDays", { days: stats.days })
+              : t("screens.trendSummary", {
+                  days: stats.days,
+                  total,
+                  average: Math.round(total / stats.days),
+                })
             : " "}
         </CardDescription>
         <CardAction>
@@ -123,7 +132,7 @@ export function TaskTrendChart({
       </CardHeader>
       <CardContent className="flex min-h-56 flex-1 flex-col px-3">
         {status === "error" ? (
-          <ChartError title="任务统计加载失败" onRetry={onRetry} />
+          <ChartError title={t("screens.taskStatsFailed")} onRetry={onRetry} />
         ) : !stats ? (
           <Skeleton className="mx-2 min-h-56 flex-1 rounded-2xl" />
         ) : (
@@ -132,7 +141,7 @@ export function TaskTrendChart({
               key={stats.days}
               config={chartConfig}
               role="img"
-              aria-label={`近 ${stats.days} 天任务量面积图，含其中失败的任务`}
+              aria-label={t("screens.trendChart", { days: stats.days })}
               className="aspect-auto h-full min-h-56 w-full justify-start"
             >
               <AreaChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
@@ -149,7 +158,9 @@ export function TaskTrendChart({
                   dataKey="date"
                   ticks={thinTicks(dates)}
                   interval={0}
-                  tickFormatter={(date: string) => (date === today ? "今天" : formatMonthDay(date))}
+                  tickFormatter={(date: string) =>
+                    date === today ? t("screens.today") : formatMonthDay(date)
+                  }
                   tickLine={false}
                   axisLine={false}
                   tickMargin={8}
@@ -186,7 +197,7 @@ export function TaskTrendChart({
             </ChartContainer>
             {total === 0 && (
               <div className="text-muted-foreground pointer-events-none absolute inset-0 grid place-content-center pb-6 text-sm">
-                这段时间还没有任务
+                {t("screens.noTasks")}
               </div>
             )}
           </div>

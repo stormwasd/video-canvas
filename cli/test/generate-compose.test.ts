@@ -601,9 +601,54 @@ test("generate：prompt / param / 参考素材合成 input，count 落成 node_i
     assert.ok(site.headers[0]?.idempotency, "必须带 Idempotency-Key");
     assert.match(stdout, /任务 t500/);
     assert.match(stdout, /冻结 5 积分/);
+    assert.match(stdout, /写回节点/);
+    assert.doesNotMatch(stdout, /临时任务/);
+    assert.match(stdout, /vc task get/);
+    assert.match(stdout, /vc task wait/);
   } finally {
     await site.close();
   }
+});
+
+test("generate：未绑定画布时说明临时任务不回填，保留查询方式", async (t) => {
+  const site = await fakeSite();
+  t.after(() => site.close());
+  const env = { XDG_CONFIG_HOME: tempConfig(site.base) };
+  const { code, stdout, stderr } = await run(
+    ["generate", "image", "--model", "agnes-image", "--prompt", "海边日出"],
+    env,
+  );
+  assert.equal(code, 0, stderr);
+  assert.match(stdout, /任务 t500/);
+  assert.match(stdout, /临时任务.*不回填画布/);
+  assert.doesNotMatch(stdout, /写回节点|节点 -/);
+  assert.match(stdout, /vc task get/);
+  assert.match(stdout, /vc task wait/);
+});
+
+test("generate --json：临时任务和节点任务都只输出一行结构化结果", async (t) => {
+  const site = await fakeSite();
+  t.after(() => site.close());
+  const env = { XDG_CONFIG_HOME: tempConfig(site.base) };
+  for (const target of [[], ["--canvas", "c1", "--node", "n1"]]) {
+    const { code, stdout, stderr } = await run(
+      ["generate", "image", "--model", "agnes-image", "--prompt", "海边日出", ...target, "--json"],
+      env,
+    );
+    assert.equal(code, 0, stderr);
+    assert.equal(stdout.trim().split("\n").length, 1);
+    const { ok, data } = JSON.parse(stdout);
+    assert.equal(ok, true);
+    assert.equal(data.items[0].node_id, target.length ? "n1" : "");
+    assert.equal(data.tasks[0].task_ref, "t500");
+    assert.equal(data.idempotency_key, site.headers.at(-1)?.idempotency);
+  }
+});
+
+test("--help 说明生成任务何时回填画布", async () => {
+  const { stdout } = await run(["--help"], { XDG_CONFIG_HOME: tempConfig("http://127.0.0.1:1") });
+  assert.match(stdout, /--canvas.*--node.*写回节点/);
+  assert.match(stdout, /临时任务.*不回填画布/);
 });
 
 test("generate：参数不足与半截参数给用法错误，且不发请求", async () => {
@@ -657,6 +702,8 @@ test("generate --wait：成功时打印产物地址，退出码 0", async () => 
     );
     assert.equal(code, 0, stdout);
     assert.match(stdout, /https:\/\/cdn\.test\/a\.mp4/);
+    assert.match(stdout, /临时任务.*不回填画布/);
+    assert.doesNotMatch(stdout, /写回节点|节点 -/);
     assert.ok(site.polls >= 1);
   } finally {
     await site.close();

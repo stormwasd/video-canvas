@@ -2,11 +2,14 @@ package service_test
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 
 	"video-canvas/internal/drama"
 	"video-canvas/internal/model"
+	"video-canvas/internal/pkg/errcode"
+	"video-canvas/internal/pkg/i18n"
 )
 
 // 故事板提示词是第六个环节：内置模板随项目视图返回（前端据此拼宫格图提示词），其他环节的正文照旧不外露。
@@ -152,4 +155,16 @@ func TestDramaBoardPromptRejectsSkillSource(t *testing.T) {
 	s, _ := dramaTestService(r, &dramaTextStreamer{}, nil)
 	_, err := s.Update(context.Background(), 7, r.project.ID, &model.UpdateDramaReq{Revision: r.project.Revision, Prompts: map[string]model.DramaPromptChoice{"board": {Source: "skill", Skill: "cross"}}})
 	dramaCheckCode(t, err, 10001)
+}
+
+func TestDramaBoardPromptPreservesLiteralPlaceholderInValidation(t *testing.T) {
+	s, _ := dramaTestService(newDramaMemory(), &dramaTextStreamer{}, nil)
+	_, err := s.SavePrompt(context.Background(), 7, 0, &model.SaveDramaPromptReq{Step: "board", Name: "Template", Bodies: map[string]string{"board": "{{颜色}}"}})
+	var e *errcode.Error
+	if !errors.As(err, &e) || e.Code != errcode.ErrDramaPromptInvalid.Code || e.Msg != "不认识的占位符 {{颜色}}" {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got := i18n.T(i18n.EnUS, e.Key, e.Msg, e.Params); got != "Unknown placeholder {{颜色}}" {
+		t.Errorf("English error = %q", got)
+	}
 }

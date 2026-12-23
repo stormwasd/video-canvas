@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import i18n from "i18next";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 
@@ -11,6 +12,35 @@ const html = renderToStaticMarkup(
 );
 
 describe("资产页头部", () => {
+  test("英文个人资产库显示本地化的备案操作", async () => {
+    const { installDom } = await import("@/tests/helpers/dom");
+    const { spyOn } = await import("bun:test");
+    const { default: service } = await import("@/utils/requests/service");
+    const dom = await installDom();
+    const get = spyOn(service, "get").mockResolvedValue({ items: [], total: 0 });
+    const previous = i18n.language;
+    try {
+      const view = await dom.mount(
+        <MemoryRouter initialEntries={["/assets?tab=library"]}>
+          <AssetsPage />
+        </MemoryRouter>,
+      );
+      try {
+        expect(view.container.textContent).toContain("批量备案");
+        await dom.act(async () => {
+          await i18n.changeLanguage("en-US");
+        });
+        expect(view.container.textContent).toContain("Batch filing");
+      } finally {
+        await view.unmount();
+      }
+    } finally {
+      await i18n.changeLanguage(previous);
+      get.mockRestore();
+      dom.restore();
+    }
+  });
+
   test("标题上方的留白收紧：桌面端 20px，不再是 40px", () => {
     expect(html).toContain("md:pt-5");
     expect(html).not.toContain("md:pt-10");

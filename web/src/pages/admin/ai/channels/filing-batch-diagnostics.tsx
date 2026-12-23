@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { ClipboardList } from "lucide-react";
 
 import type { ChannelOption } from "@/api/admin/ai/type.d";
@@ -27,21 +28,22 @@ import { formatFilingDuration } from "@/utils/virtual-human/filing-batch";
 type FilingChannel = Pick<ChannelOption, "key" | "name">;
 
 export function FilingBatchDiagnostics({ channels }: { channels: FilingChannel[] }) {
+  const { t } = useTranslation("admin");
   return (
     <Dialog>
       <DialogTrigger render={<Button size="sm" variant="outline" />}>
         <ClipboardList aria-hidden="true" />
-        备案诊断
+        {t("ai.filingDiagnostics")}
       </DialogTrigger>
       <DialogContent className="flex max-h-[90dvh] flex-col gap-4 sm:max-w-2xl">
         <DialogHeader className="pr-8">
-          <DialogTitle>备案诊断</DialogTitle>
-          <DialogDescription>排查真人库批量备案问题，查看各渠道的备案表现。</DialogDescription>
+          <DialogTitle>{t("ai.filingDiagnostics")}</DialogTitle>
+          <DialogDescription>{t("ai.filingDescription")}</DialogDescription>
         </DialogHeader>
         <Tabs defaultValue="batch" className="min-h-0 gap-3">
           <TabsList aria-label="备案诊断视图" className="shrink-0">
-            <TabsTrigger value="batch">批次查询</TabsTrigger>
-            <TabsTrigger value="channels">渠道统计</TabsTrigger>
+            <TabsTrigger value="batch">{t("ai.batchLookup")}</TabsTrigger>
+            <TabsTrigger value="channels">{t("ai.channelStats")}</TabsTrigger>
           </TabsList>
           <TabsContent value="batch" keepMounted className="min-h-0 overflow-y-auto">
             <FilingBatchLookup />
@@ -56,6 +58,7 @@ export function FilingBatchDiagnostics({ channels }: { channels: FilingChannel[]
 }
 
 function FilingBatchLookup() {
+  const { t } = useTranslation("admin");
   const [id, setId] = useState("");
   const [batch, setBatch] = useState<FilingBatch | null>(null);
   const [busy, setBusy] = useState(false);
@@ -68,7 +71,7 @@ function FilingBatchLookup() {
     if (busy) return;
     const batchId = id.trim();
     if (!/^[a-f0-9]{32}$/i.test(batchId)) {
-      setError("请输入完整的 32 位批次编号。");
+      setError(t("ai.filingInvalidId"));
       return;
     }
     const controller = new AbortController();
@@ -89,13 +92,13 @@ function FilingBatchLookup() {
     <div className="space-y-4" aria-busy={busy}>
       <form className="space-y-1.5" onSubmit={(event) => void lookup(event)}>
         <label className="font-medium" htmlFor="filing-diagnostic-batch-id">
-          批次编号
+          {t("ai.filingBatchId")}
         </label>
         <div className="flex gap-2">
           <Input
             id="filing-diagnostic-batch-id"
             aria-describedby="filing-diagnostic-batch-help"
-            placeholder="粘贴批次编号"
+            placeholder={t("ai.filingPasteId")}
             autoComplete="off"
             spellCheck={false}
             readOnly={busy}
@@ -107,18 +110,21 @@ function FilingBatchLookup() {
             }}
           />
           <Button type="submit" className="shrink-0" disabled={busy || !id.trim()}>
-            {busy ? "查询中…" : "查询"}
+            {busy ? t("ai.filingQuerying") : t("ai.filingQuery")}
           </Button>
         </div>
         <p id="filing-diagnostic-batch-help" className="text-muted-foreground text-xs">
-          请让用户在真人库的「备案记录」中复制批次编号。
+          {t("ai.filingHelp")}
         </p>
       </form>
       {error && <Notice tone="danger">{error}</Notice>}
       {batch && (
-        <section aria-label="批次结果" className="border-border space-y-2 border-t pt-3">
+        <section
+          aria-label={t("ai.filingBatchResult")}
+          className="border-border space-y-2 border-t pt-3"
+        >
           <p role="status" className="text-muted-foreground text-xs">
-            共 {batch.items.length} 条图片记录
+            {t("ai.filingImageCount", { count: batch.items.length })}
           </p>
           <FilingResultRows key={batch.id} batch={batch} />
         </section>
@@ -137,6 +143,7 @@ function lookupError(cause: unknown) {
 }
 
 function FilingChannelStatistics({ channels }: { channels: FilingChannel[] }) {
+  const { t } = useTranslation("admin");
   const [stats, setStats] = useState<FilingChannelStats[] | "error" | null>(null);
   const [attempt, setAttempt] = useState(0);
 
@@ -153,7 +160,7 @@ function FilingChannelStatistics({ channels }: { channels: FilingChannel[] }) {
     return () => controller.abort();
   }, [attempt]);
 
-  if (stats === null) return <p role="status">正在加载渠道统计…</p>;
+  if (stats === null) return <p role="status">{t("ai.loadingChannelStats")}</p>;
   if (stats === "error") {
     return (
       <Notice
@@ -171,11 +178,11 @@ function FilingChannelStatistics({ channels }: { channels: FilingChannel[] }) {
           </Button>
         }
       >
-        渠道统计加载失败。
+        {t("ai.channelStatsFailed")}
       </Notice>
     );
   }
-  if (stats.length === 0) return <p className="text-muted-foreground">暂无渠道备案记录。</p>;
+  if (stats.length === 0) return <p className="text-muted-foreground">{t("ai.noFilingRecords")}</p>;
 
   const names = new Map(channels.map(({ key, name }) => [key, name]));
   return (

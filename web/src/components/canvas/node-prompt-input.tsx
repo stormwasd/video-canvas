@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { motion } from "motion/react";
+import { useTranslation } from "react-i18next";
 import { ArrowUp, Loader2, Maximize2, Sparkle } from "lucide-react";
 
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -179,6 +180,7 @@ function PromptFooter({
   onSubmit,
   secondarySubmit,
 }: PromptFooterProps) {
+  const { t } = useTranslation(["canvas", "generation"]);
   return (
     <div className="flex min-w-0 flex-col gap-3">
       {notice && (
@@ -238,7 +240,7 @@ function PromptFooter({
             type="button"
             whileTap={blocked ? undefined : { scale: 0.92 }}
             whileHover={blocked ? undefined : { scale: 1.05 }}
-            aria-label={busy ? "生成中" : "开始生成"}
+            aria-label={busy ? t("generation:pending.running") : t("mediaNode.generate")}
             disabled={blocked}
             onClick={onSubmit}
             className={cn(
@@ -350,6 +352,7 @@ export function NodePromptInput({
   width = 480,
   className,
 }: NodePromptInputProps) {
+  const { t } = useTranslation("canvas");
   const [expanded, setExpanded] = useState(false);
   const editorRef = useRef<PromptEditorHandle>(null);
   /** 放大编辑弹窗里的编辑器；弹窗关了就是 null */
@@ -444,8 +447,8 @@ export function NodePromptInput({
               <motion.button
                 type="button"
                 whileTap={TAP}
-                aria-label="放大编辑提示词"
-                title="放大编辑"
+                aria-label={t("mediaNode.expandPrompt")}
+                title={t("mediaNode.expandPrompt")}
                 disabled={promptDisabled}
                 onClick={() => setExpanded(true)}
                 className="text-muted-foreground hover:bg-chrome-hover hover:text-foreground focus-visible:ring-node-ring/60 grid size-7 shrink-0 place-items-center rounded-md outline-none transition-colors focus-visible:ring-2 disabled:opacity-40"
@@ -489,7 +492,7 @@ export function NodePromptInput({
         <Dialog open={expanded} onOpenChange={setExpanded}>
           <DialogContent className="sm:max-w-4xl" {...canvasDialogGuards}>
             {/* 不显示标题，但 Radix 要求弹窗有标题，留给读屏软件 */}
-            <DialogTitle className="sr-only">编辑提示词</DialogTitle>
+            <DialogTitle className="sr-only">{t("mediaNode.editPrompt")}</DialogTitle>
             {/* 引用条和面板里是同一份：同一个元素、同一个上下文，点击插入落到下面这个编辑器 */}
             {children}
             {/* 编辑区和弹窗同一个底色，不再单独垫一块 */}

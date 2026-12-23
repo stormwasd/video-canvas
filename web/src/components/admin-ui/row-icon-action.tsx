@@ -1,4 +1,5 @@
 import { Ellipsis } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 
 import { ReasonTooltip } from "@/components/admin-ui/reason-tooltip";
@@ -94,6 +95,7 @@ function RowMoreMenu({
   className?: string;
   children: ReactNode;
 }) {
+  const { t } = useTranslation("admin");
   return (
     <DropdownMenu>
       <Tooltip>
@@ -113,7 +115,7 @@ function RowMoreMenu({
         >
           <Ellipsis />
         </TooltipTrigger>
-        <TooltipContent>更多操作</TooltipContent>
+        <TooltipContent>{t("shared.moreActions")}</TooltipContent>
       </Tooltip>
       <DropdownMenuContent
         align="end"

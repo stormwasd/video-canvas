@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 import type { PixelSize } from "./doodle";
 import type { CompositeCanvas } from "./outpaint-compose";
 
@@ -23,14 +25,14 @@ export async function renderDoodle(
   canvas.width = size.width;
   canvas.height = size.height;
   const context = canvas.getContext("2d");
-  if (!context) throw new Error("涂鸦图导出失败：浏览器不支持画布");
+  if (!context) throw new Error(i18n.t("canvas:doodleExport.noCanvas"));
   // 不能先取出 context.drawImage 再调：原生方法脱离 context 会抛 "Illegal invocation"
   const draw = (...args: unknown[]) => (context.drawImage as (...args: unknown[]) => void)(...args);
   draw(source, 0, 0, size.width, size.height);
   draw(layer, 0, 0, size.width, size.height);
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error("涂鸦图导出失败"))),
+      (blob) => (blob ? resolve(blob) : reject(new Error(i18n.t("canvas:doodleExport.failed")))),
       "image/png",
     );
   });

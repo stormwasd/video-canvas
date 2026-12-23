@@ -1,5 +1,6 @@
 import { SearchX } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { listAudits } from "@/api/admin/logs";
 import type { AuditItem, AuditModule } from "@/api/admin/logs/type";
@@ -25,6 +26,7 @@ import { cn } from "@/lib/utils";
 import {
   AUDIT_MODULES,
   AUDIT_RANGES,
+  rangeLabel,
   AUDIT_FILTER_KEYS,
   auditFiltersOf,
   auditRequest,
@@ -41,6 +43,7 @@ import { AuditTable } from "./audit-table";
  * 筛选：操作人、模块、时间范围（默认近 30 天）；操作人、模块、范围、页码都在 URL 里。点行从右侧抽屉看详情，抽屉不写进 URL。
  */
 export default function AuditsPage() {
+  const { t } = useTranslation("admin");
   const list = useAdminList<AuditItem>(AUDIT_FILTER_KEYS, (query) =>
     listAudits(auditRequest(query)),
   );
@@ -68,7 +71,7 @@ export default function AuditsPage() {
     <DataPage>
       <PageHeader>
         <PageHeaderHeading>
-          <PageHeaderTitle>操作审计</PageHeaderTitle>
+          <PageHeaderTitle>{t("audit.title")}</PageHeaderTitle>
         </PageHeaderHeading>
       </PageHeader>
 
@@ -77,25 +80,29 @@ export default function AuditsPage() {
           <ListSearch
             value={filters.actor}
             onCommit={setActor}
-            placeholder="搜索操作人"
+            placeholder={t("audit.searchActor")}
             className="sm:w-64"
           />
           <FilterSelect
-            aria-label="分类筛选"
+            aria-label={t("audit.moduleFilter")}
             value={filters.module}
             onValueChange={(module) => patch({ module: module as AuditModule | "" })}
-            options={AUDIT_MODULES.map(([value, label]) => [
+            options={AUDIT_MODULES.map(([value]) => [
               value,
-              value === "" ? "全部分类" : label,
+              value === ""
+                ? t("audit.allModules")
+                : t(
+                    `screens.${value === "settings" ? "systemSettings" : value === "system" ? "systemUpgrade" : value}`,
+                  ),
             ])}
           />
           <OptionSelect
-            aria-label="时间范围"
+            aria-label={t("audit.range")}
             size="sm"
             className="w-auto text-xs"
             value={filters.range}
             onValueChange={(range) => patch({ range: range as RangeKey })}
-            options={AUDIT_RANGES.map(([value, label]) => ({ value, label }))}
+            options={AUDIT_RANGES.map(([value]) => ({ value, label: rangeLabel(value, t) }))}
           />
         </div>
 
@@ -107,7 +114,7 @@ export default function AuditsPage() {
               <EmptyStateIcon>
                 <SearchX />
               </EmptyStateIcon>
-              <EmptyStateTitle>{filtered ? "没有符合条件的记录" : "暂无操作记录"}</EmptyStateTitle>
+              <EmptyStateTitle>{filtered ? t("audit.noMatch") : t("audit.empty")}</EmptyStateTitle>
               <EmptyStateActions>
                 {filtered ? (
                   <Button
@@ -119,12 +126,12 @@ export default function AuditsPage() {
                       if (range) setFilter("range", range);
                     }}
                   >
-                    清除筛选
+                    {t("audit.clear")}
                   </Button>
                 ) : (
                   filters.range !== "90d" && (
                     <Button variant="outline" size="sm" onClick={() => patch({ range: "90d" })}>
-                      放宽时间范围
+                      {t("audit.expandRange")}
                     </Button>
                   )
                 )}

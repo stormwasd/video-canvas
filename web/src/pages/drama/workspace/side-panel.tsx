@@ -1,4 +1,5 @@
 import { Bot } from "lucide-react";
+import i18n from "i18next";
 
 import { cn } from "@/lib/utils";
 
@@ -8,12 +9,12 @@ import { AssistantPane } from "../assistant/assistant-pane";
 export function SidePanel({ className }: { className?: string }) {
   return (
     <aside
-      aria-label="右栏"
+      aria-label={i18n.t("home:marketingPage.dramaRightPanel")}
       className={cn("border-border bg-background flex w-80 shrink-0 flex-col border-l", className)}
     >
       <div className="flex items-center gap-2 p-3 text-sm font-medium">
         <Bot className="size-4" />
-        助手
+        {i18n.t("home:marketingPage.dramaAssistant")}
       </div>
       <div className="min-h-0 flex-1">
         <AssistantPane />

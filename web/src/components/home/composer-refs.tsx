@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Loader2, Music, Play, Plus, RotateCw, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import type { Capabilities, RefKind } from "@/api/model/type";
 import { RefPeekCard } from "@/components/ref-peek";
@@ -16,9 +17,6 @@ import {
 } from "@/utils/conversation/ref-layout";
 import { canPeek } from "@/utils/canvas/ref-peek";
 import { acceptableRefKinds, refMax } from "@/utils/tasks/capabilities";
-
-/** 各种参考素材在提示里的叫法 */
-const KIND_NAME: Record<RefKind, string> = { image: "图片", video: "视频", audio: "音频" };
 
 /** 桌面 / 手机上单张参考图的尺寸（px） */
 const SIZE_DESKTOP: RefSize = { w: 56, h: 72 };
@@ -62,6 +60,7 @@ export function ComposerRefs({
   onRetry: (id: string) => void;
   onRemove: (id: string) => void;
 }) {
+  const { t } = useTranslation("home");
   const inputRef = useRef<HTMLInputElement>(null);
   /** 最近一次指针类型：触屏没有悬停，点按后靠焦点展开；鼠标点击产生的焦点不该让它展开 */
   const lastPointer = useRef<string>("mouse");
@@ -84,14 +83,14 @@ export function ComposerRefs({
   const allFull =
     accepted.length > 0 && accepted.every((kind) => usedOf(kind) >= refMax(caps, kind));
   const limitText = accepted
-    .map((kind) => `${KIND_NAME[kind]}最多 ${refMax(caps, kind)} 个`)
-    .join("、");
+    .map((kind) => t(`refs.limit.${kind}`, { count: refMax(caps, kind) }))
+    .join(t("refs.listSeparator"));
   const disabledReason = !modelReady
-    ? "暂无可用模型"
+    ? t("refs.noModel")
     : accepted.length === 0
-      ? "当前模型不支持参考素材"
+      ? t("refs.unsupportedAll")
       : allFull
-        ? `参考素材已满（${limitText}）`
+        ? t("refs.full", { limits: limitText })
         : null;
   /** 每份参考在自己种类里排第几：超出该种类上限的标黄（上限 0 即模型不收，全部标黄） */
   const rankInKind = (index: number) =>
@@ -148,8 +147,8 @@ export function ComposerRefs({
               title={
                 overLimit
                   ? refMax(caps, ref.kind) > 0
-                    ? `超出当前模型的${KIND_NAME[ref.kind]}参考数量（最多 ${refMax(caps, ref.kind)} 个）`
-                    : `当前模型不支持${KIND_NAME[ref.kind]}参考`
+                    ? t(`refs.overLimit.${ref.kind}`, { count: refMax(caps, ref.kind) })
+                    : t(`refs.unsupported.${ref.kind}`)
                   : ref.name
               }
               className={cn(
@@ -184,14 +183,14 @@ export function ComposerRefs({
                 >
                   <span className="grid justify-items-center gap-0.5">
                     <RotateCw className="size-3.5" />
-                    重试
+                    {t("refs.retry")}
                   </span>
                 </button>
               )}
               {showRemove && (
                 <button
                   type="button"
-                  aria-label={`移除 ${ref.name}`}
+                  aria-label={t("refs.remove", { name: ref.name })}
                   onClick={() => onRemove(ref.id)}
                   className="bg-foreground text-background absolute -top-1.5 -left-1.5 grid size-5 place-items-center rounded-full"
                 >
@@ -206,8 +205,8 @@ export function ComposerRefs({
       <motion.button
         type="button"
         disabled={disabledReason !== null}
-        aria-label="上传参考图"
-        title={disabledReason ?? `上传参考素材（${limitText}），也可以直接粘贴或拖入`}
+        aria-label={t("refs.upload")}
+        title={disabledReason ?? t("refs.uploadHint", { limits: limitText })}
         onClick={() => inputRef.current?.click()}
         className={cn(
           "focus-visible:ring-ring/50 absolute top-0 left-0 grid place-items-center border-dashed outline-none transition-colors duration-200 focus-visible:ring-3 disabled:cursor-not-allowed disabled:opacity-60",
@@ -245,7 +244,7 @@ export function ComposerRefs({
             key={peek.id}
             kind={peek.kind === "video" ? "video" : "image"}
             src={peek.url}
-            alt={`${peek.name} 的大图`}
+            alt={t("refs.peekAlt", { name: peek.name })}
             className="absolute z-30"
             style={{ left: refSlot(peekIndex, true, size).x, bottom: size.h + 14 }}
           />

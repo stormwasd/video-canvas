@@ -131,7 +131,7 @@ func (s *CanvasProjectService) Get(ctx context.Context, userID, id uint64) (*mod
 func (s *CanvasProjectService) List(ctx context.Context, userID uint64, req *model.ListCanvasProjectReq) ([]model.CanvasProjectItem, int64, pagination.Query, error) {
 	// 1. 校验关键词：非法 UTF-8 直接拼进 SQL 会被 PostgreSQL 拒绝，提前按参数错误返回
 	if !utf8.ValidString(req.Keyword) {
-		return nil, 0, pagination.Query{}, errcode.ErrInvalidParams.WithMsg("keyword 编码错误")
+		return nil, 0, pagination.Query{}, errcode.ErrInvalidParams.WithText("errors.canvas.keywordEncoding", "keyword 编码错误", nil)
 	}
 	// 2. 修正分页参数：page < 1 取 1，page_size < 1 取 10，最大 50
 	q := pagination.Query{Page: req.Page, PageSize: req.PageSize}

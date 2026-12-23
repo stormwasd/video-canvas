@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { motion } from "motion/react";
 
@@ -22,12 +23,7 @@ import {
 } from "@/utils/virtual-human/virtual-human";
 
 /** 筛选标签 */
-const FILTERS: { value: HumanFilter | "attention"; label: string }[] = [
-  { value: "all", label: "全部" },
-  { value: "active", label: "可用" },
-  { value: "pending", label: "备案中" },
-  { value: "attention", label: "需处理" },
-];
+const FILTERS = ["all", "active", "pending", "attention"] as const;
 
 /**
  * 资产页「真人库」：在个人资产库里加入的真人，每张图片单独在方舟备案。
@@ -35,6 +31,7 @@ const FILTERS: { value: HumanFilter | "attention"; label: string }[] = [
  * 加入真人库只能从「个人资产库」的图片菜单进入，这里不放新建按钮。
  */
 export function HumansView() {
+  const { t } = useTranslation("editor");
   const { humans, filingReady, filingChannels, loading, error, reload, upsert, drop } =
     useVirtualHumans(true);
   const [filter, setFilter] = useState<HumanFilter | "attention">("all");
@@ -57,16 +54,21 @@ export function HumansView() {
   return (
     <div className="relative min-h-[60vh]">
       <AssetsToolbar className="mt-6 mb-7">
-        <h2 className="flex h-9 items-center pr-2 pl-3 text-[15px] font-semibold">真人库</h2>
+        <h2 className="flex h-9 items-center pr-2 pl-3 text-[15px] font-semibold">
+          {t("assetsUi.humans")}
+        </h2>
         <Segmented<HumanFilter | "attention">
           className="ml-auto"
-          label="按状态筛选"
+          label={t("assetsUi.humanStatus")}
           value={filter}
           onChange={setFilter}
-          options={FILTERS.map((f) => ({ value: f.value, label: `${f.label} ${counts[f.value]}` }))}
+          options={FILTERS.map((value) => ({
+            value,
+            label: `${t(`assetsUi.${value}`)} ${counts[value]}`,
+          }))}
         />
         <Button variant="outline" size="sm" onClick={() => setRecords(true)}>
-          备案记录
+          {t("assetsUi.filingHistory")}
         </Button>
       </AssetsToolbar>
 
@@ -74,17 +76,19 @@ export function HumansView() {
         <AssetGridSkeleton />
       ) : error ? (
         <EmptyMark
-          title="加载失败"
+          title={t("assetsUi.loadFailed")}
           hint={
             <Button variant="outline" size="sm" onClick={reload}>
-              重试
+              {t("assetsUi.retry")}
             </Button>
           }
         />
       ) : list.length === 0 ? (
-        <EmptyMark title={filingReady ? "还没有真人" : "管理员尚未配置虚拟人像库"} />
+        <EmptyMark
+          title={filingReady ? t("assetsUi.humanEmpty") : t("assetsUi.humanNotConfigured")}
+        />
       ) : shown.length === 0 ? (
-        <EmptyMark title="没有符合条件的真人" />
+        <EmptyMark title={t("assetsUi.humanNoMatch")} />
       ) : (
         <ul className="grid grid-cols-2 gap-3 md:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] md:gap-4">
           {shown.map((human) => (
@@ -134,6 +138,7 @@ export function HumansView() {
 
 /** 一张真人卡：封面 + 状态 + 名称 + 可用张数 */
 function HumanCard({ human, onOpen }: { human: VirtualHumanDto; onOpen: () => void }) {
+  const { t } = useTranslation("editor");
   const cover = human.images[0]?.asset;
   const ready = readyImages(human).length;
   return (
@@ -150,7 +155,7 @@ function HumanCard({ human, onOpen }: { human: VirtualHumanDto; onOpen: () => vo
         <span className="from-cover-scrim text-cover-foreground absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-linear-to-t to-transparent px-3 pt-10 pb-2.5">
           <span className="truncate text-sm font-medium">{human.name}</span>
           <span className="shrink-0 text-[11px] tabular-nums opacity-80">
-            可用 {ready}/{human.images.length}
+            {t("assetsUi.humanImagesReady", { ready, total: human.images.length })}
           </span>
         </span>
       </motion.button>

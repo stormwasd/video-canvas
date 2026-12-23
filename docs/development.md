@@ -1,171 +1,173 @@
-# 开发指南
+# Development guide
 
-本文面向参与连镜（`video-canvas`）开发的贡献者，说明如何搭建开发环境、项目的整体架构，以及提交代码前需要通过的检查。部署和使用见根目录 [README](../README.md)。
+This guide is for contributors to Kule (`video-canvas`). It covers the development environment, the overall architecture, and the checks your changes must pass. For deployment and usage, see the root [README](../README.md). Some linked documents are in Chinese.
 
-## 环境要求
+[简体中文](development.zh-CN.md)
 
-| 方式        | 需要                                                                                         |
-| ----------- | -------------------------------------------------------------------------------------------- |
-| Docker 开发 | Docker（含 Compose v2）                                                                       |
-| 本地开发    | Go 1.27、[Bun](https://bun.sh) 1.3、PostgreSQL 16、Redis 7；开发画布 Agent 还需要 Node.js 22.19+ |
+## Requirements
 
-## Docker 开发环境
+| Setup              | Requirements                                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------------------------------- |
+| Docker development | Docker (with Compose v2)                                                                                      |
+| Local development  | Go 1.27, [Bun](https://bun.sh) 1.3, PostgreSQL 16, Redis 7; Node.js 22.19+ if you work on the Canvas Agent runtime |
+
+## Docker development environment
 
 ```bash
 git clone https://github.com/zaylora/video-canvas.git
 cd video-canvas
-./scripts/start-docker.sh  # Windows 运行 scripts/start-docker.bat；加 -d 后台启动
+./scripts/start-docker.sh  # On Windows run scripts/start-docker.bat; add -d to run in the background
 ```
 
-首次构建需要几分钟。启动后：
+The first build takes a few minutes. Once it is up:
 
-| 服务         | 地址                                                    |
-| ------------ | ------------------------------------------------------- |
-| 前端         | <http://localhost:5173>                                 |
-| 后端健康检查 | <http://localhost:8080/health>                          |
-| PostgreSQL   | `localhost:15432`（postgres / root，库 `video_canvas`） |
-| Redis        | `localhost:16379`                                       |
+| Service              | Address                                                      |
+| -------------------- | ------------------------------------------------------------ |
+| Frontend             | <http://localhost:5173>                                      |
+| Backend health check | <http://localhost:8080/health>                               |
+| PostgreSQL           | `localhost:15432` (postgres / root, database `video_canvas`) |
+| Redis                | `localhost:16379`                                            |
 
-查看日志、在容器里跑测试、清理数据等常用命令见 [Docker 开发环境](docker-development.md)。
+Common commands (logs, running tests inside containers, resetting data) are in [Docker development](docker-development.md).
 
-## 本地开发
+## Local development
 
 ```bash
-# 复制一份本地配置（已被 gitignore），按需修改数据库连接等
+# Create a local config (gitignored) and adjust the database connection etc.
 cp backend/configs/config.yaml backend/configs/config.local.yaml
 
-./scripts/start.sh  # Windows 运行 scripts/start.bat；Ctrl+C 同时停止前后端
+./scripts/start.sh  # On Windows run scripts/start.bat; Ctrl+C stops both frontend and backend
 ```
 
-- 脚本会编译后端并启动 Vite；如果 `agent/` 里装好了依赖（`cd agent && npm ci`，需要 Node 22.19+），还会同时启动画布 Agent 服务（127.0.0.1:8090，数据在 `backend/data/agent/`），没装就跳过、画布里的 Agent 提示「暂不可用」。前端把 `/api` 和 `/files` 代理到 `:8080`。
-- 后端优先读取 `config.local.yaml`。每个配置项都可以用环境变量覆盖，规则是 `APP_` 前缀加大写的配置路径，例如 `APP_DATABASE_DSN`。
-- 设置 `redis.enabled: false` 可以不启用 Redis，缓存层会直接查数据库。
-- 完整配置项见 [backend/README.md](../backend/README.md)。
+- The script builds the backend and starts Vite. The frontend proxies `/api` and `/files` to `:8080`.
+- The backend reads `config.local.yaml` first. Any setting can be overridden with an environment variable named `APP_` plus the upper-cased config path, for example `APP_DATABASE_DSN`.
+- Set `redis.enabled: false` to run without Redis; the cache layer then queries the database directly.
+- All configuration options are listed in [backend/README.md](../backend/README.md).
 
-## 架构
+## Architecture
 
 ```mermaid
 flowchart LR
-  B[浏览器] -->|HTTP / WebSocket| W[web<br/>React + Vite / Nginx]
+  B[Browser] -->|HTTP / WebSocket| W[web<br/>React + Vite / Nginx]
   W -->|/api /files| S[backend<br/>Gin]
   S --> P[(PostgreSQL)]
   S --> R[(Redis)]
-  S --> O[(本地磁盘 / 对象存储)]
-  S -->|生成任务| K[worker]
-  K --> PR[plugin-runner<br/>JS 协议插件]
-  PR --> M[模型供应商]
-  S <-->|反向代理 / 平台 API| A[agent 服务<br/>Node + SQLite]
-  A -. 联网搜索 .-> SX[SearXNG]
-  K -. 任务状态 .-> S
-  S -. WebSocket 推送 .-> B
+  S --> O[(Local disk / object storage)]
+  S -->|generation tasks| K[worker]
+  K --> PR[plugin-runner<br/>JS protocol plugins]
+  PR --> M[Model providers]
+  S <-->|reverse proxy / platform API| A[agent service<br/>Node + SQLite]
+  A -. web search .-> SX[SearXNG]
+  K -. task status .-> S
+  S -. WebSocket push .-> B
 ```
 
-- **请求链路**：后端按 `router → middleware → handler → service → repository / cache` 分层。
-- **异步生成**：提交生成任务后立即返回，worker 通过 plugin-runner 调用模型供应商，状态经 WebSocket 推给前端。前端断线重连后会对账，补上断线期间的更新。
-- **协议插件**：每种供应商协议是一个 JS 插件，运行在隔离的 plugin-runner 进程中。插件契约见 [plugin-contract.md](../backend/docs/plugin-contract.md)。
-- **画布 Agent**：Agent 是独立的常驻服务（`agent/`，Pi Durable + SQLite），会话、运行、审批、事件都在它里面，服务里不保存任何渠道密钥。Go 后端校验登录态后把前端的 Agent 接口反向代理过去，并通过平台 API 提供画布读写、模型代理和计费、生成任务、素材；Agent 的事件经 Go 推到 WebSocket。设计和进度见 [docs/design/Agent服务拆分/](design/Agent服务拆分/Agent服务拆分.md)。
-- **画布保存**：按 `revision` 乐观锁保存，版本冲突时返回 409。
-- **生产部署**：除上图服务外，生产 Compose 还包含 `updater`，用于后台一键升级和回退。
+- **Request path**: The backend is layered as `router → middleware → handler → service → repository / cache`.
+- **Asynchronous generation**: Submitting a task returns immediately. The worker calls model providers through the plugin-runner, and status updates are pushed to the frontend over WebSocket. After a reconnect, the frontend reconciles tasks to pick up updates it missed.
+- **Protocol plugins**: Each provider protocol is a JS plugin running in an isolated plugin-runner process. See [plugin-contract.md](../backend/docs/plugin-contract.md).
+- **Canvas Agent**: The Agent is a standalone long-running service (`agent/`, Pi Durable + SQLite) that owns sessions, runs, approvals and events and holds no channel secrets. The Go backend checks the login and reverse-proxies the frontend's Agent APIs to it, and exposes a platform API (canvas read/write, model proxy and billing, generation tasks, assets); the Agent's events are pushed through Go to the WebSocket.
+- **Canvas saving**: Canvases are saved with `revision`-based optimistic locking; a version conflict returns 409.
+- **Production**: Besides the services above, the production Compose file includes an `updater` service for in-app upgrades and rollbacks.
 
-### 技术栈
+### Tech stack
 
-| 层   | 技术                                                                                    |
-| ---- | --------------------------------------------------------------------------------------- |
-| 前端 | React 19 · TypeScript · Vite · Tailwind CSS 4 · shadcn/ui · React Flow · zustand · Motion |
-| 后端 | Go 1.27 · Gin · GORM · go-redis · Viper · Zap · goja                                    |
-| Agent | Node.js 22 · pi agent                                                                  |
-| 存储 | PostgreSQL 16（必需）· Redis 7 · 本地磁盘 / 对象存储（OSS · COS · S3 · R2）             |
-| 工程 | golangci-lint · oxlint / oxfmt · pre-commit · GitHub Actions                            |
+| Layer       | Technology                                                                                |
+| ----------- | ----------------------------------------------------------------------------------------- |
+| Frontend    | React 19 · TypeScript · Vite · Tailwind CSS 4 · shadcn/ui · React Flow · zustand · Motion |
+| Backend     | Go 1.27 · Gin · GORM · go-redis · Viper · Zap · goja                                      |
+| Agent       | Node.js 22 · pi agent                                                                     |
+| Storage     | PostgreSQL 16 (required) · Redis 7 · local disk / object storage (OSS · COS · S3 · R2)    |
+| Engineering | golangci-lint · oxlint / oxfmt · pre-commit · GitHub Actions                              |
 
-## 目录结构
+## Project layout
 
 ```text
 video-canvas/
-├── backend/        # Go 后端：API、生成任务 worker、plugin-runner、内置插件、updater
-├── web/            # React 前端：首页与对话、画布、导演台、资产库、管理后台
-├── agent/          # 画布 Agent 的 Node 运行时
-├── docs/           # 部署文档、开发指南、设计文档、开发计划
-├── scripts/        # 部署、更新、启动脚本
-├── docker-compose.dev.yml   # 开发环境
-└── docker-compose.yml       # 生产环境（GHCR 镜像）
+├── backend/        # Go backend: API, generation worker, plugin-runner, built-in plugins, updater
+├── web/            # React frontend: home and conversations, canvas, director's desk, asset library, admin console
+├── agent/          # Node runtime for the Canvas Agent
+├── docs/           # Deployment docs, development guide, design docs, plans
+├── scripts/        # Deploy, update and startup scripts
+├── docker-compose.dev.yml   # Development
+└── docker-compose.yml       # Production (GHCR images)
 ```
 
-## 代码规范
+## Coding standards
 
-| 范围      | 规范                                                                                                                       |
-| --------- | -------------------------------------------------------------------------------------------------------------------------- |
-| 全项目    | [AGENTS.md](../AGENTS.md)：目录职责、测试约定                                                                              |
-| 后端      | [backend/AGENTS.md](../backend/AGENTS.md)（硬性规则）· [后端代码规范](../backend/docs/standards/README.md)                 |
-| 前端      | [web/docs/coding-standards.md](../web/docs/coding-standards.md)                                                            |
-| 界面设计  | [.agents/skills/ui-design/SKILL.md](../.agents/skills/ui-design/SKILL.md)                                                  |
+| Scope       | Standard                                                                                                     |
+| ----------- | ------------------------------------------------------------------------------------------------------------ |
+| Repository  | [AGENTS.md](../AGENTS.md): directory responsibilities, testing conventions                                   |
+| Backend     | [backend/AGENTS.md](../backend/AGENTS.md) (hard rules) · [backend standards](../backend/docs/standards/README.md) |
+| Frontend    | [web/docs/coding-standards.md](../web/docs/coding-standards.md)                                              |
+| UI design   | [.agents/skills/ui-design/SKILL.md](../.agents/skills/ui-design/SKILL.md)                                    |
 
-## 常见开发任务
+## Common development tasks
 
-动手前先读 [AGENTS.md](../AGENTS.md) 和目标目录的规则，并按 TDD 先写失败测试。
+Read [AGENTS.md](../AGENTS.md) and the rules of the directory you are touching first, and write a failing test before the implementation.
 
-| 任务                 | 怎么做                                                                                                                                                                                         |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 新增后端接口 / 模块  | 按 [backend/AGENTS.md](../backend/AGENTS.md) 的「新增一个接口 / 模块的步骤清单」逐步完成：model → errcode → repository → service → handler → router → `initialize/app.go` 组装 → 测试 → 更新接口表 |
-| 改数据库表结构       | 改 `internal/model` 的同时在 `backend/migrations/` 新增 `NNNN_描述.sql`；已发布的迁移不能改，删列、改名分两个版本做。`go run ./cmd/server migrate status` 查看迁移状态                           |
-| 新增 / 修改协议插件  | 内置插件在 `backend/plugins/*.js`，插件只做“任务 → 请求”和“响应 → 统一结果”的翻译，必须是纯函数。字段以 [plugin-contract.md](../backend/docs/plugin-contract.md) 为准，改契约先改文档            |
-| 前端页面 / 组件      | 遵循 [前端代码规范](../web/docs/coding-standards.md)；界面和交互改动先读 [ui-design](../.agents/skills/ui-design/SKILL.md)；接口调用统一放 `web/src/api/`，测试放 `web/src/tests/`            |
-| 改画布 Agent         | 运行时在 `agent/`，改动后在该目录跑 `npm test`；Go 侧在 `backend/internal/agent/`、`internal/service/agent/`、`internal/handler/agent/`                                                       |
-| 做较大的功能         | 先在 `docs/design/` 写设计记录（背景、决定、取舍），再实现；设计变化时同步更新                                                                                                                  |
+| Task                              | How                                                                                                                                                                                                            |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Add a backend API / module        | Follow the "checklist for adding an API / module" in [backend/AGENTS.md](../backend/AGENTS.md): model → errcode → repository → service → handler → router → wiring in `initialize/app.go` → tests → API table |
+| Change the database schema        | Change `internal/model` and add `NNNN_description.sql` under `backend/migrations/`. Released migrations are immutable; dropping or renaming columns takes two releases. Check state with `go run ./cmd/server migrate status` |
+| Add / change a protocol plugin    | Built-in plugins live in `backend/plugins/*.js`. A plugin only translates "task → request" and "response → unified result" and must be pure. [plugin-contract.md](../backend/docs/plugin-contract.md) is the source of truth; change it first |
+| Frontend pages / components       | Follow the [frontend coding standards](../web/docs/coding-standards.md); read [ui-design](../.agents/skills/ui-design/SKILL.md) before UI or interaction changes; API calls live in `web/src/api/`, tests in `web/src/tests/` |
+| Change the Canvas Agent           | The runtime is in `agent/` (run `npm test` there); the Go side is in `backend/internal/agent/`, `internal/service/agent/` and `internal/handler/agent/`                                                       |
+| Build a larger feature            | Write a design record in `docs/design/` first (background, decisions, trade-offs), then implement, and keep it updated when the design changes                                                                  |
 
-### 换行与文件编码
+### Line endings and encoding
 
-仓库统一使用 LF 换行（见 `.gitattributes`，`.bat` 例外为 CRLF）。Windows 上若 `core.autocrlf=true`，`make lint` 可能误报格式问题，详见 [后端工程化规范](../backend/docs/standards/README.md)。
+The repository uses LF line endings (see `.gitattributes`; `.bat` files are the CRLF exception). On Windows with `core.autocrlf=true`, `make lint` may report false formatting issues; see the [backend standards](../backend/docs/standards/README.md).
 
-## 测试与检查
+## Tests and checks
 
-功能、修复和重构都先写能复现需求或问题的失败测试，再实现。后端测试放在 `backend/internal/tests/`，前端测试放在 `web/src/tests/`。
+Write a failing test that reproduces the requirement or bug before implementing a feature, fix or refactor. Backend tests live in `backend/internal/tests/`, frontend tests in `web/src/tests/`.
 
-提交前需要通过：
+Before submitting, make sure these pass:
 
 ```bash
-# 后端（在 backend/ 下）
+# Backend (in backend/)
 make fmt && make lint && make test
 
-# 前端（在 web/ 下）
+# Frontend (in web/)
 bun run typecheck && bun run lint && bun run format:check && bun test
 
-# Agent 运行时（在 agent/ 下，仅改动它时需要）
+# Agent runtime (in agent/, only when you change it)
 npm test
 ```
 
-前端格式化只用仓库自带的 oxfmt（`bun run format`），不要用 Prettier 或编辑器自带的格式化，以免改动无关代码的风格。
+Format frontend code only with the bundled oxfmt (`bun run format`). Do not use Prettier or your editor's formatter, as they restyle unrelated code.
 
-推荐安装 Git 钩子，提交时自动检查：
+Installing the Git hooks is recommended so these checks run on commit:
 
 ```bash
 pre-commit install
 ```
 
-## 提交信息与 Pull Request
+## Commit messages and pull requests
 
-使用 [Conventional Commits](https://www.conventionalcommits.org/zh-hans/)，范围写模块名，描述用中文，type 后用半角冒号，例如：
+Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) with the module as the scope and an ASCII colon after the type. Descriptions are written in Chinese in this project, for example:
 
 ```text
 feat(canvas): 支持节点分组
 docs: 更新部署说明
 ```
 
-版本日志在发版时根据合并的 PR 统一整理，开发时不改 [CHANGELOG.md](../CHANGELOG.md)，规则见 [贡献指南](../CONTRIBUTING.md#版本日志changelog)。
+Release notes are compiled from merged PRs at release time; do not edit [CHANGELOG.md](../CHANGELOG.md) during development. See the [contributing guide](../CONTRIBUTING.md#changelog).
 
-分支命名、提交粒度、PR 描述、Issue 填写和评审合并流程见 [贡献指南](../CONTRIBUTING.md)。
+Branch naming, commit granularity, PR descriptions, how to file issues, and the review and merge process are in the [contributing guide](../CONTRIBUTING.md).
 
-## 持续集成与发布
+## CI and releases
 
-- 推送到 `master` 时，CI 运行前后端的 lint、构建和测试。
-- 数据库迁移只能向前：最近一个 `v*` 标签里已有的迁移文件不能修改、删除或改名，要修正就新增迁移文件，否则 CI 不通过。
-- 推送 `v*` 标签时，CI 先校验标签、`VERSION` 和 [CHANGELOG.md](../CHANGELOG.md) 是否一致，再构建 `video-canvas-backend` 和 `video-canvas-web` 两个镜像发布到 GHCR，成功后创建 GitHub Release。
-- 因此发版时先根据上个版本以来合并的 PR 整理出 `## [x.y.z] - 日期` 段落（顶部保留空的 `[Unreleased]`），把 `VERSION` 改为目标版本，一起提交，再创建并推送标签。这一步由 `video-canvas-release` 技能完成。
+- Pushes to `master` run lint, build and tests for both backend and frontend.
+- Migrations only move forward: migration files included in the latest `v*` tag must not be modified, deleted or renamed. Add a new migration instead, or CI will fail.
+- Pushing a `v*` tag makes CI check that the tag, `VERSION` and [CHANGELOG.md](../CHANGELOG.md) agree, build the `video-canvas-backend` and `video-canvas-web` images, publish them to GHCR, and then create a GitHub Release.
+- So when releasing, compile a `## [x.y.z] - date` section from the PRs merged since the last version (keeping an empty `[Unreleased]` on top), update `VERSION`, commit both, then create and push the tag. The `video-canvas-release` skill does this.
 
-## 相关文档
+## Related documents
 
-| 内容                         | 文档                                                                                                 |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------- |
-| 后端结构、配置项、完整接口表 | [backend/README.md](../backend/README.md)                                                            |
-| AI 管理接口、插件契约        | [admin-ai-api.md](../backend/docs/admin-ai-api.md) · [plugin-contract.md](../backend/docs/plugin-contract.md) |
-| Docker 开发 / 生产部署       | [docker-development.md](docker-development.md) · [docker-production.md](docker-production.md)        |
-| 产品与交互设计               | [design/](design/)                                                                                   |
+| Topic                                 | Document                                                                                                         |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Backend structure, configuration, API | [backend/README.md](../backend/README.md)                                                                        |
+| AI admin API, plugin contract         | [admin-ai-api.md](../backend/docs/admin-ai-api.md) · [plugin-contract.md](../backend/docs/plugin-contract.md)    |
+| Docker development / production       | [docker-development.md](docker-development.md) · [docker-production.md](docker-production.md)                    |
+| Product and interaction design        | [design/](design/)                                                                                               |

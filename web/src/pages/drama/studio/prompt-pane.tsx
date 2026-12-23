@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CircleX, Grid2x2, Languages, Loader2, RefreshCw, TriangleAlert } from "lucide-react";
@@ -73,13 +74,13 @@ function AdaptTabs({ segment, format }: { segment: Segment; format: AdaptFormat 
       <div className="flex flex-wrap items-center gap-2">
         <div
           role="tablist"
-          aria-label="提示词格式"
+          aria-label={i18n.t("presets:studio.promptFormat")}
           className="bg-chrome ring-chrome-border relative flex rounded-full p-0.5 shadow-sm ring-1 backdrop-blur-xl backdrop-saturate-150"
         >
           {(
             [
-              ["source", "原稿 · Seedance"],
-              ["adapted", `转写 · ${label}`],
+              ["source", i18n.t("presets:studio.seedanceSource")],
+              ["adapted", i18n.t("presets:studio.adaptedTab", { label })],
             ] as const
           ).map(([value, text]) => (
             <button
@@ -111,11 +112,19 @@ function AdaptTabs({ segment, format }: { segment: Segment; format: AdaptFormat 
           size="sm"
           className="rounded-full"
           disabled={busy}
-          title={busy ? "正在转写" : adaptation ? `按当前原稿重新转写为 ${label}` : undefined}
+          title={
+            busy
+              ? i18n.t("presets:studio.adapting")
+              : adaptation
+                ? i18n.t("presets:studio.readaptTitle", { label })
+                : undefined
+          }
           onClick={() => void run()}
         >
           {busy ? <Loader2 className="animate-spin" /> : adaptation ? <RefreshCw /> : <Languages />}
-          {adaptation ? "重新转写" : `转写为 ${label}`}
+          {adaptation
+            ? i18n.t("presets:studio.readapt")
+            : i18n.t("presets:studio.adaptTo", { label })}
         </Button>
       </div>
 
@@ -124,7 +133,12 @@ function AdaptTabs({ segment, format }: { segment: Segment; format: AdaptFormat 
       ) : (
         <div className="flex min-h-0 flex-1 flex-col gap-2">
           {error && (
-            <Bar tone="destructive" icon={<CircleX />} action="重试" onAction={() => void run()}>
+            <Bar
+              tone="destructive"
+              icon={<CircleX />}
+              action={i18n.t("presets:studio.retry")}
+              onAction={() => void run()}
+            >
               {error}
             </Bar>
           )}
@@ -132,10 +146,10 @@ function AdaptTabs({ segment, format }: { segment: Segment; format: AdaptFormat 
             <Bar
               tone="warning"
               icon={<TriangleAlert />}
-              action="重新转写"
+              action={i18n.t("presets:studio.readapt")}
               onAction={() => void run()}
             >
-              原稿已修改
+              {i18n.t("presets:studio.sourceEdited")}
             </Bar>
           )}
           {adaptation ? (
@@ -152,7 +166,11 @@ function AdaptTabs({ segment, format }: { segment: Segment; format: AdaptFormat 
               ) : (
                 <Languages className="size-6" />
               )}
-              <span>{busy ? `正在转写为 ${label}` : `还没有 ${label} 转写稿`}</span>
+              <span>
+                {busy
+                  ? i18n.t("presets:studio.adaptingTo", { label })
+                  : i18n.t("presets:studio.missingAdaptation", { label })}
+              </span>
               {!busy && (
                 <Button
                   size="sm"
@@ -160,7 +178,7 @@ function AdaptTabs({ segment, format }: { segment: Segment; format: AdaptFormat 
                   className="rounded-full"
                   onClick={() => void run()}
                 >
-                  转写为 {label}
+                  {i18n.t("presets:studio.adaptTo", { label })}
                 </Button>
               )}
             </div>
@@ -175,13 +193,18 @@ function AdaptTabs({ segment, format }: { segment: Segment; format: AdaptFormat 
 function AdaptDot({ state }: { state: ReturnType<ReturnType<typeof useStudio>["adaptStateOf"]> }) {
   if (state === "busy") return <Loader2 className="relative size-3 animate-spin" />;
   if (state === "fresh") {
-    return <span aria-label="最新" className="bg-status-success relative size-1.5 rounded-full" />;
+    return (
+      <span
+        aria-label={i18n.t("presets:studio.upToDate")}
+        className="bg-status-success relative size-1.5 rounded-full"
+      />
+    );
   }
   if (state === "stale") {
     return (
       <span className="text-status-warning relative flex items-center gap-1">
         <span className="bg-status-warning size-1.5 rounded-full" />
-        已过期
+        {i18n.t("presets:studio.staleBadge")}
       </span>
     );
   }
@@ -323,7 +346,11 @@ function AutosavedPrompt({
       },
       link: () => undefined,
       linkedIds: new Set<string>(),
-      plain: { linkedTitle: "本集资产", canvasTitle: "其他集", empty: "还没有可引用的资产" },
+      plain: {
+        linkedTitle: i18n.t("presets:studio.episodeAssets"),
+        canvasTitle: i18n.t("presets:studio.otherEpisodes"),
+        empty: i18n.t("presets:studio.noMentionAssets"),
+      },
     }),
     [assets, no, toSource],
   );
@@ -378,7 +405,7 @@ function AutosavedPrompt({
           value={value}
           onValueChange={onChange}
           disabled={disabled}
-          placeholder="描述这个片段的画面，输入 @ 引用角色、场景、道具，或从左侧拖入"
+          placeholder={i18n.t("presets:studio.promptPlaceholder")}
           onSubmit={() => void actions.generate(segment)}
           mention={mention}
           acceptDrop={readDroppedAsset}
@@ -402,7 +429,7 @@ export function BoardLinePreview() {
   return (
     <button
       type="button"
-      aria-label="故事板说明"
+      aria-label={i18n.t("presets:studio.storyboardDescription")}
       aria-expanded={open}
       title={open ? undefined : plan.boardLine}
       onClick={() => setOpen((value) => !value)}

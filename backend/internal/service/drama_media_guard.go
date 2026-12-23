@@ -15,7 +15,7 @@ import (
 func checkDramaMediaTasks(ctx context.Context, tx repository.DramaTx, p *model.DramaProject, eps []model.DramaEpisode, key string) error {
 	for _, ep := range eps {
 		if ep.LockedAt == nil {
-			return errcode.ErrDramaStepNotReady.WithMsg("媒体任务只允许已锁定的集")
+			return errcode.ErrDramaStepNotReady.WithText("errors.drama.mediaLockedEpisode", "媒体任务只允许已锁定的集", nil)
 		}
 		rows, err := tx.Segments(ctx, p.UserID, ep.ID)
 		if err != nil {

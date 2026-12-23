@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 import type { CanvasNodeData } from "@/types";
 
 import { cutTile, planTiles, type Tile } from "./grid-split";
@@ -76,7 +78,7 @@ export async function runGridSplit(
   } catch (error) {
     return {
       status: "unreadable",
-      error: error instanceof Error ? error : new Error("无法读取原图"),
+      error: error instanceof Error ? error : new Error(i18n.t("canvas:gridSplitRun.unreadable")),
     };
   }
 
@@ -112,7 +114,7 @@ export async function runGridSplit(
           });
           deps.patch(id, {
             status: "error",
-            error: error instanceof Error ? error.message : "切图失败",
+            error: error instanceof Error ? error.message : i18n.t("canvas:gridSplitRun.failed"),
             uploadProgress: undefined,
           });
           continue;

@@ -1,11 +1,8 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { cn } from "@/lib/utils";
 import { wordIndexAt } from "@/utils/login/word-swap";
-
-/** 标题前半句和轮换的词（句号跟着词走，词变长时空白落在句末，不夹在词和句号中间） */
-const LEAD = "从一句话，到一部";
-const WORDS = ["片。", "电影。", "短剧。"];
 
 /** 每个词停留的时间 */
 const INTERVAL = 2800;
@@ -16,23 +13,27 @@ const INTERVAL = 2800;
  * 读屏读整句（第一个词），不读轮换中的碎片；减少动态效果时只淡入淡出。
  */
 export function WordSwapTitle({ className }: { className?: string }) {
+  const { t } = useTranslation("auth");
+  // 标题前半句和轮换的词（句号跟着词走，词变长时空白落在句末，不夹在词和句号中间）
+  const lead = t("hero.lead");
+  const words = t("hero.words", { returnObjects: true }) as unknown as string[];
   const [index, setIndex] = useState(0);
 
   useEffect(() => {
     const start = performance.now();
     const timer = window.setInterval(
-      () => setIndex(wordIndexAt(performance.now() - start, WORDS.length, INTERVAL)),
+      () => setIndex(wordIndexAt(performance.now() - start, words.length, INTERVAL)),
       INTERVAL / 4,
     );
     return () => window.clearInterval(timer);
-  }, []);
+  }, [words.length]);
 
   return (
-    <h1 aria-label={`${LEAD}${WORDS[0]}`} className={className}>
+    <h1 aria-label={`${lead}${words[0]}`} className={className}>
       <span aria-hidden>
-        {LEAD}
+        {lead}
         <span className="text-beam-bright inline-grid text-left">
-          {WORDS.map((word, i) => (
+          {words.map((word, i) => (
             <span
               key={word}
               className={cn(

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { motion } from "motion/react";
 import { useMemo, useState } from "react";
 
@@ -53,6 +54,7 @@ export function ShareRanking({
   onRetry: () => void;
   className?: string;
 }) {
+  const { t } = useTranslation("admin");
   const [by, setBy] = useState<ShareBy>("model");
 
   const items = useMemo<ShareItem[]>(() => {
@@ -64,37 +66,40 @@ export function ShareRanking({
         )
       : stats.by_kind.map((k) => ({
           key: k.kind,
-          label: MODEL_KIND_LABEL[k.kind] ?? k.kind,
+          label:
+            k.kind in MODEL_KIND_LABEL
+              ? t(`screens.${k.kind as "image" | "video" | "text" | "audio" | "agent"}`)
+              : k.kind,
           count: k.count,
         }));
-  }, [stats, by]);
+  }, [stats, by, t]);
   const total = items.reduce((sum, item) => sum + item.count, 0);
   const top = Math.max(0, ...items.map((item) => item.count));
 
   return (
     <Card data-slot="share-ranking" className={cn(GLASS_PANEL, "gap-5 py-5", className)}>
       <CardHeader className="px-5">
-        <CardTitle>调用排行</CardTitle>
+        <CardTitle>{t("screens.callRanking")}</CardTitle>
         <CardDescription className="text-xs tabular-nums">
-          {stats ? `近 ${stats.days} 天 · 共 ${total.toLocaleString()} 次` : " "}
+          {stats ? t("screens.calls", { days: stats.days, count: total }) : " "}
         </CardDescription>
         <CardAction>
           <GlassSegmented
             id="overview-share-by"
-            label="排行维度"
+            label={t("screens.rankingBy")}
             size="sm"
             value={by}
             onValueChange={setBy}
             items={[
-              { value: "model", label: "模型" },
-              { value: "kind", label: "类型" },
+              { value: "model", label: t("screens.model") },
+              { value: "kind", label: t("screens.kind") },
             ]}
           />
         </CardAction>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col px-5">
         {status === "error" ? (
-          <ChartError title="调用统计加载失败" onRetry={onRetry} />
+          <ChartError title={t("screens.callStatsFailed")} onRetry={onRetry} />
         ) : !stats ? (
           <div className="flex flex-col gap-4">
             <Skeleton className="h-8 rounded-full" />
@@ -102,13 +107,15 @@ export function ShareRanking({
             <Skeleton className="h-8 rounded-full" />
           </div>
         ) : total === 0 ? (
-          <p className="text-muted-foreground m-auto py-10 text-sm">这段时间还没有任务</p>
+          <p className="text-muted-foreground m-auto py-10 text-sm">{t("screens.noTasks")}</p>
         ) : (
           <ul className="flex flex-col gap-4">
             {items.map((item, index) => (
               <li key={item.key} className="flex flex-col gap-1.5">
                 <div className="flex items-baseline gap-2 text-sm">
-                  <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                  <span className="min-w-0 flex-1 truncate">
+                    {item.other ? t("screens.other") : item.label}
+                  </span>
                   <span className="text-muted-foreground text-xs tabular-nums">
                     {item.count.toLocaleString()}
                   </span>

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Fragment, useEffect, useState } from "react";
 import { useReactFlow } from "@xyflow/react";
 import {
@@ -120,9 +121,9 @@ function SegmentedPill({ segments, className }: { segments: Segment[]; className
 
 /** 声音来源的说法 */
 const ORIGIN_LABEL: Record<string, string> = {
-  upload: "上传",
-  generated: "AI 生成",
-  library: "素材库",
+  upload: "upload",
+  generated: "generateAI",
+  library: "library",
 };
 
 /** 试听条里的几根声波：播放时跳动，暂停时静止 */
@@ -142,16 +143,19 @@ function VoicePlayer({
   name?: string;
   invalid?: boolean;
 }) {
+  const { t } = useTranslation("canvas");
   const playing = useVoicePlaying(assetId);
   if (invalid) {
     return (
       <div
         role="status"
-        aria-label="音色引用已失效"
+        aria-label={t("characterUi.voiceUnavailable")}
         className="text-destructive flex h-12 items-center gap-2 px-4 text-xs"
       >
         <AlertCircle className="size-4" />
-        <span className="truncate">{name?.trim() || "音色引用已失效"} · 已失效</span>
+        <span className="truncate">
+          {name?.trim() || t("characterUi.voiceUnavailable")} {t("characterUi.unavailableSuffix")}
+        </span>
       </div>
     );
   }
@@ -159,7 +163,7 @@ function VoicePlayer({
     <div className="flex h-12 items-center gap-3 rounded-full pr-4 pl-1.5">
       <ChromeButton
         variant="primary"
-        aria-label={playing ? "暂停" : "试听"}
+        aria-label={playing ? t("characterUi.pause") : t("characterUi.play")}
         aria-pressed={playing}
         onClick={() => toggleVoice({ id: assetId, url: src } as AssetDto)}
       >
@@ -178,7 +182,7 @@ function VoicePlayer({
         ))}
       </span>
       <span className="text-muted-foreground ml-auto min-w-0 truncate text-right text-xs">
-        {name?.trim() || ORIGIN_LABEL[origin] || "音频"}
+        {name?.trim() || t(`characterUi.${ORIGIN_LABEL[origin] ?? "audio"}`)}
       </span>
     </div>
   );
@@ -203,6 +207,7 @@ export function CharacterDetailDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const { t } = useTranslation("canvas");
   const { updateNodeData, getNode } = useReactFlow<CanvasNode>();
   const character = data.character ?? emptyCharacter(data.label);
   const outputs = readOutputs(data);
@@ -269,7 +274,10 @@ export function CharacterDetailDialog({
   const openVoiceDelete = () => {
     const voice = character.voice;
     if (!voice || voiceInvalid || !uploadedVoice) return;
-    setDeleteVoiceTarget({ assetId: voice.assetId, name: voice.name?.trim() || "音色" });
+    setDeleteVoiceTarget({
+      assetId: voice.assetId,
+      name: voice.name?.trim() || t("characterUi.voice"),
+    });
   };
   const applyHuman = (images: AssetDto[]) => {
     const current = getNode(id)?.data;
@@ -296,7 +304,7 @@ export function CharacterDetailDialog({
       id: extra.assetId,
       src: extra.src,
       mediaType: "image" as const,
-      label: `${character.name} 补充图 ${index + 1}`,
+      label: t("characterUi.extraLabel", { name: character.name, number: index + 1 }),
     })),
   ];
   const openZoom = (zoomId: string, event: React.MouseEvent<HTMLElement>) => {
@@ -329,8 +337,8 @@ export function CharacterDetailDialog({
         className={CONTENT_CLASS}
       >
         <DialogHeader className="sr-only">
-          <DialogTitle>角色卡详情</DialogTitle>
-          <DialogDescription>修改角色名称、形象名称、补充图和音色</DialogDescription>
+          <DialogTitle>{t("characterUi.detail")}</DialogTitle>
+          <DialogDescription>{t("characterUi.detailDescription")}</DialogDescription>
         </DialogHeader>
         <DialogSession open={open}>
           <div className="grid min-h-0 flex-1 overflow-y-auto sm:grid-cols-[19rem_minmax(0,1fr)] sm:overflow-hidden">
@@ -340,8 +348,8 @@ export function CharacterDetailDialog({
                 {mainSrc ? (
                   <button
                     type="button"
-                    aria-label="放大预览形象图"
-                    title="放大预览"
+                    aria-label={t("characterUi.previewMain")}
+                    title={t("characterUi.preview")}
                     onClick={(event) => openZoom(MAIN_ZOOM_ID, event)}
                     className="focus-visible:ring-ring/60 size-full cursor-zoom-in outline-none focus-visible:ring-2 focus-visible:ring-inset"
                   >
@@ -359,13 +367,15 @@ export function CharacterDetailDialog({
                     ) : (
                       <UserRound className="size-7 stroke-[1.5]" />
                     )}
-                    {mainUploading ? "上传中…" : "还没有形象"}
+                    {mainUploading
+                      ? t("characterUi.uploadingEllipsis")
+                      : t("characterUi.noAppearance")}
                   </div>
                 )}
                 {mainUploading && mainSrc && (
                   <span className="bg-chrome ring-chrome-border text-foreground absolute top-3 right-3 z-10 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs ring-1 backdrop-blur-xl">
                     <Loader2 className="size-3.5 animate-spin" />
-                    上传中…
+                    {t("characterUi.uploadingEllipsis")}
                   </span>
                 )}
                 {!mainUploading && (
@@ -376,19 +386,19 @@ export function CharacterDetailDialog({
                         ? [
                             {
                               icon: <Upload />,
-                              label: "上传替换",
+                              label: t("characterUi.replaceUpload"),
                               onClick: () => media.pickFile("image", "main"),
                             },
                             {
                               icon: <FolderOpen />,
-                              label: "素材库替换",
+                              label: t("characterUi.replaceLibrary"),
                               onClick: () => media.openLibrary("image", "main"),
                             },
                             ...(hasVersionHistory
                               ? [
                                   {
                                     icon: <Clock3 />,
-                                    label: "历史",
+                                    label: t("characterUi.history"),
                                     onClick: () => useNodeHistoryStore.getState().open(id),
                                   },
                                 ]
@@ -397,17 +407,17 @@ export function CharacterDetailDialog({
                         : [
                             {
                               icon: <Upload />,
-                              label: "上传",
+                              label: t("characterUi.upload"),
                               onClick: () => media.pickFile("image", "main"),
                             },
                             {
                               icon: <FolderOpen />,
-                              label: "素材库",
+                              label: t("characterUi.library"),
                               onClick: () => media.openLibrary("image", "main"),
                             },
                             {
                               icon: <UsersRound />,
-                              label: "真人库",
+                              label: t("characterUi.humans"),
                               onClick: () => setPickingHuman(true),
                             },
                           ]
@@ -418,26 +428,26 @@ export function CharacterDetailDialog({
 
               <div className="flex flex-col gap-2">
                 <div className="flex h-8 items-center gap-1">
-                  <span className={LABEL}>补充图</span>
+                  <span className={LABEL}>{t("characterUi.extra")}</span>
                   <span className="text-muted-foreground/70 text-xs tabular-nums">
                     {character.extras.length}/{MAX_EXTRAS}
                   </span>
                   <ChromeButton
                     className="ml-auto"
-                    aria-label="从真人库引入"
-                    title="从真人库引入（替换主图和补充图）"
+                    aria-label={t("characterUi.importHuman")}
+                    title={t("characterUi.importHumanHint")}
                     onClick={() => setPickingHuman(true)}
                   >
                     <UsersRound />
                   </ChromeButton>
                   <ChromeButton
-                    aria-label="从素材库选补充图"
+                    aria-label={t("characterUi.selectExtra")}
                     title={
                       !mainSrc
-                        ? "先放一张主图"
+                        ? t("characterUi.mainFirst")
                         : extrasFull
-                          ? `补充图最多 ${MAX_EXTRAS} 张`
-                          : "从素材库选"
+                          ? t("characterUi.extraLimit", { max: MAX_EXTRAS })
+                          : t("characterUi.selectLibrary")
                     }
                     disabled={!mainSrc || extrasFull}
                     onClick={() => media.openLibrary("image", "extra")}
@@ -456,7 +466,9 @@ export function CharacterDetailDialog({
                         >
                           <button
                             type="button"
-                            aria-label={`放大预览补充图 ${index + 1}`}
+                            aria-label={t("characterUi.previewExtra", {
+                              number: index + 1,
+                            })}
                             onClick={(event) => openZoom(extra.assetId, event)}
                             className="focus-visible:ring-ring/60 size-full cursor-zoom-in outline-none focus-visible:ring-2 focus-visible:ring-inset"
                           >
@@ -469,7 +481,7 @@ export function CharacterDetailDialog({
                           </button>
                           <button
                             type="button"
-                            aria-label="移除补充图"
+                            aria-label={t("characterUi.removeExtra")}
                             onClick={() => removeExtra(index)}
                             className="focus-visible:ring-ring/60 absolute top-1 right-1 grid size-5 place-items-center rounded-full bg-black/60 text-white opacity-0 backdrop-blur-sm transition-opacity duration-150 outline-none group-hover/extra:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 [@media(hover:none)]:opacity-100"
                           >
@@ -484,9 +496,9 @@ export function CharacterDetailDialog({
                       <button
                         key={`slot-${index}`}
                         type="button"
-                        aria-label="上传补充图"
+                        aria-label={t("characterUi.uploadExtra")}
                         disabled={!next || !mainSrc || media.uploading === "extra"}
-                        title={next && !mainSrc ? "先放一张主图" : undefined}
+                        title={next && !mainSrc ? t("characterUi.mainFirst") : undefined}
                         onClick={() => media.pickFile("image", "extra")}
                         className="border-chrome-border text-muted-foreground hover:bg-chrome-hover hover:text-foreground focus-visible:ring-ring/60 grid aspect-3/4 place-items-center rounded-xl border border-dashed transition-colors duration-150 outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-40"
                       >
@@ -508,7 +520,7 @@ export function CharacterDetailDialog({
                 <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                   <div className="flex min-w-0 flex-col gap-1.5">
                     <label className={LABEL} htmlFor={`${id}-name`}>
-                      角色名称
+                      {t("characterUi.characterName")}
                     </label>
                     <Input
                       id={`${id}-name`}
@@ -527,7 +539,7 @@ export function CharacterDetailDialog({
                   </div>
                   <div className="flex min-w-0 flex-col gap-1.5">
                     <label className={LABEL} htmlFor={`${id}-look`}>
-                      形象名称
+                      {t("characterUi.appearanceName")}
                     </label>
                     <Input
                       id={`${id}-look`}
@@ -544,7 +556,7 @@ export function CharacterDetailDialog({
                 </div>
                 {episodes && (
                   <div className="flex items-center gap-2">
-                    <span className={LABEL}>出现集数</span>
+                    <span className={LABEL}>{t("characterUi.episodes")}</span>
                     <span className="bg-chrome-hover ring-chrome-border rounded-full px-2.5 text-xs leading-6 ring-1">
                       {episodesLabel(episodes)}
                     </span>
@@ -555,7 +567,7 @@ export function CharacterDetailDialog({
               <section className="bg-chrome-hover ring-chrome-border flex flex-col gap-4 rounded-xl p-4 ring-1 [corner-shape:squircle]">
                 <div className="flex items-center gap-2">
                   <AudioLines className="text-muted-foreground size-4" />
-                  <h3 className="text-sm font-semibold">声音</h3>
+                  <h3 className="text-sm font-semibold">{t("characterUi.sound")}</h3>
                   <SegmentedPill
                     className="ml-auto"
                     segments={[
@@ -566,13 +578,16 @@ export function CharacterDetailDialog({
                           ) : (
                             <Upload />
                           ),
-                        label: media.uploading === "voice" ? "上传中" : "上传",
+                        label:
+                          media.uploading === "voice"
+                            ? t("characterUi.uploading")
+                            : t("characterUi.upload"),
                         disabled: media.uploading === "voice",
                         onClick: () => media.pickFile("audio", "voice"),
                       },
                       {
                         icon: <FolderOpen />,
-                        label: "绑定已有",
+                        label: t("characterUi.bindExisting"),
                         onClick: () => media.openLibrary("audio", "voice"),
                       },
                     ]}
@@ -593,7 +608,7 @@ export function CharacterDetailDialog({
                         />
                       ) : (
                         <p className="text-muted-foreground flex h-12 items-center px-5 text-sm">
-                          还没有声音
+                          {t("characterUi.noVoice")}
                         </p>
                       )}
                     </div>
@@ -601,8 +616,8 @@ export function CharacterDetailDialog({
                       <Button
                         variant="ghost"
                         size="icon-xs"
-                        aria-label="删除音色"
-                        title="删除音色"
+                        aria-label={t("characterUi.deleteVoice")}
+                        title={t("characterUi.deleteVoice")}
                         onClick={openVoiceDelete}
                       >
                         <Trash2 />
@@ -619,7 +634,7 @@ export function CharacterDetailDialog({
                 {/* 生成新声音：输入框和底栏是一整块，模型和生成按钮收在底部 */}
                 <div className="flex flex-col gap-2">
                   <label className={LABEL} htmlFor={`${id}-voice-prompt`}>
-                    AI 生成
+                    {t("characterUi.generateAI")}
                   </label>
                   <div className="bg-chrome ring-chrome-border focus-within:ring-ring/50 flex flex-col rounded-2xl ring-1 transition-shadow duration-150 [corner-shape:squircle]">
                     <Textarea
@@ -627,7 +642,7 @@ export function CharacterDetailDialog({
                       value={character.voicePrompt ?? ""}
                       maxLength={MAX_TEXT}
                       disabled={generating}
-                      placeholder="音色描述加一句试音台词，例如：年轻女声，偏低，语速慢，句尾轻：“我回来了。”"
+                      placeholder={t("characterUi.voicePrompt")}
                       className="max-h-36 min-h-16 resize-none overflow-y-auto border-0 bg-transparent px-4 pt-3 pb-1 shadow-none focus-visible:ring-0 disabled:bg-transparent dark:bg-transparent dark:disabled:bg-transparent"
                       onChange={(event) =>
                         updateNodeData(id, {
@@ -641,7 +656,9 @@ export function CharacterDetailDialog({
                         model={voiceGen.options.find((item) => item.id === voiceGen.model?.key)}
                         onModelChange={voiceGen.selectModel}
                         placeholder={
-                          voiceGen.modelsStatus === "loading" ? "加载中…" : "没有音频模型"
+                          voiceGen.modelsStatus === "loading"
+                            ? t("characterUi.loading")
+                            : t("characterUi.noAudioModel")
                         }
                         disabled={generating || voiceGen.options.length === 0}
                         className={cn(PANEL_CHIP_CLASS, "mr-auto")}
@@ -654,8 +671,10 @@ export function CharacterDetailDialog({
                         >
                           <Loader2 className="animate-spin" />
                           {voiceGen.task.phase === "generating" && voiceGen.task.progress !== null
-                            ? `${voiceGen.task.progress}% · 取消`
-                            : "取消"}
+                            ? t("characterUi.cancelProgress", {
+                                progress: voiceGen.task.progress,
+                              })
+                            : t("characterUi.cancel")}
                         </Button>
                       ) : (
                         <Button
@@ -668,15 +687,17 @@ export function CharacterDetailDialog({
                           }
                           title={
                             voiceGen.unavailable ??
-                            (data.voiceAfterImage?.length ? "出图后会接着生成音色" : undefined)
+                            (data.voiceAfterImage?.length
+                              ? t("characterUi.voiceAfterImage")
+                              : undefined)
                           }
                           onClick={() => void voiceGen.submit(character.voicePrompt ?? "")}
                         >
                           {voiceGen.task.phase === "failed"
-                            ? "重试"
+                            ? t("characterUi.retry")
                             : character.voice
-                              ? "重新生成"
-                              : "生成声音"}
+                              ? t("characterUi.regenerate")
+                              : t("characterUi.generateVoice")}
                         </Button>
                       )}
                     </div>
@@ -697,7 +718,7 @@ export function CharacterDetailDialog({
           items={zoomItems}
           target={open ? zoom : null}
           onActiveChange={(next) => setZoom({ id: next, origin: null })}
-          countLabel="形象图"
+          countLabel={t("characterUi.appearance")}
           onClose={() => setZoom(null)}
         />
         {/* 放在详情弹框里面：嵌套弹框才能共用焦点与 Esc 的层级，Esc 先关选素材这层 */}
@@ -715,7 +736,7 @@ export function CharacterDetailDialog({
         <AssetDeleteDialog
           open={deleteVoiceTarget !== null}
           assetId={deleteVoiceTarget?.assetId ?? ""}
-          voiceName={deleteVoiceTarget?.name ?? "音色"}
+          voiceName={deleteVoiceTarget?.name ?? t("characterUi.voice")}
           onClose={() => setDeleteVoiceTarget(null)}
         />
       </DialogContent>

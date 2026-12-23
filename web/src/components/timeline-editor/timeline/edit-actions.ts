@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 import {
   IMAGE_DEFAULT_MS,
   MIN_CLIP_MS,
@@ -37,11 +39,22 @@ export function targetClipId(
 }
 
 /** 拆分和裁剪前的检查：占位和失效的段不能动；文字没有素材，不检查 */
-function editableMedia(clip: EditorClip, resolve: Resolver, verb: string): EditError | null {
+function editableMedia(
+  clip: EditorClip,
+  resolve: Resolver,
+  action: "split" | "trim",
+): EditError | null {
   if (clip.type === "text") return null;
   const { state } = resolve(clip);
-  if (state === "placeholder") return { error: `待采用的片段不能${verb}` };
-  if (state === "broken") return { error: "素材已失效，请先换版本或删掉" };
+  if (state === "placeholder") {
+    return {
+      error:
+        action === "split"
+          ? i18n.t("timeline:errors.placeholderNoSplit")
+          : i18n.t("timeline:errors.placeholderNoTrim"),
+    };
+  }
+  if (state === "broken") return { error: i18n.t("timeline:errors.mediaBroken") };
   return null;
 }
 
@@ -54,8 +67,8 @@ export function splitCommand(
   makeId: () => string = newId,
 ): { timeline: EditorTimeline; selectId: string } | EditError {
   const id = targetClipId(timeline, selectedId, playheadMs);
-  if (!id) return { error: "先选中一段，或把播放头放到主轨的片段上" };
-  const blocked = editableMedia(findClip(timeline, id)!.clip, resolve, "拆分");
+  if (!id) return { error: i18n.t("timeline:errors.selectClipOrMainPlayhead") };
+  const blocked = editableMedia(findClip(timeline, id)!.clip, resolve, "split");
   return blocked ?? splitAt(timeline, id, playheadMs, makeId);
 }
 
@@ -68,8 +81,8 @@ export function trimCommand(
   side: "left" | "right",
 ): { timeline: EditorTimeline; playhead: number } | EditError {
   const id = targetClipId(timeline, selectedId, playheadMs);
-  if (!id) return { error: "先选中一段，或把播放头放到主轨的片段上" };
-  const blocked = editableMedia(findClip(timeline, id)!.clip, resolve, "裁剪");
+  if (!id) return { error: i18n.t("timeline:errors.selectClipOrMainPlayhead") };
+  const blocked = editableMedia(findClip(timeline, id)!.clip, resolve, "trim");
   return blocked ?? trimToPlayhead(timeline, id, playheadMs, side);
 }
 
@@ -79,8 +92,8 @@ function editable(
   id: string | null,
 ): { found: NonNullable<ReturnType<typeof findClip>> } | EditError {
   const found = id ? findClip(timeline, id) : null;
-  if (!found) return { error: "先选中一段" };
-  if (found.track.locked) return { error: "这条轨已锁定" };
+  if (!found) return { error: i18n.t("timeline:errors.selectClip") };
+  if (found.track.locked) return { error: i18n.t("timeline:errors.trackLocked") };
   return { found };
 }
 
@@ -108,8 +121,9 @@ export function removeSelection(
   const changed = timeline.tracks.filter(
     (track, index) => tracks[index].clips.length !== track.clips.length,
   );
-  if (!changed.length) return { error: "先选中一段" };
-  if (changed.some((track) => track.locked)) return { error: "这条轨已锁定" };
+  if (!changed.length) return { error: i18n.t("timeline:errors.selectClip") };
+  if (changed.some((track) => track.locked))
+    return { error: i18n.t("timeline:errors.trackLocked") };
   return { timeline: normalize({ ...timeline, tracks }) };
 }
 
@@ -136,9 +150,9 @@ export function restoreCommand(
   const target = editable(timeline, id);
   if ("error" in target) return target;
   const { clip, track } = target.found;
-  if (clip.type === "text") return { error: "文字片段没有原长" };
+  if (clip.type === "text") return { error: i18n.t("timeline:errors.textNoOriginalLength") };
   const media = resolve(clip);
-  if (media.state !== "ready") return { error: "素材不可用，不能恢复原长" };
+  if (media.state !== "ready") return { error: i18n.t("timeline:errors.mediaUnavailableRestore") };
   const full = clip.type === "image" ? IMAGE_DEFAULT_MS : media.durationMs;
   const room = track.kind === "main" ? Infinity : neighborsOf(track, clip).nextStart - clip.startMs;
   const len = Math.max(MIN_CLIP_MS, Math.min(full, room));
@@ -153,10 +167,12 @@ export function addSubtitle(
   makeId: () => string = newId,
 ): { timeline: EditorTimeline; selectId: string } | EditError {
   const track = timeline.tracks.find((item) => item.id === trackId);
-  if (!track) return { error: "找不到这条轨" };
-  if (track.locked) return { error: "这条轨已锁定" };
+  if (!track) return { error: i18n.t("timeline:errors.trackNotFound") };
+  if (track.locked) return { error: i18n.t("timeline:errors.trackLocked") };
   const start = Math.max(0, Math.round(playheadMs));
-  if (overlapsAt(track, start, MIN_CLIP_MS)) return { error: "播放头处已有字幕" };
+  if (overlapsAt(track, start, MIN_CLIP_MS)) {
+    return { error: i18n.t("timeline:errors.subtitleAtPlayhead") };
+  }
   const next = track.clips.filter((clip) => clip.startMs > start).map((clip) => clip.startMs);
   const clip = textClip(start, makeId);
   const len = Math.min(TEXT_DEFAULT_MS, Math.min(...next, Infinity) - start);
@@ -171,8 +187,8 @@ export function replaceTrackClips(
   clips: readonly EditorClip[],
 ): EditorTimeline | EditError {
   const track = timeline.tracks.find((item) => item.id === trackId);
-  if (!track) return { error: "找不到这条轨" };
-  if (track.locked) return { error: "这条轨已锁定" };
+  if (!track) return { error: i18n.t("timeline:errors.trackNotFound") };
+  if (track.locked) return { error: i18n.t("timeline:errors.trackLocked") };
   return normalize({
     ...timeline,
     tracks: timeline.tracks.map((item) =>

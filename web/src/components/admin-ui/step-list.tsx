@@ -1,4 +1,5 @@
 import type { ComponentProps } from "react";
+import { useTranslation } from "react-i18next";
 import {
   CircleCheck,
   CircleDashed,
@@ -13,17 +14,15 @@ import { cn } from "@/lib/utils";
 /** 步骤状态：进行中、通过、提示（通过但有需要留意的）、失败、按配置跳过、因前面失败没执行 */
 type StepStatus = "running" | "ok" | "warn" | "failed" | "skipped" | "notrun";
 
-const STEP_ICON: Record<
-  StepStatus,
-  { icon: typeof CircleCheck; className: string; label: string }
-> = {
-  running: { icon: Loader2, className: "animate-spin text-muted-foreground", label: "进行中" },
-  ok: { icon: CircleCheck, className: "text-emerald-600 dark:text-emerald-400", label: "通过" },
-  warn: { icon: TriangleAlert, className: "text-amber-600 dark:text-amber-400", label: "提示" },
-  failed: { icon: CircleX, className: "text-red-600 dark:text-red-400", label: "失败" },
-  skipped: { icon: MinusCircle, className: "text-muted-foreground", label: "已跳过" },
-  notrun: { icon: CircleDashed, className: "text-muted-foreground/60", label: "未执行" },
-};
+const STEP_ICON: Record<StepStatus, { icon: typeof CircleCheck; className: string; key: string }> =
+  {
+    running: { icon: Loader2, className: "animate-spin text-muted-foreground", key: "running" },
+    ok: { icon: CircleCheck, className: "text-emerald-600 dark:text-emerald-400", key: "ok" },
+    warn: { icon: TriangleAlert, className: "text-amber-600 dark:text-amber-400", key: "warn" },
+    failed: { icon: CircleX, className: "text-red-600 dark:text-red-400", key: "failed" },
+    skipped: { icon: MinusCircle, className: "text-muted-foreground", key: "skipped" },
+    notrun: { icon: CircleDashed, className: "text-muted-foreground/60", key: "notrun" },
+  };
 
 /**
  * 分步结果列表（测试连接、预检）：图标加文字表达状态，不只靠颜色。
@@ -60,7 +59,9 @@ function StepListItem({
 
 /** 状态图标；读屏读出状态文字 */
 function StepListIcon({ status, className }: { status: StepStatus; className?: string }) {
-  const { icon: Icon, className: tone, label } = STEP_ICON[status];
+  const { t } = useTranslation("admin");
+  const { icon: Icon, className: tone, key } = STEP_ICON[status];
+  const label = t(`steps.${key}`);
   return (
     <span data-slot="step-list-icon" role="img" aria-label={label} className="inline-flex">
       <Icon className={cn("size-4 shrink-0", tone, className)} />

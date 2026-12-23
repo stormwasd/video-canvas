@@ -1,5 +1,7 @@
 import { useMemo } from "react";
 import NumberFlow from "@number-flow/react";
+import i18n from "i18next";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import {
   Keyboard,
@@ -27,6 +29,7 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { LanguageSubmenu } from "@/components/language-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ProjectCreditUsagePill } from "@/components/project-credit-usage";
 import { UserAvatar } from "@/components/user-avatar";
@@ -42,13 +45,8 @@ import { logout } from "@/utils/storage/session";
 import { getRole, getToken } from "@/utils/storage/token";
 import { getCurrentUserId } from "@/utils/storage/user-id";
 
-const WS_TEXT: Record<ConnectionState, string> = {
-  idle: "实时进度未连接",
-  connecting: "正在连接实时进度",
-  connected: "实时进度已连接",
-  reconnecting: "实时进度已断开，正在重连",
-  closed: "实时进度已断开",
-};
+/** 实时进度连接状态的说明，key 在 common:ws 下 */
+const wsText = (connection: ConnectionState) => i18n.t(`common:ws.${connection}`);
 
 /**
  * 从登录令牌里读出用户名，读不出就返回 null（令牌是不透明串时）。
@@ -83,7 +81,7 @@ function CreditsFace({ showPendingDot, personal }: { showPendingDot: boolean; pe
     <>
       {!personal && (
         <span
-          title={WS_TEXT[connection]}
+          title={wsText(connection)}
           className={cn(
             "size-1.5 rounded-full",
             down
@@ -105,7 +103,7 @@ function CreditsFace({ showPendingDot, personal }: { showPendingDot: boolean; pe
       )}
       {showPendingDot ? (
         <span
-          title="有一笔待支付的充值订单"
+          title={i18n.t("common:credits.pendingOrder")}
           className="bg-status-warning border-background absolute -top-0.5 -right-0.5 size-2.5 rounded-full border-2"
         />
       ) : null}
@@ -128,14 +126,17 @@ export function CreditsMenu({ personal = false }: { personal?: boolean }) {
   const refresh = useCreditsStore((state) => state.refresh);
   const connection = useWsStore((state) => state.connection);
   const down = connection === "reconnecting" || connection === "closed";
-  const label = personal ? "我的积分" : "积分";
-  const connectionLabel = personal ? "" : `，${WS_TEXT[connection]}`;
+  const { t } = useTranslation();
+  const label = personal ? t("credits.mine") : t("credits.label");
+  /** 读屏文案：画布内的积分按钮还要带上实时进度的连接状态 */
+  const withConnection = (text: string) =>
+    personal ? text : t("credits.withConnection", { text, connection: wsText(connection) });
   const buttonClass = cn(CREDITS_BUTTON_CLASS, personal && "max-sm:gap-1 max-sm:px-2");
 
   if (payEnabled) {
     return (
       <ChromeButton
-        aria-label={`${label}，点击进入积分商城${connectionLabel}`}
+        aria-label={withConnection(t("credits.openStore", { label }))}
         className={buttonClass}
         onClick={() => openPaymentStore()}
       >
@@ -148,7 +149,7 @@ export function CreditsMenu({ personal = false }: { personal?: boolean }) {
     <Popover onOpenChange={(open) => open && void refresh()}>
       <PopoverTrigger
         render={
-          <ChromeButton aria-label={`${label}${connectionLabel}`} className={buttonClass}>
+          <ChromeButton aria-label={withConnection(label)} className={buttonClass}>
             <CreditsFace showPendingDot={false} personal={personal} />
           </ChromeButton>
         }
@@ -158,12 +159,12 @@ export function CreditsMenu({ personal = false }: { personal?: boolean }) {
           <span className="font-mono text-2xl font-semibold tabular-nums">
             {credits ? <NumberFlow value={credits.available} /> : "—"}
           </span>
-          <span className="text-muted-foreground text-xs">可用积分</span>
+          <span className="text-muted-foreground text-xs">{t("credits.available")}</span>
         </div>
         <dl className="border-border grid grid-cols-[1fr_auto] gap-y-2 border-t px-4 py-3 text-xs">
-          <dt className="text-muted-foreground">总余额</dt>
+          <dt className="text-muted-foreground">{t("credits.balance")}</dt>
           <dd className="font-mono tabular-nums">{credits?.balance ?? "—"}</dd>
-          <dt className="text-muted-foreground">生成中冻结</dt>
+          <dt className="text-muted-foreground">{t("credits.frozen")}</dt>
           <dd className="font-mono tabular-nums">{credits?.frozen ?? "—"}</dd>
         </dl>
         {!personal && (
@@ -173,7 +174,7 @@ export function CreditsMenu({ personal = false }: { personal?: boolean }) {
               down ? "text-status-warning" : "text-muted-foreground",
             )}
           >
-            {WS_TEXT[connection]}
+            {wsText(connection)}
           </p>
         )}
       </PopoverContent>
@@ -206,6 +207,7 @@ export function CanvasAccountToolbar({
   usageRoom?: string;
   usageCollaborationRole?: "owner" | "editor";
 }) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const tokenUsername = useUsername();
   const me = useMeStore((state) => state.me);
@@ -216,20 +218,20 @@ export function CanvasAccountToolbar({
     <div data-canvas-account-toolbar className="contents">
       <ChromePill>
         <DropdownMenu modal={false}>
-          <ChromeTooltip label="更多" side="bottom">
-            <DropdownMenuTrigger render={<ChromeButton aria-label="更多" />}>
+          <ChromeTooltip label={t("actions.more")} side="bottom">
+            <DropdownMenuTrigger render={<ChromeButton aria-label={t("actions.more")} />}>
               <MoreHorizontal />
             </DropdownMenuTrigger>
           </ChromeTooltip>
           <DropdownMenuContent align="end" sideOffset={10} className="w-56">
             <DropdownMenuItem onClick={onOpenSettings}>
               <Settings />
-              画布设置
+              {t("account.canvasSettings")}
             </DropdownMenuItem>
             {onOpenShortcuts && (
               <DropdownMenuItem onClick={onOpenShortcuts}>
                 <Keyboard />
-                快捷键
+                {t("account.shortcuts")}
                 <DropdownMenuShortcut>?</DropdownMenuShortcut>
               </DropdownMenuItem>
             )}
@@ -256,13 +258,13 @@ export function CanvasAccountToolbar({
         )}
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger
-            render={<ChromeButton aria-label="账户" className="size-9 min-w-9 px-0" />}
+            render={<ChromeButton aria-label={t("account.menu")} className="size-9 min-w-9 px-0" />}
           >
             {me ? (
               <UserAvatar userId={me.id} name={username ?? ""} src={me.avatarUrl} size={32} />
             ) : (
               <span className="bg-muted-foreground grid size-8 place-items-center rounded-full text-sm font-semibold text-white uppercase">
-                {username?.slice(0, 1) ?? "我"}
+                {username?.slice(0, 1) ?? t("account.fallbackInitial")}
               </span>
             )}
           </DropdownMenuTrigger>
@@ -274,18 +276,19 @@ export function CanvasAccountToolbar({
             )}
             <DropdownMenuItem onClick={() => navigate("/profile")}>
               <User />
-              个人中心
+              {t("account.profile")}
             </DropdownMenuItem>
             {showAdmin && (
               <DropdownMenuItem onClick={() => navigate("/admin/ai")}>
                 <ShieldCheck />
-                管理后台
+                {t("account.adminConsole")}
               </DropdownMenuItem>
             )}
+            <LanguageSubmenu />
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onClick={logout}>
               <LogOut />
-              退出登录
+              {t("account.logout")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

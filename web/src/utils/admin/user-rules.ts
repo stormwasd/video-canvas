@@ -1,3 +1,6 @@
+import i18n from "i18next";
+import { formatDate } from "@/i18n/format";
+
 import type { AdminRole } from "@/api/admin/ai/type";
 import type {
   CreditMode,
@@ -15,9 +18,15 @@ import type {
 
 /** 角色显示名 */
 export const USER_ROLE_LABEL: Record<UserRole, string> = {
-  user: "普通用户",
-  admin: "管理员",
-  super_admin: "超级管理员",
+  get user() {
+    return i18n.t("admin:userManagement.regular");
+  },
+  get admin() {
+    return i18n.t("admin:userManagement.admin");
+  },
+  get super_admin() {
+    return i18n.t("admin:userManagement.superAdmin");
+  },
 };
 
 /** 角色 Tag 的语气：普通默认、管理员 info、超级管理员 warning */
@@ -29,28 +38,56 @@ export const USER_ROLE_TONE: Record<UserRole, "neutral" | "info" | "warning"> = 
 
 /** 账号状态显示名 */
 export const USER_STATUS_LABEL: Record<UserStatus, string> = {
-  active: "正常",
-  disabled: "已停用",
+  get active() {
+    return i18n.t("admin:userManagement.active");
+  },
+  get disabled() {
+    return i18n.t("admin:userManagement.disabled");
+  },
 };
 
 /** 积分流水类型显示名 */
 export const LEDGER_TYPE_LABEL: Record<LedgerType, string> = {
-  initial: "赠送",
-  freeze: "冻结",
-  settle: "结算",
-  refund: "退款",
-  admin_adjust: "管理员调整",
-  recharge: "充值",
+  get initial() {
+    return i18n.t("admin:userManagement.gift");
+  },
+  get freeze() {
+    return i18n.t("admin:userManagement.frozen");
+  },
+  get settle() {
+    return i18n.t("admin:userManagement.settle");
+  },
+  get refund() {
+    return i18n.t("admin:userManagement.refund");
+  },
+  get admin_adjust() {
+    return i18n.t("admin:userManagement.adminAdjust");
+  },
+  get recharge() {
+    return i18n.t("admin:userManagement.recharge");
+  },
 };
 
 /** 管理员动作显示名（审计日志的 action） */
 export const AUDIT_ACTION_LABEL: Record<string, string> = {
-  "user.credit_adjust": "调整了积分",
-  "user.ban": "封禁了账号",
-  "user.unban": "启用了账号",
-  "user.role": "修改了角色",
-  "user.reset_password": "重置了密码",
-  "user.limit": "调整了并发上限",
+  get "user.credit_adjust"() {
+    return i18n.t("admin:userManagement.auditCredit");
+  },
+  get "user.ban"() {
+    return i18n.t("admin:userManagement.auditBan");
+  },
+  get "user.unban"() {
+    return i18n.t("admin:userManagement.auditUnban");
+  },
+  get "user.role"() {
+    return i18n.t("admin:userManagement.auditRole");
+  },
+  get "user.reset_password"() {
+    return i18n.t("admin:userManagement.auditReset");
+  },
+  get "user.limit"() {
+    return i18n.t("admin:userManagement.auditLimit");
+  },
 };
 
 /** 当前操作者：只需要 id 与管理端角色 */
@@ -71,15 +108,18 @@ export type UserAction = "ban" | "cancel" | "role" | "reset" | "credit" | "limit
  * @returns 给 ReasonTooltip 用的中文原因，或 null
  */
 export function denyReason(actor: Actor | null, target: Target, action: UserAction): string | null {
-  if (!actor) return "正在确认管理权限";
+  if (!actor) return i18n.t("admin:userManagement.checkingPermission");
   const self = actor.id === target.id;
   const superAdmin = actor.role === "super_admin";
-  if ((action === "role" || action === "reset") && !superAdmin) return "仅超级管理员可用";
+  if ((action === "role" || action === "reset") && !superAdmin)
+    return i18n.t("admin:userManagement.superAdminOnly");
   if (self && (action === "ban" || action === "cancel" || action === "role")) {
-    return "不能对自己执行此操作";
+    return i18n.t("admin:userManagement.cannotSelf");
   }
-  if (self && action === "credit" && !superAdmin) return "admin 不能给自己调整积分";
-  if (!self && !superAdmin && target.role !== "user") return "admin 不能操作管理员账号";
+  if (self && action === "credit" && !superAdmin)
+    return i18n.t("admin:userManagement.cannotCreditSelf");
+  if (!self && !superAdmin && target.role !== "user")
+    return i18n.t("admin:userManagement.cannotManageAdmin");
   return null;
 }
 
@@ -125,7 +165,11 @@ export function creditPreview(input: {
   if (mode === "set") return { after: amount, error: null, valid: true };
   if (mode === "add") return { after: available + amount, error: null, valid: amount > 0 };
   if (amount > available) {
-    return { after: available - amount, error: `最多可扣 ${available}`, valid: false };
+    return {
+      after: available - amount,
+      error: i18n.t("admin:userManagement.maxDeduct", { amount: available }),
+      valid: false,
+    };
   }
   return { after: available - amount, error: null, valid: amount > 0 };
 }
@@ -156,7 +200,7 @@ export function creditUndoRequest(
   return {
     mode: delta > 0 ? "sub" : "add",
     amount: Math.abs(delta),
-    note: `撤销：${note}`.slice(0, NOTE_MAX),
+    note: i18n.t("admin:userManagement.undoNote", { note }).slice(0, NOTE_MAX),
   };
 }
 
@@ -166,8 +210,8 @@ export function creditUndoRequest(
  */
 export function validateNote(note: string): string | null {
   const value = note.trim();
-  if (!value) return "请填写备注";
-  if (value.length > NOTE_MAX) return `备注最多 ${NOTE_MAX} 字`;
+  if (!value) return i18n.t("admin:userManagement.noteRequired");
+  if (value.length > NOTE_MAX) return i18n.t("admin:userManagement.noteTooLong", { max: NOTE_MAX });
   return null;
 }
 
@@ -264,7 +308,8 @@ export function batchPlan<T extends BatchUser>(
   const skipped: { user: T; reason: string }[] = [];
   for (const user of users) {
     let reason = denyReason(actor, user, kind === "credit" ? "credit" : "ban");
-    if (reason && actor && user.id === actor.id && kind !== "credit") reason = "不能封禁自己";
+    if (reason && actor && user.id === actor.id && kind !== "credit")
+      reason = i18n.t("admin:userManagement.cannotBanSelf");
     if (reason) {
       skipped.push({ user, reason });
       continue;
@@ -275,7 +320,12 @@ export function batchPlan<T extends BatchUser>(
     (already ? noop : run).push(user);
   }
   const reasons = [...new Set(skipped.map((item) => item.reason))];
-  const skipText = skipped.length ? `已跳过 ${skipped.length} 个：${reasons.join("；")}` : "";
+  const skipText = skipped.length
+    ? i18n.t("admin:userManagement.skipped", {
+        count: skipped.length,
+        reason: reasons.join(i18n.language === "en-US" ? "; " : "；"),
+      })
+    : "";
   return { run, skipped, noop, skipText };
 }
 
@@ -295,17 +345,17 @@ const DAY = 86_400_000;
  * @param now 当前时间（测试注入）
  */
 export function formatRelative(value: string | null | undefined, now: Date = new Date()): string {
-  if (!value) return "从未登录";
+  if (!value) return i18n.t("admin:userManagement.neverLoggedIn");
   const time = Date.parse(value);
   if (Number.isNaN(time)) return value;
   const date = new Date(time);
   const days = Math.round((startOfDay(now) - startOfDay(date)) / DAY);
-  if (days <= 0) return `今天 ${clock(date)}`;
-  if (days === 1) return `昨天 ${clock(date)}`;
-  if (days < 7) return `${days} 天前`;
-  if (days < 30) return `${Math.floor(days / 7)} 周前`;
-  if (days < 365) return `${Math.floor(days / 30)} 月前`;
-  return `${Math.floor(days / 365)} 年前`;
+  if (days <= 0) return i18n.t("admin:userManagement.today", { time: clock(date) });
+  if (days === 1) return i18n.t("admin:userManagement.yesterday", { time: clock(date) });
+  if (days < 7) return i18n.t("admin:userManagement.daysAgo", { count: days });
+  if (days < 30) return i18n.t("admin:userManagement.weeksAgo", { count: Math.floor(days / 7) });
+  if (days < 365) return i18n.t("admin:userManagement.monthsAgo", { count: Math.floor(days / 30) });
+  return i18n.t("admin:userManagement.yearsAgo", { count: Math.floor(days / 365) });
 }
 
 /**
@@ -330,8 +380,11 @@ export function formatMonthDay(value: string | null | undefined, now: Date = new
   const time = Date.parse(value);
   if (Number.isNaN(time)) return value;
   const d = new Date(time);
-  const md = `${d.getMonth() + 1}月${d.getDate()}日`;
-  return d.getFullYear() === now.getFullYear() ? md : `${d.getFullYear()}年${md}`;
+  return formatDate(d, i18n.language === "en-US" ? "en-US" : "zh-CN", {
+    month: "long",
+    day: "numeric",
+    ...(d.getFullYear() !== now.getFullYear() && { year: "numeric" }),
+  });
 }
 
 /**
@@ -340,7 +393,7 @@ export function formatMonthDay(value: string | null | undefined, now: Date = new
  * @param ua 原始 User-Agent
  */
 export function parseUserAgent(ua: string): string {
-  if (!ua) return "未知设备";
+  if (!ua) return i18n.t("admin:userManagement.unknownDevice");
   const browser = /Edg(e|A|iOS)?\//.test(ua)
     ? "Edge"
     : /OPR\/|Opera/.test(ua)
@@ -363,7 +416,7 @@ export function parseUserAgent(ua: string): string {
           : /Linux|X11/.test(ua)
             ? "Linux"
             : null;
-  if (!browser && !os) return "未知设备";
+  if (!browser && !os) return i18n.t("admin:userManagement.unknownDevice");
   return [browser, os].filter(Boolean).join(" · ");
 }
 
@@ -372,11 +425,14 @@ export function loginResultView(
   kind: "login" | "register" | "reset",
   result: "ok" | "badpw" | "blocked",
 ): { label: string; tone: "success" | "danger" | "info" } {
-  if (kind === "register") return { label: "注册", tone: "info" };
-  if (kind === "reset") return { label: "重置密码", tone: "info" };
-  if (result === "badpw") return { label: "密码错误", tone: "danger" };
-  if (result === "blocked") return { label: "账号已停用", tone: "danger" };
-  return { label: "成功", tone: "success" };
+  if (kind === "register") return { label: i18n.t("admin:userManagement.register"), tone: "info" };
+  if (kind === "reset")
+    return { label: i18n.t("admin:userManagement.resetPassword"), tone: "info" };
+  if (result === "badpw")
+    return { label: i18n.t("admin:userManagement.incorrectPassword"), tone: "danger" };
+  if (result === "blocked")
+    return { label: i18n.t("admin:userManagement.accountDisabled"), tone: "danger" };
+  return { label: i18n.t("admin:userManagement.success"), tone: "success" };
 }
 
 /** 生成任务状态的展示：文案、Tag 语气，以及是否进行中 */
@@ -387,15 +443,15 @@ export function taskStatusView(status: string): {
 } {
   switch (status) {
     case "succeeded":
-      return { label: "成功", tone: "success", running: false };
+      return { label: i18n.t("admin:userManagement.success"), tone: "success", running: false };
     case "failed":
-      return { label: "失败", tone: "danger", running: false };
+      return { label: i18n.t("admin:userManagement.failed"), tone: "danger", running: false };
     case "canceled":
-      return { label: "已取消", tone: "neutral", running: false };
+      return { label: i18n.t("admin:userManagement.canceled"), tone: "neutral", running: false };
     case "expired":
-      return { label: "已超时", tone: "danger", running: false };
+      return { label: i18n.t("admin:userManagement.expired"), tone: "danger", running: false };
     default:
-      return { label: "进行中", tone: "info", running: true };
+      return { label: i18n.t("admin:userManagement.running"), tone: "info", running: true };
   }
 }
 

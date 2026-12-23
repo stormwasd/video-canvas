@@ -6,11 +6,11 @@ import {
   Type,
   type LucideIcon,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { Segmented, SegmentedItem } from "@/components/admin-ui/segmented";
 import { Tag } from "@/components/admin-ui/tag";
 import { cn } from "@/lib/utils";
-import { MODEL_KIND_LABEL } from "@/utils/admin/model-body";
 
 /** 插件能声明的能力的展示顺序（设计稿：文本、图片、视频、音频）；agent 不走插件钩子，不在其中 */
 export const PLUGIN_KIND_ORDER = ["text", "image", "video", "audio"] as const;
@@ -40,18 +40,20 @@ export const KIND_STYLE: Record<string, { icon: LucideIcon; text: string; soft: 
 
 /** 能力标签：灰底标签，只有图标带一点颜色 */
 export function KindTag({ kind }: { kind: string }) {
+  const { t } = useTranslation("admin");
   const style = KIND_STYLE[kind];
   if (!style) return <Tag>{kind || "—"}</Tag>;
   return (
     <Tag className="text-foreground">
       <style.icon className={style.text} />
-      {MODEL_KIND_LABEL[kind] ?? kind}
+      {t(`screens.${kind as (typeof KIND_ORDER)[number]}`)}
     </Tag>
   );
 }
 
 /** 支持的能力的小图标排成一行（带浅色底），不支持的不显示；一个都没有时显示 —（插件表、渠道表、版本历史用） */
 export function KindIcons({ kinds }: { kinds: string[] }) {
+  const { t } = useTranslation("admin");
   const supported = PLUGIN_KIND_ORDER.filter((kind) => kinds.includes(kind));
   if (supported.length === 0) return <span className="text-muted-foreground text-xs">—</span>;
   return (
@@ -61,7 +63,7 @@ export function KindIcons({ kinds }: { kinds: string[] }) {
         return (
           <span
             key={kind}
-            title={MODEL_KIND_LABEL[kind]}
+            title={t(`screens.${kind as (typeof KIND_ORDER)[number]}`)}
             className={cn("grid size-6 place-items-center rounded-md", style.soft, style.text)}
           >
             <style.icon className="size-3.5" />
@@ -82,8 +84,9 @@ export function KindFilter({
   onChange: (kind: string) => void;
   slideId: string;
 }) {
+  const { t } = useTranslation("admin");
   return (
-    <Segmented aria-label="按能力筛选">
+    <Segmented aria-label={t("ai.filterByCapability")}>
       {["", ...PLUGIN_KIND_ORDER].map((kind) => (
         <SegmentedItem
           key={kind}
@@ -92,7 +95,7 @@ export function KindFilter({
           className="py-1"
           onClick={() => onChange(kind)}
         >
-          {kind ? MODEL_KIND_LABEL[kind] : "全部"}
+          {kind ? t(`screens.${kind as (typeof KIND_ORDER)[number]}`) : t("ai.all")}
         </SegmentedItem>
       ))}
     </Segmented>

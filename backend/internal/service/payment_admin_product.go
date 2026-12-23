@@ -27,17 +27,17 @@ func validateProduct(req *model.PaymentProductReq) (name, badge string, err erro
 	name, badge = strings.TrimSpace(req.Name), strings.TrimSpace(req.Badge)
 	switch {
 	case name == "" || utf8.RuneCountInString(name) > maxProductName:
-		return "", "", errcode.ErrInvalidParams.WithMsg("商品名称不能为空，且不超过 64 个字")
+		return "", "", errcode.ErrInvalidParams.WithText("errors.payment.product_name", "商品名称不能为空，且不超过 64 个字", nil)
 	case utf8.RuneCountInString(badge) > maxProductBadge:
-		return "", "", errcode.ErrInvalidParams.WithMsg("角标不超过 8 个字")
+		return "", "", errcode.ErrInvalidParams.WithText("errors.payment.product_badge", "角标不超过 8 个字", nil)
 	case req.PriceFen <= 0:
-		return "", "", errcode.ErrInvalidParams.WithMsg("售价必须大于 0")
+		return "", "", errcode.ErrInvalidParams.WithText("errors.payment.product_price", "售价必须大于 0", nil)
 	case req.BaseCredits <= 0:
-		return "", "", errcode.ErrInvalidParams.WithMsg("基础积分必须大于 0")
+		return "", "", errcode.ErrInvalidParams.WithText("errors.payment.product_base_credits", "基础积分必须大于 0", nil)
 	case req.BonusCredits < 0:
-		return "", "", errcode.ErrInvalidParams.WithMsg("赠送积分不能为负")
+		return "", "", errcode.ErrInvalidParams.WithText("errors.payment.product_bonus_credits", "赠送积分不能为负", nil)
 	case req.BaseCredits+req.BonusCredits > maxProductCredits:
-		return "", "", errcode.ErrInvalidParams.WithMsg("基础积分与赠送积分之和过大")
+		return "", "", errcode.ErrInvalidParams.WithText("errors.payment.product_total_credits", "基础积分与赠送积分之和过大", nil)
 	}
 	return name, badge, nil
 }
@@ -104,7 +104,7 @@ func (s *PaymentAdminService) DeleteProduct(ctx context.Context, actorID, id uin
 func (s *PaymentAdminService) SortProducts(ctx context.Context, actorID uint64, ids []uint64) error {
 	if err := s.products.SetProductSort(ctx, ids); err != nil {
 		if errors.Is(err, repository.ErrOrderMismatch) {
-			return errcode.ErrInvalidParams.WithMsg("排序列表必须恰好包含全部商品，且不能重复")
+			return errcode.ErrInvalidParams.WithText("errors.payment.product_sort", "排序列表必须恰好包含全部商品，且不能重复", nil)
 		}
 		return err
 	}

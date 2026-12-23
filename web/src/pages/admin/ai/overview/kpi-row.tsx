@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Boxes, CircleCheck, Clapperboard, RadioTower } from "lucide-react";
 
 import type { AdminStats, AdminStatsDays } from "@/api/admin/ai/type";
@@ -85,6 +86,7 @@ export function KpiRow({
   onOpenModels: () => void;
   onOpenChannels: () => void;
 }) {
+  const { t } = useTranslation("admin");
   const statsFailed = statsStatus === "error";
   const daily = stats?.daily ?? [];
   const { today, yesterday } = todayAndYesterday(daily);
@@ -99,16 +101,19 @@ export function KpiRow({
     pending: pendingModels,
   });
   const channelHint: { tone: HintTone; text: string } = !channelTotal
-    ? { tone: "neutral", text: "还没有渠道" }
+    ? { tone: "neutral", text: t("screens.noChannels") }
     : noKeyChannels
-      ? { tone: "warning", text: `${noKeyChannels} 个未设 Key` }
+      ? { tone: "warning", text: t("screens.noKeyCount", { count: noKeyChannels }) }
       : channelTotal - usableChannels
-        ? { tone: "neutral", text: `${channelTotal - usableChannels} 个不可用` }
-        : { tone: "neutral", text: "全部可用" };
+        ? {
+            tone: "neutral",
+            text: t("screens.unavailableCount", { count: channelTotal - usableChannels }),
+          }
+        : { tone: "neutral", text: t("screens.allAvailable") };
 
   return (
     <section
-      aria-label="关键指标"
+      aria-label={t("screens.keyMetrics")}
       className="grid grid-cols-2 gap-1 p-2 @[43rem]/overview:grid-cols-4"
     >
       <Reveal index={1}>
@@ -119,13 +124,15 @@ export function KpiRow({
             <>
               <StatCardLabel>
                 <Clapperboard />
-                今日任务
+                {t("screens.todayTasks")}
               </StatCardLabel>
               <StatCardValue className={VALUE}>
                 {statsFailed ? dash : <AnimatedNumber value={today} />}
               </StatCardValue>
               <StatCardHint>
-                {statsFailed ? "统计加载失败" : `昨日 ${yesterday.toLocaleString()}`}
+                {statsFailed
+                  ? t("screens.statsFailed")
+                  : t("screens.yesterday", { count: yesterday })}
               </StatCardHint>
             </>
           )}
@@ -140,7 +147,7 @@ export function KpiRow({
             <>
               <StatCardLabel>
                 <CircleCheck />
-                成功率 · 近 {days} 天
+                {t("screens.successRateDays", { days })}
               </StatCardLabel>
               <StatCardValue className={VALUE}>
                 {statsFailed || rate === null ? (
@@ -157,10 +164,10 @@ export function KpiRow({
               </StatCardValue>
               <StatCardHint>
                 {statsFailed
-                  ? "统计加载失败"
+                  ? t("screens.statsFailed")
                   : rate === null
-                    ? "还没有已结束的任务"
-                    : `失败 ${failed.toLocaleString()} 次`}
+                    ? t("screens.noFinished")
+                    : t("screens.failedCount", { count: failed })}
               </StatCardHint>
             </>
           )}
@@ -175,7 +182,7 @@ export function KpiRow({
             <>
               <StatCardLabel>
                 <Boxes />
-                在线模型
+                {t("screens.modelsOnline")}
               </StatCardLabel>
               <StatCardValue className={VALUE}>
                 <AnimatedNumber value={online} />
@@ -195,7 +202,7 @@ export function KpiRow({
             <>
               <StatCardLabel>
                 <RadioTower />
-                可用渠道
+                {t("screens.channelsAvailable")}
               </StatCardLabel>
               <StatCardValue className={VALUE}>
                 <AnimatedNumber value={usableChannels} />
