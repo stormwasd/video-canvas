@@ -116,6 +116,32 @@ describe("drama sequential tail-frame batch (顺序串行自动接尾帧)", () =
     });
   });
 
+  test("运行中动态向队列末尾追加下一段时，自动接续执行并更新 total", async () => {
+    const queue = [mkSeg("s6", 5)];
+    const events: string[] = [];
+    const totals: number[] = [];
+    const ac = new AbortController();
+
+    const res = await runSequentialTailBatch({
+      items: queue,
+      signal: ac.signal,
+      onProgress: (p) => totals.push(p.total),
+      submitOne: async (item) => {
+        events.push(`submit:${item.id}`);
+        if (item.id === "s6") queue.push(mkSeg("s7", 6));
+        return { ok: true, taskIds: [`t_${item.id}`] };
+      },
+      waitForTask: async (item) => {
+        events.push(`done:${item.id}`);
+        return "succeeded";
+      },
+    });
+
+    expect(res).toEqual({ succeeded: 2, failed: 0, canceled: false });
+    expect(events).toEqual(["submit:s6", "done:s6", "submit:s7", "done:s7"]);
+    expect(totals[totals.length - 1]).toBe(2);
+  });
+
   test("resolveSegmentTaskOutcome 同时兼容数字 id 和 hex task_ref 且要求视频素材就绪", () => {
     const seg = {
       id: "s1",

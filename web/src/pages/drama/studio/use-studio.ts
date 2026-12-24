@@ -351,17 +351,23 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
   const [tailCacheTick, setTailCacheTick] = useState(0);
   const [sequentialBatch, setSequentialBatch] = useState<SequentialBatchProgress | null>(null);
   const seqBatchAbortRef = useRef<AbortController | null>(null);
+  const seqQueueRef = useRef<Array<{ id: string; seq: number; useSource: boolean }>>([]);
+  const seqQueuedIdsRef = useRef<Set<string>>(new Set());
   useEffect(() => {
     return () => {
       seqBatchAbortRef.current?.abort();
       seqBatchAbortRef.current = null;
+      seqQueueRef.current = [];
+      seqQueuedIdsRef.current.clear();
     };
   }, [dramaId, no]);
   const cancelSequentialBatch = useCallback(() => {
     seqBatchAbortRef.current?.abort();
     seqBatchAbortRef.current = null;
+    seqQueueRef.current = [];
+    seqQueuedIdsRef.current.clear();
     setSequentialBatch(null);
-    toast.info("已停止顺序串行批量生成（当前已提交的任务会继续完成）");
+    toast.info("已停止顺序串行队列（当前已提交的任务会继续完成）");
   }, []);
   const tailFrame = useMemo<TailFrameCandidate>(
     () => {
@@ -681,6 +687,167 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
     [adapt, format, latestOf, promptView],
   );
 
+  /**
+   * 统一顺序串行接尾帧队列（单段「等上一段出片后自动提交」与批量「顺序串行生成」共用）：
+   * - 若队列已在运行，直接把新片段追加到末尾，避免手快连点第 5 → 6 → 7 段时后一段吃到旧尾帧；
+   * - 每段提交前若同场景上一段仍在运行，会先自动等待其出片并重读最新采用结果再抽尾帧。
+   */
+  const enqueueSequentialItems = useCallback(
+    async (
+      entries: readonly { segment: Segment; useSource: boolean }[],
+      fallbackAssets?: RefAsset[],
+    ) => {
+      if (entries.length === 0) return;
+      const freshEntries = entries.filter((e) => !seqQueuedIdsRef.current.has(e.segment.id));
+      if (freshEntries.length === 0) {
+        toast.info(`第 ${entries[0].segment.seq + 1} 段已在串行接尾帧队列中，无需重复添加`);
+        return;
+      }
+
+      if (seqBatchAbortRef.current) {
+        for (const e of freshEntries) {
+          seqQueueRef.current.push({ id: e.segment.id, seq: e.segment.seq, useSource: e.useSource });
+          seqQueuedIdsRef.current.add(e.segment.id);
+        }
+        setSequentialBatch((prev) => (prev ? { ...prev, total: seqQueueRef.current.length } : prev));
+        const nos = freshEntries.map((e) => `第${e.segment.seq + 1}段`).join("、");
+        toast.success(`已加入串行队列：${nos}将在上一段出片后自动接最新尾帧生成`);
+        return;
+      }
+
+      const queue: Array<{ id: string; seq: number; useSource: boolean }> = freshEntries.map(
+        (e) => ({ id: e.segment.id, seq: e.segment.seq, useSource: e.useSource }),
+      );
+      seqQueueRef.current = queue;
+      seqQueuedIdsRef.current = new Set(queue.map((q) => q.id));
+
+      const controller = new AbortController();
+      seqBatchAbortRef.current = controller;
+      if (queue.length === 1) {
+        toast.success(`已开启自动等待：第 ${queue[0].seq + 1} 段将在上一段出片后自动接最新尾帧提交`);
+      }
+      try {
+        const summary = await runSequentialTailBatch({
+          items: queue,
+          signal: controller.signal,
+          onProgress: (prog) => setSequentialBatch(prog),
+          waitForPrev: async (item, signal, onWaitingPrev) => {
+            if (prefs.tailFrameOff) return "ready";
+            const assetsNow = (await freshAssets()) ?? fallbackAssets ?? assets;
+            const liveItem = latestOf(item.id);
+            const sourcePrompt = liveItem?.prompt ?? "";
+            const listNow = useDramaSegmentsStore.getState().byEpisode[key] ?? NO_SEGMENTS;
+            const prevBusy = runningSameScenePrev(listNow, item.id, assetsNow, sourcePrompt);
+            if (!prevBusy) return "ready";
+            onWaitingPrev(prevBusy.prevNo);
+            const deadline = Date.now() + SEQ_WAIT_TIMEOUT_MS;
+            while (!signal.aborted && Date.now() < deadline) {
+              await new Promise<void>((resolve) => {
+                const timer = setTimeout(resolve, 5000);
+                signal.addEventListener(
+                  "abort",
+                  () => {
+                    clearTimeout(timer);
+                    resolve();
+                  },
+                  { once: true },
+                );
+              });
+              if (signal.aborted) return "canceled";
+              await reloadSegments(dramaId, no);
+              const refreshed = useDramaSegmentsStore.getState().byEpisode[key] ?? NO_SEGMENTS;
+              if (!runningSameScenePrev(refreshed, item.id, assetsNow, sourcePrompt)) {
+                return "ready";
+              }
+            }
+            return signal.aborted ? "canceled" : "ready";
+          },
+          submitOne: async (item) => {
+            const assetsNow = (await freshAssets()) ?? fallbackAssets ?? assets;
+            const live = latestOf(item.id);
+            if (!live) return { ok: false as const };
+            const submitPrompt = item.useSource
+              ? live.prompt
+              : format === "seedance" || promptView === "source"
+                ? live.prompt
+                : submitTextFor(live, format, "adapted");
+            markSubmitting(item.id, true);
+            try {
+              const res = await submitVideo({ ...live, prompt: submitPrompt }, assetsNow);
+              if (!res.ok) {
+                toast.error(`第 ${item.seq + 1} 段提交失败：${res.message}`, {
+                  id: `studio-submit:${res.message}`,
+                });
+                return { ok: false as const };
+              }
+              void reloadSegments(dramaId, no);
+              return { ok: true as const, taskIds: res.taskIds };
+            } finally {
+              markSubmitting(item.id, false);
+            }
+          },
+          waitForTask: async (item, taskIds, signal) => {
+            const deadline = Date.now() + SEQ_WAIT_TIMEOUT_MS;
+            while (!signal.aborted && Date.now() < deadline) {
+              const currentSeg = (useDramaSegmentsStore.getState().byEpisode[key] ?? []).find(
+                (seg) => seg.id === item.id,
+              );
+              const outcome = resolveSegmentTaskOutcome(currentSeg, taskIds);
+              if (outcome) {
+                // 终态后再拉一次最新分镜快照，确保后端自动采用的 chosenTaskId 已落入本地 store
+                if (outcome === "succeeded") await reloadSegments(dramaId, no);
+                return outcome;
+              }
+              await new Promise<void>((resolve) => {
+                const timer = setTimeout(resolve, 5000);
+                signal.addEventListener(
+                  "abort",
+                  () => {
+                    clearTimeout(timer);
+                    resolve();
+                  },
+                  { once: true },
+                );
+              });
+              if (signal.aborted) return "canceled";
+              await reloadSegments(dramaId, no);
+            }
+            return signal.aborted ? "canceled" : "failed";
+          },
+        });
+        if (!summary.canceled) {
+          if (summary.failed === 0) {
+            toast.success(`顺序接尾帧完成：成功生成 ${summary.succeeded} 段`);
+          } else {
+            toast.info(
+              `顺序接尾帧结束：成功 ${summary.succeeded} 段，失败/跳过 ${summary.failed} 段`,
+            );
+          }
+        }
+      } finally {
+        if (seqBatchAbortRef.current === controller) {
+          seqBatchAbortRef.current = null;
+          seqQueueRef.current = [];
+          seqQueuedIdsRef.current.clear();
+        }
+        setSequentialBatch(null);
+      }
+    },
+    [
+      assets,
+      dramaId,
+      format,
+      freshAssets,
+      key,
+      latestOf,
+      markSubmitting,
+      no,
+      prefs.tailFrameOff,
+      promptView,
+      submitVideo,
+    ],
+  );
+
   const generate = useCallback<Studio["actions"]["generate"]>(
     async (segment, options) => {
       if (submitting.has(segment.id)) return;
@@ -718,16 +885,36 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
         if (!prefs.tailFrameOff && !options?.prevRunningConfirmed) {
           const liveList = useDramaSegmentsStore.getState().byEpisode[key] ?? segments;
           const sourcePrompt = (latestOf(segment.id) ?? segment).prompt;
-          const prevBusy = runningSameScenePrev(liveList, segment.id, latest, sourcePrompt);
+          const prevBusy = runningSameScenePrev(
+            liveList,
+            segment.id,
+            latest,
+            sourcePrompt,
+            seqQueuedIdsRef.current,
+          );
           if (prevBusy) {
-            const go = await confirm({
-              title: `第 ${prevBusy.prevNo} 段正在生成中`,
+            const picked = await chooseOption({
+              title: `第 ${prevBusy.prevNo} 段正在${prevBusy.queuedInClient ? "排队等待" : "生成中"}`,
               description: prevBusy.hasExistingVideo
-                ? `现在立即提交第 ${segment.seq + 1} 段，尾帧会提前写死为第 ${prevBusy.prevNo} 段的旧版本（入队后不会等新版出片再替换）。建议等第 ${prevBusy.prevNo} 段出片（会自动采用新版）后再点，或点右下角「批量生成分镜视频 → 顺序串行生成」。`
-                : `第 ${prevBusy.prevNo} 段尚未出片，现在提交第 ${segment.seq + 1} 段将无法带入第 ${prevBusy.prevNo} 段的尾帧。建议等第 ${prevBusy.prevNo} 段出片后再点，或点右下角「批量生成分镜视频 → 顺序串行生成」。`,
-              confirmLabel: "仍按当前状态提交",
+                ? `现在立即提交第 ${segment.seq + 1} 段，尾帧会提前写死为第 ${prevBusy.prevNo} 段的旧版本（入队后不会等新版出片再替换）。选「自动等待」会先等第 ${prevBusy.prevNo} 段出片并自动采用新版，再抽取最新尾帧提交第 ${segment.seq + 1} 段（保持当前标签页打开即可）。`
+                : `第 ${prevBusy.prevNo} 段尚未出片，现在提交第 ${segment.seq + 1} 段将无法带入第 ${prevBusy.prevNo} 段的尾帧。选「自动等待」会等第 ${prevBusy.prevNo} 段出片后自动抽取尾帧再提交。`,
+              options: [
+                {
+                  value: "wait",
+                  label: `等第 ${prevBusy.prevNo} 段出片后自动接最新尾帧生成（推荐）`,
+                  primary: true,
+                },
+                { value: "now", label: "仍按当前状态立即提交" },
+              ],
             });
-            if (!go) return;
+            if (!picked) return;
+            if (picked === "wait") {
+              void enqueueSequentialItems(
+                [{ segment: latestOf(segment.id) ?? segment, useSource: Boolean(options?.source) }],
+                latest,
+              );
+              return;
+            }
           }
         }
         const result = await submitVideo(current, latest);
@@ -750,6 +937,7 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
     [
       drama.ratio,
       dramaId,
+      enqueueSequentialItems,
       flushEditors,
       freshAssets,
       selectedId0,
@@ -910,124 +1098,21 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
       return;
     }
 
-    const controller = new AbortController();
-    seqBatchAbortRef.current = controller;
-    try {
-      const summary = await runSequentialTailBatch({
-        items: targets,
-        signal: controller.signal,
-        onProgress: (prog) => setSequentialBatch(prog),
-        waitForPrev: async (item, signal, onWaitingPrev) => {
-          if (prefs.tailFrameOff) return "ready";
-          const assetsNow = (await freshAssets()) ?? latest;
-          const sourcePrompt = (latestOf(item.id) ?? item).prompt;
-          const listNow = useDramaSegmentsStore.getState().byEpisode[key] ?? NO_SEGMENTS;
-          const prevBusy = runningSameScenePrev(listNow, item.id, assetsNow, sourcePrompt);
-          if (!prevBusy) return "ready";
-          onWaitingPrev(prevBusy.prevNo);
-          const deadline = Date.now() + SEQ_WAIT_TIMEOUT_MS;
-          while (!signal.aborted && Date.now() < deadline) {
-            await new Promise<void>((resolve) => {
-              const timer = setTimeout(resolve, 5000);
-              signal.addEventListener(
-                "abort",
-                () => {
-                  clearTimeout(timer);
-                  resolve();
-                },
-                { once: true },
-              );
-            });
-            if (signal.aborted) return "canceled";
-            await reloadSegments(dramaId, no);
-            const refreshed = useDramaSegmentsStore.getState().byEpisode[key] ?? NO_SEGMENTS;
-            if (!runningSameScenePrev(refreshed, item.id, assetsNow, sourcePrompt)) {
-              return "ready";
-            }
-          }
-          return signal.aborted ? "canceled" : "ready";
-        },
-        submitOne: async (item) => {
-          const assetsNow = (await freshAssets()) ?? latest;
-          const live = latestOf(item.id) ?? item;
-          const submitPrompt = source.has(item.id)
-            ? live.prompt
-            : format === "seedance" || promptView === "source"
-              ? live.prompt
-              : submitTextFor(live, format, "adapted");
-          markSubmitting(item.id, true);
-          try {
-            const res = await submitVideo({ ...live, prompt: submitPrompt }, assetsNow);
-            if (!res.ok) {
-              toast.error(`第 ${item.seq + 1} 段提交失败：${res.message}`, {
-                id: `studio-submit:${res.message}`,
-              });
-              return { ok: false as const };
-            }
-            void reloadSegments(dramaId, no);
-            return { ok: true as const, taskIds: res.taskIds };
-          } finally {
-            markSubmitting(item.id, false);
-          }
-        },
-        waitForTask: async (item, taskIds, signal) => {
-          const deadline = Date.now() + SEQ_WAIT_TIMEOUT_MS;
-          while (!signal.aborted && Date.now() < deadline) {
-            const currentSeg = (useDramaSegmentsStore.getState().byEpisode[key] ?? []).find(
-              (seg) => seg.id === item.id,
-            );
-            const outcome = resolveSegmentTaskOutcome(currentSeg, taskIds);
-            if (outcome) {
-              // 终态后再拉一次最新分镜快照，确保后端自动采用的 chosenTaskId 已落入本地 store
-              if (outcome === "succeeded") await reloadSegments(dramaId, no);
-              return outcome;
-            }
-            await new Promise<void>((resolve) => {
-              const timer = setTimeout(resolve, 5000);
-              signal.addEventListener(
-                "abort",
-                () => {
-                  clearTimeout(timer);
-                  resolve();
-                },
-                { once: true },
-              );
-            });
-            if (signal.aborted) return "canceled";
-            await reloadSegments(dramaId, no);
-          }
-          return signal.aborted ? "canceled" : "failed";
-        },
-      });
-      if (!summary.canceled) {
-        if (summary.failed === 0) {
-          toast.success(`顺序接尾帧批量完成：成功生成 ${summary.succeeded} 段`);
-        } else {
-          toast.info(`顺序接尾帧批量结束：成功 ${summary.succeeded} 段，失败/跳过 ${summary.failed} 段`);
-        }
-      }
-    } finally {
-      if (seqBatchAbortRef.current === controller) {
-        seqBatchAbortRef.current = null;
-      }
-      setSequentialBatch(null);
-    }
+    await enqueueSequentialItems(
+      targets.map((item) => ({ segment: item, useSource: source.has(item.id) })),
+      latest,
+    );
   }, [
     drama.ratio,
-    dramaId,
+    enqueueSequentialItems,
     flushEditors,
-    format,
     freshAssets,
     generate,
     key,
     latestOf,
-    markSubmitting,
-    no,
     prefs.overrides,
     prefs.tailFrameOff,
     prepareBatch,
-    promptView,
-    submitVideo,
     video.model,
   ]);
 

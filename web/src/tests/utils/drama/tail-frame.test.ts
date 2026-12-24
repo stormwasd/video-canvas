@@ -83,7 +83,13 @@ describe("drama tail-frame continuity (同场景自动尾帧接续)", () => {
       prevNo: 1,
       hasExistingVideo: true,
       activeTaskIds: ["t_s1_v2"],
+      queuedInClient: false,
     });
+
+    // 上一段虽尚未提交到后端，但已在前端串行等待队列中时也应识别 queuedInClient=true
+    const seg1Idle = mkSeg("s1", 0, "在 @[灵堂](sc_hall) 冲突", true);
+    const busyQueued = runningSameScenePrev([seg1Idle, seg2], "s2", sceneAssets, undefined, new Set(["s1"]));
+    expect(busyQueued?.queuedInClient).toBe(true);
 
     const seg1First: Segment = {
       ...mkSeg("s1", 0, "在 @[灵堂](sc_hall) 冲突", false),
@@ -102,12 +108,14 @@ describe("drama tail-frame continuity (同场景自动尾帧接续)", () => {
     expect(runningSameScenePrev([seg1Regen, segCross], "s3", sceneAssets)).toBeNull();
   });
 
-  test("h3TailFrameLines 与 tailFramePromptLine 生成规范锚点提示词", () => {
+  test("h3TailFrameLines 与 tailFramePromptLine 生成规范锚点提示词（含姿态优先于故事板规则）", () => {
     const h3 = h3TailFrameLines(2, 1);
     expect(h3.definition).toContain("<Picture 2>");
     expect(h3.definition).toContain("#1");
+    expect(h3.definition).toContain("AUTHORITATIVE");
     expect(h3.retention).toContain("partially_preserved");
-    expect(tailFramePromptLine(2, 1, "zh")).toContain("图片2为上一段（第1段）视频的结尾帧");
+    expect(h3.retention).toContain("never snap them onto a chair");
+    expect(tailFramePromptLine(2, 1, "zh")).toContain("图片2为上一段（第1段）视频的真实结尾帧");
     expect(tailFramePromptLine(2, 1, "en")).toContain("<Picture 2>");
   });
 });
@@ -154,7 +162,7 @@ describe("planSegmentInput tail-frame integration", () => {
     });
     expect(Object.keys(plan.errors)).toEqual([]);
     expect(plan.input.images).toEqual([100, 101, 203]);
-    expect(String(plan.input.prompt)).toContain("<Picture 2> is the ending frame from the immediately preceding segment (#1)");
+    expect(String(plan.input.prompt)).toContain("<Picture 2> is the real rendered ending frame from the immediately preceding segment (#1)");
     expect(String(plan.input.prompt)).toContain("<Picture 2> (ending frame of segment #1): partially_preserved");
   });
 

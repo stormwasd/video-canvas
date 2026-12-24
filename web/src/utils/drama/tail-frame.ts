@@ -121,15 +121,23 @@ export function findTailFrameCandidate(
 }
 
 /**
- * 若当前片段的同场景上一段正在生成（包括首次生成或重生成新版），返回其信息与进行中的任务 id；
- * 用于顺序串行批量先等上一段出片再提交、以及单段手动提交前的防锁定旧尾帧提醒。
+ * 若当前片段的同场景上一段正在生成（包括首次生成、重生成新版，或已在前端串行等待队列中），
+ * 返回其信息与进行中的任务 id；
+ * 用于顺序串行批量先等上一段出片再提交、以及单段手动提交前的防锁定旧尾帧提醒与一键挂载等待。
  */
 export function runningSameScenePrev(
   segments: readonly Segment[],
   currentId: string,
   assets: readonly RefAsset[],
   promptOverride?: string,
-): { prevSegmentId: string; prevNo: number; hasExistingVideo: boolean; activeTaskIds: string[] } | null {
+  extraBusyIds?: ReadonlySet<string>,
+): {
+  prevSegmentId: string;
+  prevNo: number;
+  hasExistingVideo: boolean;
+  activeTaskIds: string[];
+  queuedInClient: boolean;
+} | null {
   const idx = segments.findIndex((item) => item.id === currentId);
   if (idx <= 0) return null;
   const prev = segments[idx - 1];
@@ -142,13 +150,15 @@ export function runningSameScenePrev(
       t.status === "finalizing",
     )
     .map((t) => String(t.taskId));
-  if (!isRunning(prev) && activeTaskIds.length === 0) return null;
+  const queuedInClient = Boolean(extraBusyIds?.has(prev.id));
+  if (!isRunning(prev) && activeTaskIds.length === 0 && !queuedInClient) return null;
   if (!isSameScene(prev.prompt, promptOverride ?? curr.prompt, assets)) return null;
   return {
     prevSegmentId: prev.id,
     prevNo: idx,
     hasExistingVideo: playableTake(prev) !== null,
     activeTaskIds,
+    queuedInClient,
   };
 }
 
@@ -159,8 +169,8 @@ export function h3TailFrameLines(
 ): { definition: string; retention: string } {
   const label = `<Picture ${pictureIndex}>`;
   return {
-    definition: `${label} is the ending frame from the immediately preceding segment (#${fromNo}) in the same room; use it as the spatial, furniture-placement, lighting, wardrobe, and left-to-right axis continuity anchor for the opening of [Shot 1].`,
-    retention: `${label} (ending frame of segment #${fromNo}): partially_preserved - preserve its exact room geometry, table and chair positions, window and door orientation, lighting direction, character outfits and accessories, and left-to-right screen positions at the start of [Shot 1], then continue naturally into the new action described in detailed_description.`,
+    definition: `${label} is the real rendered ending frame from the immediately preceding segment (#${fromNo}) in the same room; it is the AUTHORITATIVE continuity anchor (taking precedence over any rough storyboard sketch) for exact room geometry, furniture placement, lighting, character wardrobe, left-to-right axis, and each character's exact physical posture (e.g. seated directly on the floor vs standing) at the opening of [Shot 1].`,
+    retention: `${label} (ending frame of segment #${fromNo}): partially_preserved - strictly preserve its exact room geometry, table and chair positions, window and door orientation, lighting direction, character outfits and accessories, left-to-right screen positions, and exact character body postures (if a character is on the floor in ${label}, keep them on the floor and never snap them onto a chair) at the start of [Shot 1], then continue naturally into the new action described in detailed_description.`,
   };
 }
 
@@ -171,9 +181,9 @@ export function tailFramePromptLine(
   lang: "zh" | "en",
 ): string {
   if (lang === "en") {
-    return `<Picture ${pictureIndex}> is the ending frame of the immediately preceding segment (#${fromNo}) in the same space; maintain its exact room layout, furniture placement, lighting direction, character wardrobe, and left-to-right spatial positions at the start of this clip.`;
+    return `<Picture ${pictureIndex}> is the real ending frame of the immediately preceding segment (#${fromNo}) in the same space and overrides any storyboard sketch for posture and wardrobe; strictly preserve its room layout, furniture placement, lighting, character outfits, left-to-right positions, and exact body postures (keep floor-seated characters on the floor, not on a chair) at the start of this clip.`;
   }
-  return `图片${pictureIndex}为上一段（第${fromNo}段）视频的结尾帧，请严格延续该帧的房间布局、桌椅门窗方位、光线方向、人物服装配饰与左右站位，再自然衔接本段画面动作。`;
+  return `图片${pictureIndex}为上一段（第${fromNo}段）视频的真实结尾帧（姿态与服装优先级高于故事板草图），请严格延续该帧的房间布局、桌椅门窗方位、光线方向、人物服装配饰、左右站位及人物真实姿态（原本坐地的保持坐地，不挪到椅子上），再自然衔接本段画面动作。`;
 }
 
 /**

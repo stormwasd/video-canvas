@@ -31,6 +31,8 @@
 - 画外音固定写 `says in an off-screen voiceover:` 加 `<d>…</d>`，每段画外音后紧接着写明画面中该人物嘴唇保持闭合。
 - 同一句台词跨过切镜时，在前后两处连接点都写 `<scenetrans>`，并写明声音连续（如 continues seamlessly across the cut）；台词被片尾截断时写 `<cutoff>`。
 - 站位与空间轴线锁死：站位用画面语言写进对应镜头（“在她左侧半步远”“背靠画右窗边”），不写坐标；同一段内所有 `[Shot N]` 必须严格锁定固定建筑方位（如窗户始终在画右、门在画后左、桌椅位置与朝向不变），严禁镜头间 180° 越轴或镜像翻转房间；站位里出现的每个人至少入画一次，或写明已离开。
+- 视线对齐（Eyeline Match）与身体朝向锁死：对白和对峙镜头必须用明确的英文写出说话人与听话人的身体朝向与视线落点（例如 `turns his full body to face <Subject 2> directly with direct eye contact`，正反打写 `at frame left facing right directly toward <Subject 2>` 与 `at frame right facing left directly toward <Subject 1>`），严禁含糊地只写 `turns back` 导致人物躯干朝旁侧、仅硬拗脖子对空白处说话；竖屏（`9:16`）画幅下不把 3 个以上人物横排硬挤在同一前景，优先聚焦正在对话的 1–2 个主体，其余人物明确置于后景景深中。
+- 姿态物理落地防漂移：当原稿写明人物“坐地/跌坐地上/跪地”时，必须具体描述身体与地面的直接接触（如 `seated directly on the bare stone floor with knees bent on the floor, well below chair-seat height`），严禁只泛泛写 `seated` 或 `sitting`，防止模型看到室内木椅便把坐地人物自动放回椅子上。
 - 服装配饰严格锁死、严禁脑补换装：若 `assets` 给出了角色/场景的 `appearance`，`subject_definitions` 与 `retention_analysis` 必须严格按该权威设定写清服装与造型（严禁仅凭场景氛围如灵堂擅自给角色脑补 `dark funeral clothing`、`dark mourning clothes` 或 `a dark top`）；角色带参考图且无剧情换装时，务必锚定 `wearing the exact outfit shown in @[名称](node_id)`（或照 `appearance` 写实），不得擅自改写外衣颜色或增减领带/外套/配饰。遇到纸背文字压痕/字迹等局部特写时，必须用具体物理视觉词汇描述（如 `faint recessed ballpoint/fingernail stroke grooves spelling handwritten characters on the paper back`），禁止使用笼统的 `imprint` / `hand impression` 以防模型误画成手掌印。
 - 最后一镜的句尾写清终点画面（谁在哪、什么姿态、道具状态），供下一段接续首帧；不写首尾帧对齐指令行。
 - 只写画面与声音里有什么，不写否定式（不要出现某物），不写工作流用语，不用比喻修辞；唯一的例外是原稿【限制】栏，它要变成主体段落（`detailed_description` 或 `integrated_multimodal_description`）的最后一句 `No subtitles, no on-screen text, watermarks or logos.`。

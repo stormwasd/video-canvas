@@ -116,6 +116,11 @@ func TestAdaptPromptKeepsLimits(t *testing.T) {
 	if strings.Contains(h3, "No non-diegetic music") {
 		t.Fatal("官方没有配乐写 N/A，不写 No non-diegetic music")
 	}
+	for _, want := range []string{"Eyeline Match", "seated directly on the bare stone floor"} {
+		if !strings.Contains(h3, want) {
+			t.Fatalf("H3 转写提示词应包含视线对齐与坐地姿态锁死约束 %q", want)
+		}
+	}
 }
 
 func TestDecodeAdaptOutput(t *testing.T) {
