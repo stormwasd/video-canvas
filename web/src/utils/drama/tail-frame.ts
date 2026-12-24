@@ -90,6 +90,7 @@ export function findTailFrameCandidate(
   currentId: string,
   assets: readonly RefAsset[],
   promptOverride?: string,
+  extraBusyIds?: ReadonlySet<string>,
 ): TailFrameCandidate {
   const idx = segments.findIndex((item) => item.id === currentId);
   if (idx <= 0) return { state: "none" };
@@ -97,7 +98,7 @@ export function findTailFrameCandidate(
   const curr = segments[idx];
   const take = playableTake(prev);
   const videoUrl = take?.asset?.url;
-  const prevBusy = isRunning(prev);
+  const prevBusy = isRunning(prev) || Boolean(extraBusyIds?.has(prev.id));
   if (!take && !prevBusy) return { state: "none" };
 
   if (!isSameScene(prev.prompt, promptOverride ?? curr.prompt, assets)) {

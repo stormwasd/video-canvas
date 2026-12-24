@@ -353,6 +353,12 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
   const seqBatchAbortRef = useRef<AbortController | null>(null);
   const seqQueueRef = useRef<Array<{ id: string; seq: number; useSource: boolean }>>([]);
   const seqQueuedIdsRef = useRef<Set<string>>(new Set());
+  const submittingIdsRef = useRef<Set<string>>(new Set());
+  const clientBusyIds = useCallback(() => {
+    const busy = new Set<string>(seqQueuedIdsRef.current);
+    submittingIdsRef.current.forEach((id) => busy.add(id));
+    return busy;
+  }, []);
   useEffect(() => {
     return () => {
       seqBatchAbortRef.current?.abort();
@@ -372,11 +378,14 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
   const tailFrame = useMemo<TailFrameCandidate>(
     () => {
       void tailCacheTick;
+      void sequentialBatch;
+      const busy = clientBusyIds();
+      submitting.forEach((id) => busy.add(id));
       return selected
-        ? findTailFrameCandidate(segments, selected.id, assets, sourceOf(selected))
+        ? findTailFrameCandidate(segments, selected.id, assets, sourceOf(selected), busy)
         : { state: "none" };
     },
-    [assets, segments, selected, sourceOf, tailCacheTick],
+    [assets, clientBusyIds, segments, selected, sequentialBatch, sourceOf, submitting, tailCacheTick],
   );
   const plan = useMemo(
     () =>
@@ -459,6 +468,8 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
   );
 
   const markSubmitting = useCallback((sid: string, on: boolean) => {
+    if (on) submittingIdsRef.current.add(sid);
+    else submittingIdsRef.current.delete(sid);
     setSubmitting((prev) => {
       const next = new Set(prev);
       if (on) next.add(sid);
@@ -737,7 +748,13 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
             const liveItem = latestOf(item.id);
             const sourcePrompt = liveItem?.prompt ?? "";
             const listNow = useDramaSegmentsStore.getState().byEpisode[key] ?? NO_SEGMENTS;
-            const prevBusy = runningSameScenePrev(listNow, item.id, assetsNow, sourcePrompt);
+            const prevBusy = runningSameScenePrev(
+              listNow,
+              item.id,
+              assetsNow,
+              sourcePrompt,
+              submittingIdsRef.current,
+            );
             if (!prevBusy) return "ready";
             onWaitingPrev(prevBusy.prevNo);
             const deadline = Date.now() + SEQ_WAIT_TIMEOUT_MS;
@@ -756,7 +773,15 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
               if (signal.aborted) return "canceled";
               await reloadSegments(dramaId, no);
               const refreshed = useDramaSegmentsStore.getState().byEpisode[key] ?? NO_SEGMENTS;
-              if (!runningSameScenePrev(refreshed, item.id, assetsNow, sourcePrompt)) {
+              if (
+                !runningSameScenePrev(
+                  refreshed,
+                  item.id,
+                  assetsNow,
+                  sourcePrompt,
+                  submittingIdsRef.current,
+                )
+              ) {
                 return "ready";
               }
             }
@@ -780,7 +805,7 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
                 });
                 return { ok: false as const };
               }
-              void reloadSegments(dramaId, no);
+              await reloadSegments(dramaId, no);
               return { ok: true as const, taskIds: res.taskIds };
             } finally {
               markSubmitting(item.id, false);
@@ -850,7 +875,7 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
 
   const generate = useCallback<Studio["actions"]["generate"]>(
     async (segment, options) => {
-      if (submitting.has(segment.id)) return;
+      if (submittingIdsRef.current.has(segment.id)) return;
       markSubmitting(segment.id, true);
       try {
         // 编辑中的提示词先存盘，提交的就是屏幕上看到的
@@ -890,11 +915,11 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
             segment.id,
             latest,
             sourcePrompt,
-            seqQueuedIdsRef.current,
+            clientBusyIds(),
           );
           if (prevBusy) {
             const picked = await chooseOption({
-              title: `第 ${prevBusy.prevNo} 段正在${prevBusy.queuedInClient ? "排队等待" : "生成中"}`,
+              title: `第 ${prevBusy.prevNo} 段正在${prevBusy.queuedInClient ? "提交或排队" : "生成中"}`,
               description: prevBusy.hasExistingVideo
                 ? `现在立即提交第 ${segment.seq + 1} 段，尾帧会提前写死为第 ${prevBusy.prevNo} 段的旧版本（入队后不会等新版出片再替换）。选「自动等待」会先等第 ${prevBusy.prevNo} 段出片并自动采用新版，再抽取最新尾帧提交第 ${segment.seq + 1} 段（保持当前标签页打开即可）。`
                 : `第 ${prevBusy.prevNo} 段尚未出片，现在提交第 ${segment.seq + 1} 段将无法带入第 ${prevBusy.prevNo} 段的尾帧。选「自动等待」会等第 ${prevBusy.prevNo} 段出片后自动抽取尾帧再提交。`,
@@ -929,12 +954,14 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
             ? { id: segment.id, view: "video" }
             : prev,
         );
-        void reloadSegments(dramaId, no);
+        // 等最新片段状态（running）落入 store 再解除 submitting 锁，彻底消除 0~500ms 空窗竞态
+        await reloadSegments(dramaId, no);
       } finally {
         markSubmitting(segment.id, false);
       }
     },
     [
+      clientBusyIds,
       drama.ratio,
       dramaId,
       enqueueSequentialItems,
@@ -949,7 +976,6 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
       latestOf,
       resolveSubmit,
       submitVideo,
-      submitting,
       video.model,
     ],
   );
@@ -1071,6 +1097,7 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
         targets[0].id,
         latest,
         (latestOf(targets[0].id) ?? targets[0]).prompt,
+        clientBusyIds(),
       ) !== null;
     if ((targets.length > 1 || firstPrevBusy) && !prefs.tailFrameOff) {
       const picked = await chooseOption({
@@ -1103,6 +1130,7 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
       latest,
     );
   }, [
+    clientBusyIds,
     drama.ratio,
     enqueueSequentialItems,
     flushEditors,

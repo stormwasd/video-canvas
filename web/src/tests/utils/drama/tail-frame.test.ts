@@ -86,9 +86,15 @@ describe("drama tail-frame continuity (同场景自动尾帧接续)", () => {
       queuedInClient: false,
     });
 
-    // 上一段虽尚未提交到后端，但已在前端串行等待队列中时也应识别 queuedInClient=true
+    // 上一段虽尚未提交到后端，但已在前端截帧提交中或串行等待队列中时，findTailFrameCandidate 与 runningSameScenePrev 均立即识别为忙碌
     const seg1Idle = mkSeg("s1", 0, "在 @[灵堂](sc_hall) 冲突", true);
-    const busyQueued = runningSameScenePrev([seg1Idle, seg2], "s2", sceneAssets, undefined, new Set(["s1"]));
+    const busySet = new Set(["s1"]);
+    const candClientBusy = findTailFrameCandidate([seg1Idle, seg2], "s2", sceneAssets, undefined, busySet);
+    expect(candClientBusy.state).toBe("ready");
+    if (candClientBusy.state === "ready") {
+      expect(candClientBusy.prevRunning).toBe(true);
+    }
+    const busyQueued = runningSameScenePrev([seg1Idle, seg2], "s2", sceneAssets, undefined, busySet);
     expect(busyQueued?.queuedInClient).toBe(true);
 
     const seg1First: Segment = {
